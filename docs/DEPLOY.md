@@ -18,9 +18,7 @@ free Render web service sleeps after ~15 min idle (about 30-60 s cold start); us
 2. When prompted, set `MONGODB_URI` to the Atlas string. `JWT_*_SECRET` are generated for you.
 3. Set `ALLOWED_ORIGINS` if you use Expo web (native apps need nothing).
 4. Deploy. Render builds `server/Dockerfile` (context = repo root) and health-checks `/health`.
-5. Create indexes once (production does **not** auto-sync): from your machine,
-   `MONGODB_URI="<atlas string>" JWT_ACCESS_SECRET=x... JWT_REFRESH_SECRET=y... npm run db:sync-indexes -w @hackrift/server`
-   (secrets only need to be 32+ chars for this script). Re-run whenever a schema's indexes change.
+5. Indexes are created automatically on every deploy, see "Deploy steps" below. Nothing to run by hand.
 
 ### Environment variables
 
@@ -33,6 +31,24 @@ free Render web service sleeps after ~15 min idle (about 30-60 s cold start); us
 | `ALLOWED_ORIGINS`                                                                                                             | browser origins only                     |
 | `LOG_LEVEL`                                                                                                                   | `info`                                   |
 | Optional: `AUTH_RATE_LIMIT_MAX`, `SWIPE_RATE_LIMIT_MAX`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `PDPA_CONSENT_VERSION` | see `.env.example`                       |
+
+## Deploy steps: order matters
+
+1. **Build**: Docker image builds `shared` and `server` (compiles `dist/`, including the sync script).
+2. **Sync indexes**: `npm run deploy:prepare -w @hackrift/server` (runs `node dist/scripts/syncIndexes.js`). It logs one line per model
+   (`[deploy:prepare] OK users (users): _id_, email_1, ...`). If any model fails (for example existing duplicate emails block the unique
+   `email_1` index), it prints `FAIL <Model> (<collection>): <reason>` and exits 1.
+3. **Start**: `node server/dist/index.js`, only reached when step 2 succeeded (`&&`). A failed sync means the new container exits, the health check
+   never passes, and **Render keeps serving the previous deploy**.
+
+`render.yaml` wires steps 2 and 3 through `dockerCommand`, because Render's `preDeployCommand` is only available on paid plans. On a paid plan,
+move step 2 into `preDeployCommand: npm run deploy:prepare -w @hackrift/server` and drop it from `dockerCommand`.
+
+`syncIndexes` is **idempotent and safe to run on every deploy**: it creates missing indexes, drops ones no longer in a schema, and does nothing
+otherwise. On large collections an index build can take a while, which is why it runs as a deploy step and **not** at boot: in production the
+server sets Mongoose `autoIndex: false`.
+
+Locally: `npm run build -w @hackrift/server && npm run deploy:prepare -w @hackrift/server` (or `db:sync-indexes:dev` to run from TypeScript).
 
 ## 3. Point the Expo app at staging
 
@@ -53,4 +69,5 @@ Android release builds block cleartext HTTP, so staging must be `https://` (Rend
 - [ ] Register from the app returns 201 and the user appears in Atlas.
 - [ ] Render logs show requests with `x-request-id`, and no secrets.
 - [ ] Rate limits behave per client IP, not for all users at once. If every user shares one limit, `TRUST_PROXY=1` is missing.
+- [ ] Render deploy log shows `[deploy:prepare] OK ...` for all 9 models before `API listening`.
 - [ ] Indexes exist in Atlas (`users.email_1` is unique).

@@ -68,10 +68,11 @@ Rate limits: `/auth/*` 10 req / 15 min per IP; `/swipes` 20 req / min per user (
 
 ## Indexes in production
 
-Dev/test servers call `mongoose.syncIndexes()` at boot. **Production does not** (it can drop indexes and block on large collections). Run it as a deploy/migration step:
+Dev/test servers call `mongoose.syncIndexes()` at boot. **Production does not**: it runs with `autoIndex: false`, and the deploy step builds indexes instead
+(idempotent, fail-fast, logs per model; the Render start command runs it before the server):
 
 ```bash
-npm run db:sync-indexes -w @hackrift/server
+npm run build -w @hackrift/server && npm run deploy:prepare -w @hackrift/server
 ```
 
 ## Deploy

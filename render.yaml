@@ -7,6 +7,10 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     healthCheckPath: /health
+    # preDeployCommand is paid-plans only, so index sync runs in the start command instead.
+    # `&&` makes it fail-fast: if sync fails the container exits and Render keeps the previous deploy live.
+    # (If you move to a paid plan, switch to: preDeployCommand: npm run deploy:prepare -w @hackrift/server)
+    dockerCommand: sh -c "npm run deploy:prepare -w @hackrift/server && node server/dist/index.js"
     autoDeploy: true
     envVars:
       - key: NODE_ENV
