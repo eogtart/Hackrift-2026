@@ -3,7 +3,9 @@ import { verifyAccessToken } from "../utils/jwt";
 import { AppError } from "../utils/errors";
 
 declare module "express-serve-static-core" {
-  interface Request { userId?: string }
+  interface Request {
+    userId?: string;
+  }
 }
 
 export const requireAuth: RequestHandler = (req, _res, next) => {

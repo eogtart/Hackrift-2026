@@ -3,17 +3,21 @@ import { ZodError } from "zod";
 import { AppError } from "../utils/errors";
 import { env } from "../config/env";
 
+// Duck-typed: `shared` (CJS) and the server (possibly ESM under test runners) can load separate zod copies.
+const isZodError = (err: unknown): err is ZodError =>
+  err instanceof ZodError || (err as { name?: string })?.name === "ZodError";
+
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
   next(AppError.notFound(`Route ${req.method} ${req.path} not found`));
 };
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   let status = 500;
   let code = "INTERNAL_ERROR";
   let message = "Something went wrong";
   let details: unknown;
 
-  if (err instanceof ZodError) {
+  if (isZodError(err)) {
     status = 400;
     code = "VALIDATION_ERROR";
     message = "Request validation failed";
@@ -30,8 +34,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     message = "Malformed JSON body";
   }
 
-  if (status >= 500) console.error(err);
+  if (status >= 500) req.log.error({ err }, "unhandled error");
   res.status(status).json({
-    error: { code, message, ...(details ? { details } : {}), ...(env.NODE_ENV !== "production" && status >= 500 ? { stack: err?.stack } : {}) },
+    error: {
+      code,
+      message,
+      ...(details ? { details } : {}),
+      ...(env.NODE_ENV !== "production" && status >= 500 ? { stack: err?.stack } : {}),
+    },
   });
 };

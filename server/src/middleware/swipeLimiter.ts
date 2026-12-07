@@ -15,13 +15,17 @@ export const swipeLimiter: RequestHandler = async (req, res, next) => {
     if (!status) {
       const { getSwipeQuota } = await import("../services/swipeQuota.service");
       const q = await getSwipeQuota(req.userId);
-      throw AppError.tooMany(`Weekly swipe limit of ${SWIPES_PER_WEEK} reached`, { resetsAt: q.resetsAt });
+      throw AppError.tooMany(`Weekly swipe limit of ${SWIPES_PER_WEEK} reached`, {
+        resetsAt: q.resetsAt,
+      });
     }
+    res.locals.swipeQuota = status;
     res.setHeader("X-Swipe-Remaining", String(status.remaining));
     res.setHeader("X-Swipe-Reset", status.resetsAt);
     const userId = req.userId;
     res.on("finish", () => {
-      if (res.statusCode >= 400) void refundSwipe(userId).catch((e) => console.error("swipe refund failed", e));
+      if (res.statusCode >= 400)
+        void refundSwipe(userId).catch((e) => console.error("swipe refund failed", e));
     });
     next();
   } catch (e) {

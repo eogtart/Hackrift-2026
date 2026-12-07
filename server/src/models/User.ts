@@ -17,6 +17,8 @@ const userSchema = new Schema(
       completedAt: Date,
     },
     lastLoginAt: Date,
+    /** Set when the account is soft-deleted (PII anonymised). Treat deletedAt != null as gone. */
+    deletedAt: Date,
   },
   { timestamps: true },
 );
