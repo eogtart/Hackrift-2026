@@ -1,0 +1,21 @@
+{
+  "name": "hackrift",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "shared",
+    "server",
+    "mobile"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @hackrift/shared",
+    "dev:server": "npm run build:shared && npm run dev -w @hackrift/server",
+    "dev:mobile": "npm run build:shared && npm run start -w @hackrift/mobile",
+    "typecheck": "npm run build:shared && npm run typecheck -w @hackrift/server && npm run typecheck -w @hackrift/mobile",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

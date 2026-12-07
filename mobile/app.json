@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Hackrift",
+    "slug": "hackrift",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "hackrift",
+    "newArchEnabled": true
+  }
+}
