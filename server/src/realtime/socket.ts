@@ -9,7 +9,7 @@ import {
   type ServerToClientEvents,
   type SocketAck,
 } from "@hackrift/shared";
-import { isOriginAllowed } from "../config/cors";
+import { isOriginAllowed, isSameOrigin } from "../config/cors";
 import { logger } from "../config/logger";
 import { User } from "../models";
 import * as chat from "../services/chat.service";
@@ -158,8 +158,13 @@ export function createSocketServer(httpServer: HttpServer): AppServer {
     serveClient: false,
     maxHttpBufferSize: 16 * 1024, // messages are <= 2000 chars; keep oversized payloads out
     cors: { origin: (origin, cb) => cb(null, isOriginAllowed(origin)) },
-    // CORS only covers polling; this also rejects disallowed browser origins on the websocket upgrade.
-    allowRequest: (req, cb) => cb(null, isOriginAllowed(req.headers.origin)),
+    // CORS only covers polling; this also rejects disallowed browser origins on the websocket upgrade
+    // (same-origin passes: React Native on Android sends the server's own origin).
+    allowRequest: (req, cb) =>
+      cb(
+        null,
+        isOriginAllowed(req.headers.origin) || isSameOrigin(req.headers.origin, req.headers.host),
+      ),
   });
   io.use(authenticate);
   io.on("connection", (socket) => registerHandlers(io, socket));

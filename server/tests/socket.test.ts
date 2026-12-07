@@ -101,6 +101,38 @@ describe("connection auth", () => {
   });
 });
 
+describe("websocket Origin policy", () => {
+  const tokenOf = async () => tokenFor(String((await makePair()).a._id));
+
+  it("accepts the Origin React Native sends on Android: the server's own origin (same-origin)", async () => {
+    const token = await tokenOf();
+    const s = await connect(server.port, token, `http://127.0.0.1:${server.port}`);
+    expect(s.connected).toBe(true);
+  });
+
+  it("accepts no Origin (iOS RN, node clients) and origins listed in ALLOWED_ORIGINS (Expo web)", async () => {
+    const token = await tokenOf();
+    expect((await connect(server.port, token)).connected).toBe(true);
+    expect((await connect(server.port, token, "http://localhost:8081")).connected).toBe(true);
+  });
+
+  it("still rejects foreign browser origins, a same-host different-port origin and malformed origins", async () => {
+    const token = await tokenOf();
+    for (const origin of [
+      "https://evil.example",
+      `http://127.0.0.1:${server.port + 1}`,
+      "http://localhost:3000",
+      "not a url",
+    ]) {
+      const err = await connect(server.port, token, origin).then(
+        () => null,
+        (e: Error) => e,
+      );
+      expect(err, `origin ${origin} should be rejected`).not.toBeNull();
+    }
+  });
+});
+
 describe("joinRoom", () => {
   it("lets a participant of an active match join, and leave", async () => {
     const { a, match } = await makePair();

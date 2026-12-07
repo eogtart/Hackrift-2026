@@ -26,11 +26,13 @@ export const closeAllSockets = () => {
 };
 
 /** Connects with the given token; rejects with the server's connect_error (message + data) on refusal. */
-export function connect(port: number, token?: string): Promise<Socket> {
+export function connect(port: number, token?: string, origin?: string): Promise<Socket> {
   return new Promise((resolve, reject) => {
     const socket = connectClient(`http://127.0.0.1:${port}`, {
       auth: token === undefined ? {} : { token },
       transports: ["websocket"],
+      // React Native on Android adds `Origin: http://<host>:<port>` to every websocket upgrade by itself.
+      ...(origin ? { extraHeaders: { Origin: origin } } : {}),
       forceNew: true,
       reconnection: false,
     });
