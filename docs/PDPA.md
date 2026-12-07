@@ -1,0 +1,58 @@
+# PDPA notes (Singapore Personal Data Protection Act)
+
+Engineering notes, **not legal advice**. See the TODO list at the bottom.
+
+## PII we store
+
+| Data                                                                               | Collection            | Notes                                                                     |
+| ---------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------- |
+| Email, password hash (argon2id), login time                                        | `users`               | Hash is `select: false` and never returned.                               |
+| PDPA consent timestamp + consent text version                                      | `users`               | Set at registration; registration is refused without explicit consent.    |
+| Display name, birth date, gender, orientation, university, course, bio, photo URLs | `profiles`            | Not yet written by any endpoint; schema is ready.                         |
+| Interview transcript, derived value scores, embedding                              | `valuesprofiles`      | Phase 2. Transcript is sensitive free text. Embedding is `select: false`. |
+| Who the user swiped on and the direction                                           | `swipes`              |                                                                           |
+| Weekly swipe counter                                                               | `swipequotas`         | Auto-expires (TTL).                                                       |
+| Matches and chat messages                                                          | `matches`, `messages` | Messages are shared data between two people.                              |
+| Refresh-token ids (no raw tokens)                                                  | `refreshtokens`       | TTL-expired.                                                              |
+| IP address, request ids, user agent                                                | server logs           | Authorization/cookie headers are redacted. Request bodies are not logged. |
+
+## Consent
+
+`POST /auth/register` requires `pdpaConsent: true`. The server stamps `pdpaConsentAt` and `pdpaConsentVersion`
+(`PDPA_CONSENT_VERSION`). Bump the version when the consent copy changes. Re-consent is not implemented yet.
+
+## Access request: `GET /api/v1/me/data-export`
+
+Returns a JSON attachment with the user's account fields, profile, values profile, swipes they made, quota
+rows, and their matches with message threads. It never includes password hashes, token ids, or embeddings.
+Swipes made _by others_ on the user are intentionally not exported (they are other people's actions).
+
+## Deletion: `DELETE /api/v1/me`
+
+Soft delete with anonymisation, idempotent, returns 204:
+
+| Data                                        | Effect                                                                                                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users` row                                 | `deletedAt` set; email -> `deleted+<id>@deleted.invalid`; password hash replaced with a non-argon2 value; `deletion.status = completed`; `emailVerifiedAt` / `lastLoginAt` removed. |
+| `refreshtokens`                             | All deleted (sessions end; refresh fails).                                                                                                                                          |
+| `profiles`, `valuesprofiles`, `swipequotas` | Deleted.                                                                                                                                                                            |
+| `swipes`                                    | All swipes by and on the user deleted.                                                                                                                                              |
+| `matches`                                   | Set to `unmatched`, `unmatchedBy` = user. Row kept so the other person's history stays coherent.                                                                                    |
+| `messages`                                  | The user's messages have `body` replaced with `[deleted]`; the other person's messages are untouched.                                                                               |
+
+Access tokens already issued stay cryptographically valid for up to 15 minutes, but every `/me` call and swipe
+re-checks the account, so a deleted account is refused immediately. The original email is freed for re-registration.
+Any new query that surfaces users must filter `deletedAt: null`; `swipe.service.ts` does.
+
+## TODO before launch (needs legal review)
+
+- [ ] Retention periods per data class (placeholder: indefinite while account is active; define for deleted-account anonymised rows, logs, backups).
+- [ ] Final consent and privacy-notice wording; purposes of collection; third-party AI processing disclosure (Phase 2/3).
+- [ ] Whether the anonymised `users` row and `[deleted]` messages satisfy erasure, or a hard purge job is required.
+- [ ] Data Protection Officer contact and a request channel.
+- [ ] Data breach notification procedure (PDPC notification timelines).
+- [ ] Cross-border transfer (Atlas / Render regions; choose Singapore regions where possible).
+- [ ] Age gate / minors policy.
+- [ ] Deletion from backups; Atlas backup retention.
+- [ ] Re-consent flow when `PDPA_CONSENT_VERSION` changes.
+- [ ] Decide whether received swipes belong in the export.
