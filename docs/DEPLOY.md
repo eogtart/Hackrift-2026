@@ -22,15 +22,15 @@ free Render web service sleeps after ~15 min idle (about 30-60 s cold start); us
 
 ### Environment variables
 
-| Var                                                                                                                           | Value                                    |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `NODE_ENV`                                                                                                                    | `production`                             |
-| `MONGODB_URI`                                                                                                                 | Atlas string (secret)                    |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                                                                     | 32+ random chars each (Render generates) |
-| `TRUST_PROXY`                                                                                                                 | `1`                                      |
-| `ALLOWED_ORIGINS`                                                                                                             | browser origins only                     |
-| `LOG_LEVEL`                                                                                                                   | `info`                                   |
-| Optional: `AUTH_RATE_LIMIT_MAX`, `SWIPE_RATE_LIMIT_MAX`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `PDPA_CONSENT_VERSION` | see `.env.example`                       |
+| Var                                                                                                                                                                                                                       | Value                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `NODE_ENV`                                                                                                                                                                                                                | `production`                             |
+| `MONGODB_URI`                                                                                                                                                                                                             | Atlas string (secret)                    |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                                                                                                                                                                 | 32+ random chars each (Render generates) |
+| `TRUST_PROXY`                                                                                                                                                                                                             | `1`                                      |
+| `ALLOWED_ORIGINS`                                                                                                                                                                                                         | browser origins only                     |
+| `LOG_LEVEL`                                                                                                                                                                                                               | `info`                                   |
+| Optional (`AUTH_RATE_LIMIT_MAX` defaults to 10 in production; window is `AUTH_RATE_LIMIT_WINDOW_MS`): `AUTH_RATE_LIMIT_MAX`, `SWIPE_RATE_LIMIT_MAX`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `PDPA_CONSENT_VERSION` | see `.env.example`                       |
 
 ## Deploy steps: order matters
 

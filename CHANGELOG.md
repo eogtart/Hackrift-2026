@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). All workspaces (root, shared, server, mobile) are versioned in lockstep.
+
+## [1.5.1] - 2026-12-08
+
+### Changed (action needed for deployers)
+
+- **Index sync now runs on every deploy.** `render.yaml` sets `dockerCommand` to `npm run deploy:prepare -w @hackrift/server && node server/dist/index.js`.
+  If the sync fails the container exits and Render keeps the previous deploy live. Existing Render services pick this up on the next Blueprint sync.
+  `preDeployCommand` is paid-plans-only, so the free-plan blueprint uses the start command instead (docs/DEPLOY.md, "Deploy steps: order matters").
+- **Production runs with Mongoose `autoIndex: false`.** Previously indexes were built implicitly at every boot. Run the deploy step (above) or
+  `npm run build -w @hackrift/server && npm run deploy:prepare -w @hackrift/server`; it is idempotent and safe on every deploy.
+- `AUTH_RATE_LIMIT_WINDOW_MIN` is replaced by `AUTH_RATE_LIMIT_WINDOW_MS` (default 900000). `AUTH_RATE_LIMIT_MAX` is now optional (see Fixed).
+- `db:sync-indexes` now runs the compiled script (`dist/`), so build first; `db:sync-indexes:dev` runs from TypeScript.
+
+### Fixed
+
+- **deploy:** index sync was missing from the deploy lifecycle. Added the fail-fast `deploy:prepare` step (per-model log lines, names the failing
+  model/collection, non-zero exit). Also fixed a race where Mongoose `autoIndex` could mask a failed unique-index build and make the exit code flaky.
+- **rate-limit:** `/auth/*` limit now defaults per `NODE_ENV` (development 100, test 1000, production 10); an explicit env var still wins. The smoke
+  script prints a hint on a 429. Repeated local smoke runs no longer trip the limiter.
+- **env:** `npm run dev` / `npm start` run an env check naming any missing required variable; new `npm run env:sync` appends keys that are new in
+  `.env.example` without touching existing values. `.env.example` is regrouped into required and optional.
+- **zod-dedupe:** the cross-package `ZodError` `instanceof` failure under vitest was caused by zod's dual ESM/CJS builds, not duplicate installs.
+  Fixed with a vitest alias to the CJS entry and the error handler is a plain `instanceof` again. zod is also pinned via `overrides`, with a regression
+  test and an `npm run check:deps` single-version check (runs in `npm test` and CI).
+
+### Added
+
+- `docs/MAINTENANCE.md`, `npm run check:deps`, `npm run env:check`, `npm run env:sync`.
+
+## [1.5.0] - 2026-12-08
+
+Phase 1.5 hardening (previously unversioned, packages were at 0.1.0): helmet, restricted CORS, rate limits, pino request logging, `select: false` on
+secrets, `POST /swipes` with the weekly SGT quota, PDPA endpoints (`GET /me`, `DELETE /me`, `GET /me/data-export`), smoke/quota scripts, vitest
+integration tests, ESLint/Prettier/husky, Dockerfile, Render blueprint, CI workflow, deploy docs.
+
+## [0.1.0] - 2026-12-08
+
+Phase 1 scaffold: monorepo (shared, server, mobile shell), Mongoose models, auth API, swipe quota service, Phase 2/3 stubs.
