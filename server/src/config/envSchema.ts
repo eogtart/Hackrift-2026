@@ -34,6 +34,10 @@ export const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   PDPA_CONSENT_VERSION: z.string().default("2026-01"),
   DELETION_GRACE_DAYS: z.coerce.number().int().nonnegative().default(30),
+  // AI date planner. Server-side only: never exposed to the mobile app. Required except in tests (see loadEnv).
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.8-flash"),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
 });
 
 /** Validates a raw env map. Empty strings count as unset. Throws ZodError on invalid input. */
@@ -42,6 +46,16 @@ export function loadEnv(source: NodeJS.ProcessEnv) {
     Object.entries(source).filter(([, v]) => v !== undefined && v !== ""),
   );
   const parsed = envSchema.parse(cleaned);
+  // Required everywhere but tests, so a missing key fails at boot with a clear message instead of on the first request.
+  if (parsed.NODE_ENV !== "test" && !parsed.GEMINI_API_KEY) {
+    throw new z.ZodError([
+      {
+        code: "custom",
+        path: ["GEMINI_API_KEY"],
+        message: "Required (get a key at https://aistudio.google.com/apikey)",
+      },
+    ]);
+  }
   return {
     ...parsed,
     AUTH_RATE_LIMIT_MAX:

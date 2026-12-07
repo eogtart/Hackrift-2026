@@ -27,8 +27,15 @@ describe(".env.example consistency", () => {
     for (const k of requiredEnvKeys())
       expect(entries.find((e) => e.key === k)?.optional).toBe(false);
   });
-  it("is itself a valid configuration when copied as-is", () => {
-    expect(() => loadEnv(parseEnvFile(exampleText))).not.toThrow();
+  it("is a valid configuration when copied as-is, once the Gemini key is filled in", () => {
+    expect(() => loadEnv({ ...parseEnvFile(exampleText), GEMINI_API_KEY: "k" })).not.toThrow();
+  });
+  it("refuses to boot without GEMINI_API_KEY (except in tests) and names the key", () => {
+    const base = parseEnvFile(exampleText);
+    for (const NODE_ENV of ["development", "production"])
+      expect(() => loadEnv({ ...base, NODE_ENV })).toThrow(/GEMINI_API_KEY/);
+    expect(loadEnv({ ...base, NODE_ENV: "test" }).GEMINI_API_KEY).toBeUndefined();
+    expect(loadEnv({ ...base, NODE_ENV: "test" }).GEMINI_MODEL).toBe("gemini-3.8-flash");
   });
   it("every key has a comment line", () => {
     for (const e of entries) expect(e.comment, `${e.key} has no comment`).toBeTruthy();

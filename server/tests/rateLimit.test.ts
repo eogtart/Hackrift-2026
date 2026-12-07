@@ -5,6 +5,7 @@ import { AUTH_RATE_LIMIT_MAX_DEFAULTS, loadEnv } from "../src/config/envSchema";
 
 const base = {
   MONGODB_URI: "mongodb://x",
+  GEMINI_API_KEY: "test-key",
   JWT_ACCESS_SECRET: "a".repeat(32),
   JWT_REFRESH_SECRET: "b".repeat(32),
 };

@@ -18,6 +18,7 @@ jobs:
       MONGODB_URI: mongodb://localhost:27017/hackrift_ci
       JWT_ACCESS_SECRET: ci-access-secret-0123456789abcdefghijklmnopqrstuv
       JWT_REFRESH_SECRET: ci-refresh-secret-0123456789abcdefghijklmnopqrstu
+      GEMINI_API_KEY: ci-dummy-key-not-used # required to boot; the smoke test never calls Gemini
       PORT: "4000"
     steps:
       - uses: actions/checkout@v4

@@ -21,6 +21,8 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      - key: GEMINI_API_KEY # AI date planner; set in the Render dashboard (server-side only)
+        sync: false
       - key: ALLOWED_ORIGINS # browser origins only (Expo web); native apps send no Origin
         value: http://localhost:8081
       - key: TRUST_PROXY # Render terminates TLS in front of the container: 1 hop
