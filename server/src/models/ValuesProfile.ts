@@ -22,7 +22,11 @@ const turnSchema = new Schema(
 const valuesProfileSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
-    status: { type: String, enum: ["not_started", "in_progress", "completed"], default: "not_started" },
+    status: {
+      type: String,
+      enum: ["not_started", "in_progress", "completed"],
+      default: "not_started",
+    },
     transcript: { type: [turnSchema], default: [] },
     dimensions: { type: [dimensionSchema], default: [] },
     summary: String,

@@ -11,11 +11,28 @@
     "build:shared": "npm run build -w @hackrift/shared",
     "dev:server": "npm run build:shared && npm run dev -w @hackrift/server",
     "dev:mobile": "npm run build:shared && npm run start -w @hackrift/mobile",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "npm run build:shared && npm run typecheck -w @hackrift/server && npm run typecheck -w @hackrift/mobile",
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "test": "npm run build:shared && npm run test -w @hackrift/server",
+    "smoke": "npm run smoke -w @hackrift/server",
+    "prepare": "husky"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.74.0"
   }
 }

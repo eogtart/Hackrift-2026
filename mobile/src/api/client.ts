@@ -3,7 +3,12 @@ import { API_URL } from "../config";
 import { clearTokens, loadTokens, saveTokens } from "../auth/tokenStorage";
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: unknown) {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details?: unknown,
+  ) {
     super(message);
   }
 }
@@ -26,12 +31,17 @@ async function refreshTokens(): Promise<AuthTokens | null> {
     const { tokens } = (await res.json()) as { tokens: AuthTokens };
     await saveTokens(tokens);
     return tokens;
-  })().finally(() => { refreshing = null; });
+  })().finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 
 /** JSON fetch wrapper: attaches bearer token, retries once after a 401 via refresh-token rotation. */
-export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  init: { method?: string; body?: unknown; auth?: boolean } = {},
+): Promise<T> {
   const { method = "GET", body, auth = true } = init;
   const send = async (tokens: AuthTokens | null) =>
     fetch(`${API_URL}${path}`, {

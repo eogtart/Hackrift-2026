@@ -7,7 +7,11 @@ const WEEK_MS = 7 * 24 * 3_600_000;
 export function startOfWeekSGT(now: Date = new Date()): Date {
   const sgt = new Date(now.getTime() + OFFSET_MS); // UTC fields now read as SGT wall-clock
   const daysSinceMonday = (sgt.getUTCDay() + 6) % 7;
-  const sgtMidnight = Date.UTC(sgt.getUTCFullYear(), sgt.getUTCMonth(), sgt.getUTCDate() - daysSinceMonday);
+  const sgtMidnight = Date.UTC(
+    sgt.getUTCFullYear(),
+    sgt.getUTCMonth(),
+    sgt.getUTCDate() - daysSinceMonday,
+  );
   return new Date(sgtMidnight - OFFSET_MS);
 }
 

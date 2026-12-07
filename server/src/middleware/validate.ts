@@ -1,7 +1,11 @@
 import type { RequestHandler } from "express";
 import type { ZodTypeAny } from "zod";
 
-interface Schemas { body?: ZodTypeAny; query?: ZodTypeAny; params?: ZodTypeAny }
+interface Schemas {
+  body?: ZodTypeAny;
+  query?: ZodTypeAny;
+  params?: ZodTypeAny;
+}
 
 /** Parses and replaces req.body/query/params with the validated (coerced) values. ZodErrors go to the error middleware. */
 export const validate =

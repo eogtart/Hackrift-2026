@@ -11,4 +11,6 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1, alignItems: "center", justifyContent: "center" } });
+const styles = StyleSheet.create({
+  root: { flex: 1, alignItems: "center", justifyContent: "center" },
+});

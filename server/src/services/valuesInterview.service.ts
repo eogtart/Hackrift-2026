@@ -6,10 +6,18 @@ const notImplemented = (): never => {
 
 /** Phase 2 placeholder. Interview/prompt logic intentionally not implemented yet. */
 export class StubValuesInterviewService implements ValuesInterviewService {
-  async start(_userId: string): Promise<ValuesInterviewState> { return notImplemented(); }
-  async respond(_userId: string, _message: string): Promise<ValuesInterviewState> { return notImplemented(); }
-  async complete(_userId: string): Promise<ValuesInterviewState> { return notImplemented(); }
-  async getState(_userId: string): Promise<ValuesInterviewState | null> { return notImplemented(); }
+  async start(_userId: string): Promise<ValuesInterviewState> {
+    return notImplemented();
+  }
+  async respond(_userId: string, _message: string): Promise<ValuesInterviewState> {
+    return notImplemented();
+  }
+  async complete(_userId: string): Promise<ValuesInterviewState> {
+    return notImplemented();
+  }
+  async getState(_userId: string): Promise<ValuesInterviewState | null> {
+    return notImplemented();
+  }
 }
 
 export const valuesInterviewService: ValuesInterviewService = new StubValuesInterviewService();

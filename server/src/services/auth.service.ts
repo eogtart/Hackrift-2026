@@ -1,9 +1,20 @@
 import { randomUUID } from "node:crypto";
-import type { AuthResponse, AuthTokens, LoginInput, PublicUser, RegisterInput } from "@hackrift/shared";
+import type {
+  AuthResponse,
+  AuthTokens,
+  LoginInput,
+  PublicUser,
+  RegisterInput,
+} from "@hackrift/shared";
 import { env } from "../config/env";
 import { RefreshToken, User } from "../models";
 import { AppError } from "../utils/errors";
-import { accessTtlSeconds, signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/jwt";
+import {
+  accessTtlSeconds,
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+} from "../utils/jwt";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "../utils/password";
 
 const toPublic = (u: { _id: unknown; email: string; emailVerified: boolean }): PublicUser => ({
@@ -28,7 +39,8 @@ async function issueTokens(userId: string, family: string = randomUUID()): Promi
 }
 
 export async function register(input: RegisterInput): Promise<AuthResponse> {
-  if (await User.exists({ email: input.email })) throw AppError.conflict("Email already registered");
+  if (await User.exists({ email: input.email }))
+    throw AppError.conflict("Email already registered");
   const user = await User.create({
     email: input.email,
     passwordHash: await hashPassword(input.password),
@@ -45,8 +57,10 @@ export async function login(input: LoginInput): Promise<AuthResponse> {
     await burnPasswordCheck(input.password);
     throw AppError.unauthorized("Invalid email or password");
   }
-  if (!(await verifyPassword(user.passwordHash, input.password))) throw AppError.unauthorized("Invalid email or password");
-  if (user.deletion?.status && user.deletion.status !== "none") throw AppError.forbidden("Account is pending deletion");
+  if (!(await verifyPassword(user.passwordHash, input.password)))
+    throw AppError.unauthorized("Invalid email or password");
+  if (user.deletion?.status && user.deletion.status !== "none")
+    throw AppError.forbidden("Account is pending deletion");
   user.lastLoginAt = new Date();
   await user.save();
   return { user: toPublic(user), tokens: await issueTokens(String(user._id)) };
@@ -60,11 +74,15 @@ export async function refresh(refreshToken: string): Promise<AuthTokens> {
     { revokedAt: new Date() },
   );
   if (!claimed) {
-    await RefreshToken.updateMany({ family: payload.family, revokedAt: { $exists: false } }, { revokedAt: new Date() });
+    await RefreshToken.updateMany(
+      { family: payload.family, revokedAt: { $exists: false } },
+      { revokedAt: new Date() },
+    );
     throw AppError.unauthorized("Refresh token no longer valid");
   }
   const user = await User.findById(payload.sub).select("deletion");
-  if (!user || (user.deletion?.status && user.deletion.status !== "none")) throw AppError.unauthorized("Account unavailable");
+  if (!user || (user.deletion?.status && user.deletion.status !== "none"))
+    throw AppError.unauthorized("Account unavailable");
   return issueTokens(payload.sub, payload.family);
 }
 
@@ -72,7 +90,10 @@ export async function refresh(refreshToken: string): Promise<AuthTokens> {
 export async function logout(refreshToken: string): Promise<void> {
   try {
     const { family } = verifyRefreshToken(refreshToken);
-    await RefreshToken.updateMany({ family, revokedAt: { $exists: false } }, { revokedAt: new Date() });
+    await RefreshToken.updateMany(
+      { family, revokedAt: { $exists: false } },
+      { revokedAt: new Date() },
+    );
   } catch {
     /* already invalid -> nothing to revoke */
   }
