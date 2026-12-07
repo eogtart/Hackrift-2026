@@ -1,0 +1,25 @@
+# Render Blueprint: New > Blueprint > pick this repo. Secrets marked sync:false are prompted for once.
+services:
+  - type: web
+    name: hackrift-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI # Atlas connection string, see docs/DEPLOY.md
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS # browser origins only (Expo web); native apps send no Origin
+        value: http://localhost:8081
+      - key: TRUST_PROXY # Render terminates TLS in front of the container: 1 hop
+        value: "1"
+      - key: LOG_LEVEL
+        value: info

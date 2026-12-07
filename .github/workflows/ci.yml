@@ -1,0 +1,39 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      mongo: # ephemeral Mongo for the live smoke test (integration tests use mongodb-memory-server instead)
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MONGODB_URI: mongodb://localhost:27017/hackrift_ci
+      JWT_ACCESS_SECRET: ci-access-secret-0123456789abcdefghijklmnopqrstuv
+      JWT_REFRESH_SECRET: ci-refresh-secret-0123456789abcdefghijklmnopqrstu
+      PORT: "4000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build server
+        run: npm run build:shared && npm run build -w @hackrift/server
+      - name: Smoke test against the built server
+        run: |
+          node server/dist/index.js > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:4000/health && break; sleep 1; done
+          npm run smoke || { cat server.log; exit 1; }
