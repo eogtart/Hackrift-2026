@@ -1,5 +1,6 @@
 import request from "supertest";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import * as quotaService from "../src/services/swipeQuota.service";
 import { setClock } from "../src/utils/clock";
 import { nextResetSGT, startOfWeekSGT } from "../src/utils/sgtTime";
 import { app, bearer, registerUser, resetDb, seedUser, startDb, stopDb } from "./helpers";
@@ -95,6 +96,20 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
     expect((await swipe(0)).status).toBe(201);
     expect((await swipe(0)).status).toBe(409); // duplicate, refunded
     const q = await request(app).get("/api/v1/swipes/quota").set(h);
+    expect(q.body.used).toBe(1);
+  });
+
+  it("refunds BEFORE the error response is sent (a slow refund must not leak a stale quota)", async () => {
+    const { tokens, swipe } = await setup();
+    expect((await swipe(0)).status).toBe(201);
+    const real = quotaService.refundSwipe;
+    const spy = vi.spyOn(quotaService, "refundSwipe").mockImplementation(async (...args) => {
+      await new Promise((r) => setTimeout(r, 200)); // slow refund: only an awaited refund survives this
+      return real(...args);
+    });
+    expect((await swipe(0)).status).toBe(409); // duplicate -> handler fails -> swipe refunded
+    const q = await request(app).get("/api/v1/swipes/quota").set(bearer(tokens.accessToken));
+    spy.mockRestore();
     expect(q.body.used).toBe(1);
   });
 

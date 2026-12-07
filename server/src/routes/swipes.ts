@@ -2,7 +2,7 @@ import { Router } from "express";
 import { swipeSchema } from "@hackrift/shared";
 import { requireAuth } from "../middleware/auth";
 import { swipeRateLimit } from "../middleware/rateLimit";
-import { swipeLimiter } from "../middleware/swipeLimiter";
+import { swipeLimiter, withSwipeRefund } from "../middleware/swipeLimiter";
 import { validate } from "../middleware/validate";
 import { getSwipeQuota } from "../services/swipeQuota.service";
 import { recordSwipe } from "../services/swipe.service";
@@ -16,7 +16,7 @@ swipesRouter.post(
   "/",
   validate({ body: swipeSchema }),
   swipeLimiter,
-  asyncHandler(async (req, res) => {
+  withSwipeRefund(async (req, res) => {
     const swipe = await recordSwipe(req.userId!, req.body);
     res.status(201).json({ swipe, quota: res.locals.swipeQuota });
   }),
