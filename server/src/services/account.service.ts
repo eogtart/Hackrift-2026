@@ -9,6 +9,8 @@ import {
   RefreshToken,
   Swipe,
   SwipeQuota,
+  PlaceRecommendation,
+  RecommendQuota,
   User,
   ValuesProfile,
 } from "../models";
@@ -51,6 +53,8 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
     Profile.deleteOne({ userId: uid }),
     ValuesProfile.deleteOne({ userId: uid }),
     SwipeQuota.deleteMany({ userId: uid }),
+    PlaceRecommendation.deleteMany({ userId: uid }), // contains free-text prompts the user wrote
+    RecommendQuota.deleteMany({ userId: uid }),
     Match.updateMany({ userIds: uid }, { status: "unmatched", unmatchedBy: uid }),
     Message.updateMany({ senderId: uid }, { text: "[deleted]" }),
   ]);
@@ -80,12 +84,13 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
 export async function exportData(userId: string) {
   const user = await requireActiveUser(userId);
   const uid = user._id;
-  const [profile, valuesProfile, swipesMade, matches, quota] = await Promise.all([
+  const [profile, valuesProfile, swipesMade, matches, quota, recommendations] = await Promise.all([
     Profile.findOne({ userId: uid }).lean(),
     ValuesProfile.findOne({ userId: uid }).lean(), // embedding is select:false
     Swipe.find({ swiperId: uid }).lean(),
     Match.find({ userIds: uid }).lean(),
     SwipeQuota.find({ userId: uid }).lean(),
+    PlaceRecommendation.find({ userId: uid }).sort({ createdAt: 1 }).lean(),
   ]);
   const messages = await Message.find({ matchId: { $in: matches.map((m) => m._id) } })
     .sort({ createdAt: 1 })
@@ -110,6 +115,12 @@ export async function exportData(userId: string) {
       createdAt: s.createdAt,
     })),
     swipeQuota: quota.map((q) => ({ weekStart: q.weekStart, used: q.used })),
+    dateIdeas: recommendations.map((r) => ({
+      id: String(r._id),
+      prompt: r.prompt,
+      places: r.places,
+      createdAt: r.createdAt,
+    })),
     matches: matches.map((m) => ({
       id: String(m._id),
       status: m.status,

@@ -7,3 +7,4 @@ export * from "./SwipeQuota";
 export * from "./Match";
 export * from "./Message";
 export * from "./PlaceRecommendation";
+export * from "./RecommendQuota";

@@ -19,3 +19,16 @@ export function startOfWeekSGT(now: Date = new Date()): Date {
 export function nextResetSGT(now: Date = new Date()): Date {
   return new Date(startOfWeekSGT(now).getTime() + WEEK_MS);
 }
+
+const DAY_MS = 24 * 3_600_000;
+
+/** 00:00 SGT of the SGT calendar day containing `now`, as a UTC Date. */
+export function startOfDaySGT(now: Date = new Date()): Date {
+  const sgt = new Date(now.getTime() + OFFSET_MS);
+  return new Date(Date.UTC(sgt.getUTCFullYear(), sgt.getUTCMonth(), sgt.getUTCDate()) - OFFSET_MS);
+}
+
+/** The next 00:00 SGT strictly after `now`. */
+export function nextDayResetSGT(now: Date = new Date()): Date {
+  return new Date(startOfDaySGT(now).getTime() + DAY_MS);
+}
