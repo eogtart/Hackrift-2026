@@ -18,7 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run build:shared && npm run typecheck -w @hackrift/server && npm run typecheck -w @hackrift/mobile",
-    "test": "npm run check:deps && npm run build:shared && npm run test -w @hackrift/server",
+    "test": "npm run check:deps && npm run build:shared && npm run test -w @hackrift/server && npm run test -w @hackrift/mobile",
     "smoke": "npm run smoke -w @hackrift/server",
     "prepare": "husky",
     "env:sync": "npm run env:sync -w @hackrift/server",

@@ -1,0 +1,46 @@
+import type {
+  AuthResponse,
+  DeckResponse,
+  LoginInput,
+  ProfileDto,
+  ProfileFormInput,
+  RegisterInput,
+  SwipeInput,
+  SwipeQuotaStatus,
+  SwipeResponse,
+} from "@hackrift/shared";
+import { api, isApiError } from "./client";
+
+export interface MeResponse {
+  user: { id: string; email: string; emailVerified: boolean };
+}
+
+export const authApi = {
+  register: (input: RegisterInput) =>
+    api.post<AuthResponse>("/auth/register", input, { auth: false }),
+  login: (input: LoginInput) => api.post<AuthResponse>("/auth/login", input, { auth: false }),
+  logout: (refreshToken: string) =>
+    api.post<void>("/auth/logout", { refreshToken }, { auth: false }),
+  me: () => api.get<MeResponse>("/me"),
+};
+
+export const profileApi = {
+  /** null when the user has not created a profile yet. */
+  async get(): Promise<ProfileDto | null> {
+    try {
+      return (await api.get<{ profile: ProfileDto }>("/profile/me")).profile;
+    } catch (e) {
+      if (isApiError(e) && e.status === 404) return null;
+      throw e;
+    }
+  },
+  /** Input type, not output: the form holds strings/optional fields that the server schema normalises. */
+  save: async (input: ProfileFormInput) =>
+    (await api.post<{ profile: ProfileDto }>("/profile", input)).profile,
+};
+
+export const swipeApi = {
+  deck: () => api.get<DeckResponse>("/swipes/deck"),
+  swipe: (input: SwipeInput) => api.post<SwipeResponse>("/swipes", input),
+  quota: () => api.get<SwipeQuotaStatus>("/swipes/quota"),
+};
