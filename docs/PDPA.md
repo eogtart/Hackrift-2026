@@ -38,9 +38,9 @@ Soft delete with anonymisation, idempotent, returns 204:
 | `profiles`, `valuesprofiles`, `swipequotas` | Deleted.                                                                                                                                                                            |
 | `swipes`                                    | All swipes by and on the user deleted.                                                                                                                                              |
 | `matches`                                   | Set to `unmatched`, `unmatchedBy` = user. Row kept so the other person's history stays coherent.                                                                                    |
-| `messages`                                  | The user's messages have `body` replaced with `[deleted]`; the other person's messages are untouched.                                                                               |
+| `messages`                                  | The user's messages have `text` replaced with `[deleted]`; the other person's messages are untouched.                                                                               |
 
-Access tokens already issued stay cryptographically valid for up to 15 minutes, but every `/me` call and swipe
+The user's live chat sockets are disconnected immediately. Access tokens already issued stay cryptographically valid for up to 15 minutes, but every `/me` call and swipe
 re-checks the account, so a deleted account is refused immediately. The original email is freed for re-registration.
 Any new query that surfaces users must filter `deletedAt: null`; `swipe.service.ts` does.
 
@@ -48,6 +48,7 @@ Any new query that surfaces users must filter `deletedAt: null`; `swipe.service.
 
 - [ ] Retention periods per data class (placeholder: indefinite while account is active; define for deleted-account anonymised rows, logs, backups).
 - [ ] Final consent and privacy-notice wording; purposes of collection; third-party AI processing disclosure (Phase 2/3).
+- [ ] Chat retention: messages are kept indefinitely while both accounts exist, with `text`, `receiverId` and read times; define a retention period and whether the other person's copy of a deleted user's thread must also go.
 - [ ] Whether the anonymised `users` row and `[deleted]` messages satisfy erasure, or a hard purge job is required.
 - [ ] Data Protection Officer contact and a request channel.
 - [ ] Data breach notification procedure (PDPC notification timelines).

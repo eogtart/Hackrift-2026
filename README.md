@@ -73,12 +73,26 @@ Precedence: explicit `AUTH_RATE_LIMIT_MAX` env var > `NODE_ENV` default. The smo
 
 ## Mobile app (Phase 2)
 
-Expo + React Navigation bottom tabs: **Swipe**, **Profile**, and a disabled **Chat** placeholder. Sign up / log in first (PDPA consent switch on sign-up).
+Expo + React Navigation bottom tabs: **Swipe**, **Chat** and **Profile**. Sign up / log in first (PDPA consent switch on sign-up).
 
 - **Profile:** form validated with the shared `profileSchema`, chip pickers (gender, interested in, university, interests), 18+ birth date, and a placeholder "add random photo" button (picsum.photos URLs; real uploads come later). A photo is required before swiping.
 - **Swipe:** loads `GET /swipes/deck`, shows a card (photos, name, age, uni, course, bio, interests) with Like / Pass buttons, "X swipes left this week", a clear "out of swipes" state, and a match modal when `isMatch` is true. Swipe gestures (Reanimated) are not implemented; the buttons are the interaction.
 - **Auth/API:** tokens are kept in `expo-secure-store`; the fetch client refreshes on 401 with a single-flight queue, so concurrent 401s trigger one refresh. A rejected refresh signs the user out.
 - Android emulator reaches the host API at `10.0.2.2` (default); on a physical device set `EXPO_PUBLIC_API_URL` in `mobile/.env` to your machine's LAN IP.
+
+## Chat (Phase 3)
+
+Matched users chat in real time. REST serves the chat list and history, socket.io carries live messages, typing of the protocol is in
+`shared/src/schemas/chat.ts` and the full event reference is in [`docs/CHAT.md`](docs/CHAT.md).
+
+| Method | Path                                      | Notes                                                                                          |
+| ------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/matches`                                | Active matches with the other user's name/photo/university, last message preview, unread count |
+| GET    | `/matches/:matchId/messages?before&limit` | Cursor-paginated history, newest first (404 for non-members)                                   |
+
+Socket events: `joinRoom`, `leaveRoom`, `sendMessage`, `markAsRead` (client to server) and `newMessage`, `messagesRead` (server to client). Connect with the JWT access
+token in `handshake.auth.token`. In the app, the **Chat** tab lists matches with live previews and an unread badge, and opens a room with optimistic sends, retry and a
+"Read" indicator. `EXPO_PUBLIC_SOCKET_URL` is optional (defaults to the API origin).
 
 ## Deck and matching rules
 

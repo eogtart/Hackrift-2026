@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Phase 3 chat:** socket.io server (JWT-authenticated, rooms per match, `sendMessage` / `markAsRead` with acks), `GET /matches` and cursor-paginated
+  `GET /matches/:matchId/messages`, shared chat schemas and typed socket events, and in the app a global socket provider, live chat list with unread badge and
+  a chat room (optimistic send, retry, read receipts). Protocol reference in `docs/CHAT.md`. New dependency: `socket.io` (server), `socket.io-client` (mobile).
 - **Phase 2 core loop (mobile):** auth screen, bottom-tab navigation (Swipe, Profile, disabled Chat), profile form with shared-schema validation,
   swipe deck with weekly quota display, out-of-swipes state and match modal; token-refreshing API client with single-flight refresh and secure token storage.
 - **Phase 2 core loop (server):** `POST /profile`, `GET/PUT /profile/me`, `GET /swipes/deck`, match creation on mutual right swipes, and the
@@ -15,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Message model (no data migration, nothing deployed yet):** `body` is now `text`, `receiverId` is required, and `updatedAt` is recorded; `Match` gained
+  `lastMessagePreview`. The server entry point now creates an HTTP server around the Express app (`createApp()` is still exported for tests).
 - **Contract changes (no data migration, nothing deployed yet):** swipe direction is `"left" | "right"` (was `"like" | "pass"`); `Profile.photoUrls`
   is now `photos` and `Profile.interests` was added; shared `profileInputSchema`/`swipeInputSchema` are now `profileSchema`/`swipeSchema`.
 

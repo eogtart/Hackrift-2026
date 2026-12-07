@@ -50,6 +50,12 @@ server sets Mongoose `autoIndex: false`.
 
 Locally: `npm run build -w @hackrift/server && npm run deploy:prepare -w @hackrift/server` (or `db:sync-indexes:dev` to run from TypeScript).
 
+### WebSockets (chat)
+
+Chat uses socket.io on the same port and origin as the API, so Render needs no extra setup (it supports websockets). Notes: the free plan sleeps when idle, which
+disconnects sockets until the next wake-up (the app reconnects automatically); keep a **single instance** (rooms are in memory; scaling out needs the socket.io Redis
+adapter); `TRUST_PROXY=1` is already required for rate limits. `ALLOWED_ORIGINS` also gates browser socket origins; native apps send none and are unaffected.
+
 ## 3. Point the Expo app at staging
 
 ```bash
@@ -70,4 +76,5 @@ Android release builds block cleartext HTTP, so staging must be `https://` (Rend
 - [ ] Render logs show requests with `x-request-id`, and no secrets.
 - [ ] Rate limits behave per client IP, not for all users at once. If every user shares one limit, `TRUST_PROXY=1` is missing.
 - [ ] Render deploy log shows `[deploy:prepare] OK ...` for all 9 models before `API listening`.
+- [ ] Chat works against staging: log in on two devices, match, send a message, and see it arrive live (the socket origin defaults to the API origin without `/api/v1`).
 - [ ] Indexes exist in Atlas (`users.email_1` is unique).
