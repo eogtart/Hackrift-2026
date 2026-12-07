@@ -3,15 +3,12 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import { isOriginAllowed } from "./config/cors";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { errorHandler, notFoundHandler } from "./middleware/error";
 import { healthRouter } from "./routes/health";
 import { apiRouter } from "./routes";
-
-const allowedOrigins = env.ALLOWED_ORIGINS.split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
 
 export function createApp() {
   const app = express();
@@ -34,7 +31,7 @@ export function createApp() {
   app.use(
     cors({
       // Native Expo builds send no Origin header, so they pass; browsers (Expo web) must be listed.
-      origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+      origin: (origin, cb) => cb(null, isOriginAllowed(origin)),
     }),
   );
   app.use(express.json({ limit: "100kb" }));

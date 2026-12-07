@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Types } from "mongoose";
+import { getIo } from "../realtime/registry";
 import { now } from "../utils/clock";
 import {
   Match,
@@ -67,6 +68,7 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
       $unset: { emailVerifiedAt: "", lastLoginAt: "" },
     },
   );
+  getIo()?.in(`user:${userId}`).disconnectSockets(true); // end live chat connections immediately
   await User.updateOne(
     { _id: uid, "deletion.requestedAt": null },
     { $set: { "deletion.requestedAt": deletedAt } },

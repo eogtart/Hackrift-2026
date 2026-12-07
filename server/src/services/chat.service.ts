@@ -153,8 +153,8 @@ export async function sendMessage(userId: string, input: SendMessageInput): Prom
 export async function markRead(
   userId: string,
   matchId: string,
-): Promise<{ messageIds: string[]; readAt: string }> {
-  await requireActiveMatch(matchId, userId);
+): Promise<{ messageIds: string[]; readAt: string; otherUserId: string }> {
+  const match = await requireActiveMatch(matchId, userId);
   const unread = await Message.find({
     matchId: new Types.ObjectId(matchId),
     receiverId: new Types.ObjectId(userId),
@@ -169,5 +169,9 @@ export async function markRead(
       { $set: { readAt } },
     );
   }
-  return { messageIds: unread.map((m) => String(m._id)), readAt: readAt.toISOString() };
+  return {
+    messageIds: unread.map((m) => String(m._id)),
+    readAt: readAt.toISOString(),
+    otherUserId: String(otherParticipant(match, userId)),
+  };
 }
