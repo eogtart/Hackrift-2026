@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { SWIPES_PER_WEEK, type SwipeQuotaStatus } from "@hackrift/shared";
 import { SwipeQuota } from "../models";
+import { now as clockNow } from "../utils/clock";
 import { nextResetSGT, startOfWeekSGT } from "../utils/sgtTime";
 
 const toStatus = (used: number, resetsAt: Date): SwipeQuotaStatus => ({
@@ -10,7 +11,7 @@ const toStatus = (used: number, resetsAt: Date): SwipeQuotaStatus => ({
   resetsAt: resetsAt.toISOString(),
 });
 
-export async function getSwipeQuota(userId: string, now = new Date()): Promise<SwipeQuotaStatus> {
+export async function getSwipeQuota(userId: string, now = clockNow()): Promise<SwipeQuotaStatus> {
   const doc = await SwipeQuota.findOne({ userId, weekStart: startOfWeekSGT(now) }).lean();
   return toStatus(doc?.used ?? 0, nextResetSGT(now));
 }
@@ -21,7 +22,10 @@ export async function getSwipeQuota(userId: string, now = new Date()): Promise<S
  * 2) If none matched, upsert it. A duplicate-key error means another request created the doc first
  *    (or it is full), so retry step 1 once: a match means a swipe was still available, no match means exhausted.
  */
-export async function consumeSwipe(userId: string, now = new Date()): Promise<SwipeQuotaStatus | null> {
+export async function consumeSwipe(
+  userId: string,
+  now = clockNow(),
+): Promise<SwipeQuotaStatus | null> {
   const weekStart = startOfWeekSGT(now);
   const resetsAt = nextResetSGT(now);
   const uid = new Types.ObjectId(userId);
@@ -38,7 +42,10 @@ export async function consumeSwipe(userId: string, now = new Date()): Promise<Sw
   try {
     const created = await SwipeQuota.findOneAndUpdate(
       { userId: uid, weekStart, used: { $lt: SWIPES_PER_WEEK } },
-      { $inc: { used: 1 }, $setOnInsert: { expireAt: new Date(resetsAt.getTime() + 7 * 86_400_000) } },
+      {
+        $inc: { used: 1 },
+        $setOnInsert: { expireAt: new Date(resetsAt.getTime() + 7 * 86_400_000) },
+      },
       { upsert: true, new: true },
     ).lean();
     return toStatus(created!.used, resetsAt);
@@ -49,7 +56,7 @@ export async function consumeSwipe(userId: string, now = new Date()): Promise<Sw
   }
 }
 
-export async function refundSwipe(userId: string, now = new Date()): Promise<void> {
+export async function refundSwipe(userId: string, now = clockNow()): Promise<void> {
   await SwipeQuota.updateOne(
     { userId, weekStart: startOfWeekSGT(now), used: { $gt: 0 } },
     { $inc: { used: -1 } },
