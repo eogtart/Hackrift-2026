@@ -32,6 +32,10 @@ async function call(method: string, url: string, body?: unknown, token?: string)
   });
   const text = await res.text();
   bodies.push(text);
+  if (res.status === 429 && url.includes("/auth/")) {
+    const wait = res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset") ?? "?";
+    console.error(`Rate limited \u2014 set AUTH_RATE_LIMIT_MAX higher in .env or wait ${wait}s.`);
+  }
   return { status: res.status, json: text ? JSON.parse(text) : undefined };
 }
 

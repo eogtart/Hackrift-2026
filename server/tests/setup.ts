@@ -2,6 +2,7 @@
 process.env.MONGODB_URI ??= "mongodb://placeholder/unused"; // tests connect to mongodb-memory-server directly
 process.env.JWT_ACCESS_SECRET = "test-access-secret-0123456789abcdefghijklmnop";
 process.env.JWT_REFRESH_SECRET = "test-refresh-secret-0123456789abcdefghijklmno";
-process.env.AUTH_RATE_LIMIT_MAX = "1000";
+// AUTH_RATE_LIMIT_MAX intentionally unset: NODE_ENV=test defaults to 1000, so tests never trip it.
+delete process.env.AUTH_RATE_LIMIT_MAX;
 process.env.SWIPE_RATE_LIMIT_MAX = "1000";
 process.env.LOG_LEVEL = "silent";

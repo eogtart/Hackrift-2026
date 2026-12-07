@@ -57,7 +57,8 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests, then 
 | POST   | `/swipes`         | `{targetUserId, direction}`; 3/week per user, **429** when exceeded |
 | GET    | `/swipes/quota`   | `{limit, used, remaining, resetsAt}`                                |
 
-Rate limits: `/auth/*` 10 req / 15 min per IP; `/swipes` 20 req / min per user (both configurable, see `.env.example`).
+Rate limits: `/auth/*` is per IP per 15 min with a per-`NODE_ENV` default (**development 100, test 1000, production 10**); `/swipes` is 20 req / min per user.
+Precedence: explicit `AUTH_RATE_LIMIT_MAX` env var > `NODE_ENV` default. The smoke script prints a hint if it ever gets a 429.
 
 ## Design notes
 

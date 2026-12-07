@@ -4,10 +4,10 @@ import { AppError } from "../utils/errors";
 
 const base = { standardHeaders: true, legacyHeaders: false } as const;
 
-/** Per-IP limit on /auth/* (default 10 requests / 15 min). */
+/** Per-IP limit on /auth/*. Max defaults per NODE_ENV (dev 100 / test 1000 / prod 10) per 15 min; see config/env.ts. */
 export const authRateLimit = rateLimit({
   ...base,
-  windowMs: env.AUTH_RATE_LIMIT_WINDOW_MIN * 60_000,
+  windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
   limit: env.AUTH_RATE_LIMIT_MAX,
   handler: (_req, _res, next) => next(AppError.tooMany("Too many auth attempts, try again later")),
 });
