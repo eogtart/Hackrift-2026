@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 
-// Only platform-free modules (no react-native imports) are unit-tested here.
+// Pure modules and React components that do not touch react-native are tested here (components render through
+// react-test-renderer; native modules are mocked per test).
 export default defineConfig({
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  esbuild: { jsx: "automatic" },
+  test: { environment: "node", include: ["src/**/*.test.{ts,tsx}"] },
 });

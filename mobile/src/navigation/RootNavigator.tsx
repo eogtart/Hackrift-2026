@@ -9,22 +9,32 @@ import { ChatStack } from "./ChatStack";
 
 const Tab = createBottomTabNavigator();
 const icon = (glyph: string) => () => <Text style={{ fontSize: 20 }}>{glyph}</Text>;
+// Created once: this component re-renders on every unread-count change, and a new function per render would be a
+// new tabBarIcon prop each time.
+const swipeIcon = icon("🔥");
+const chatIcon = icon("💬");
+const profileIcon = icon("👤");
+const tabScreenOptions = { headerShown: false, tabBarActiveTintColor: colors.primary } as const;
 
 export function RootNavigator() {
   const { totalUnread } = useChatStore();
   return (
     <NavigationContainer>
-      <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.primary }}>
-        <Tab.Screen name="Swipe" component={SwipeScreen} options={{ tabBarIcon: icon("🔥") }} />
+      <Tab.Navigator screenOptions={tabScreenOptions}>
+        <Tab.Screen name="Swipe" component={SwipeScreen} options={{ tabBarIcon: swipeIcon }} />
         <Tab.Screen
           name="Chat"
           component={ChatStack}
           options={{
-            tabBarIcon: icon("💬"),
+            tabBarIcon: chatIcon,
             tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
           }}
         />
-        <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: icon("👤") }} />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{ tabBarIcon: profileIcon }}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  type ListRenderItem,
   Pressable,
   StyleSheet,
   Text,
@@ -28,7 +29,7 @@ import {
   readIndicatorId,
   type ChatMessage,
 } from "../chat/chatLogic";
-import { useChatStore } from "../chat/ChatStore";
+import { useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
 import { emitAck, useSocket } from "../socket/SocketContext";
 import { colors, spacing } from "../theme";
@@ -38,6 +39,10 @@ export type ChatStackParams = {
   ChatRoom: { matchId: string; name: string; otherUserId: string };
 };
 
+const keyExtractor = (m: ChatMessage) => m.clientId ?? m.id;
+const LoadingMoreSpinner = () => <ActivityIndicator style={{ margin: spacing.md }} />;
+const EmptyChat = () => <Text style={[styles.system, styles.flipped]}>You matched! Say hi 👋</Text>;
+
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "ChatRoom"> }) {
@@ -45,7 +50,6 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
   const { user } = useAuth();
   const me = user!.id;
   const { socket, connected } = useSocket();
-  const { setOpenMatch } = useChatStore();
   const headerHeight = useHeaderHeight();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -76,10 +80,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
   }, [matchId]);
 
   // Tell the chat list which chat is open (so its messages are not counted as unread).
-  useEffect(() => {
-    setOpenMatch(matchId);
-    return () => setOpenMatch(null);
-  }, [matchId, setOpenMatch]);
+  useOpenMatch(matchId);
 
   // History over REST, independent of the socket so the screen is useful even while connecting.
   useEffect(() => {
@@ -127,38 +128,42 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
     }
   }, [loading, markRead]);
 
-  const loadMore = async () => {
+  const readId = useMemo(() => readIndicatorId(messages, me), [messages, me]);
+
+  const loadMore = useCallback(() => {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
-    try {
-      const page = await matchApi.messages(matchId, cursor);
-      setMessages((cur) => mergeMessages(cur, page.messages));
-      setCursor(page.nextCursor);
-    } catch {
-      /* leave the cursor; scrolling again retries */
-    } finally {
-      setLoadingMore(false);
-    }
-  };
+    matchApi
+      .messages(matchId, cursor)
+      .then((page) => {
+        setMessages((cur) => mergeMessages(cur, page.messages));
+        setCursor(page.nextCursor);
+      })
+      .catch(() => undefined) // leave the cursor; scrolling again retries
+      .finally(() => setLoadingMore(false));
+  }, [cursor, loadingMore, matchId]);
 
-  const deliver = async (text: string, clientId: string) => {
-    const fail = () =>
-      setMessages((cur) =>
-        cur.map((m) => (m.clientId === clientId ? { ...m, status: "failed" as const } : m)),
-      );
-    if (!socket) return fail();
-    try {
-      const res = await emitAck<SocketAck<{ message: MessageDto }>>(socket, "sendMessage", {
-        matchId,
-        text,
-        clientId,
-      });
-      if (res.ok) setMessages((cur) => mergeMessage(cur, res.message));
-      else fail();
-    } catch {
-      fail();
-    }
-  };
+  const deliver = useCallback(
+    async (text: string, clientId: string) => {
+      const fail = () =>
+        setMessages((cur) =>
+          cur.map((m) => (m.clientId === clientId ? { ...m, status: "failed" as const } : m)),
+        );
+      if (!socket) return fail();
+      try {
+        const res = await emitAck<SocketAck<{ message: MessageDto }>>(socket, "sendMessage", {
+          matchId,
+          text,
+          clientId,
+        });
+        if (res.ok) setMessages((cur) => mergeMessage(cur, res.message));
+        else fail();
+      } catch {
+        fail();
+      }
+    },
+    [socket, matchId],
+  );
 
   const send = () => {
     const text = draft.trim();
@@ -180,12 +185,41 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
     void deliver(text, clientId);
   };
 
-  const retry = (m: ChatMessage) => {
-    setMessages((cur) =>
-      cur.map((x) => (x.clientId === m.clientId ? { ...x, status: "sending" as const } : x)),
-    );
-    void deliver(m.text, m.clientId!);
-  };
+  const retry = useCallback(
+    (m: ChatMessage) => {
+      setMessages((cur) =>
+        cur.map((x) => (x.clientId === m.clientId ? { ...x, status: "sending" as const } : x)),
+      );
+      void deliver(m.text, m.clientId!);
+    },
+    [deliver],
+  );
+
+  const renderItem = useCallback<ListRenderItem<ChatMessage>>(
+    ({ item }) => {
+      const mine = item.senderId === me;
+      return (
+        <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowTheirs]}>
+          <Pressable
+            disabled={item.status !== "failed"}
+            onPress={() => retry(item)}
+            style={[
+              styles.bubble,
+              mine ? styles.bubbleMine : styles.bubbleTheirs,
+              item.status === "sending" && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={mine ? styles.textMine : styles.textTheirs}>{item.text}</Text>
+          </Pressable>
+          {item.status === "failed" ? (
+            <Text style={styles.failed}>Not sent. Tap to retry</Text>
+          ) : null}
+          {item.id === readId ? <Text style={styles.read}>Read</Text> : null}
+        </View>
+      );
+    },
+    [me, readId, retry],
+  );
 
   if (loading) {
     return (
@@ -203,7 +237,6 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
     );
   }
 
-  const readId = readIndicatorId(messages, me);
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -214,39 +247,14 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
       <FlatList
         inverted
         data={messages}
-        keyExtractor={(m) => m.clientId ?? m.id}
-        onEndReached={() => void loadMore()}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        ListFooterComponent={
-          loadingMore ? <ActivityIndicator style={{ margin: spacing.md }} /> : null
-        }
-        ListEmptyComponent={
-          <Text style={[styles.system, styles.flipped]}>You matched! Say hi 👋</Text>
-        }
-        renderItem={({ item }) => {
-          const mine = item.senderId === me;
-          return (
-            <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowTheirs]}>
-              <Pressable
-                disabled={item.status !== "failed"}
-                onPress={() => retry(item)}
-                style={[
-                  styles.bubble,
-                  mine ? styles.bubbleMine : styles.bubbleTheirs,
-                  item.status === "sending" && { opacity: 0.6 },
-                ]}
-              >
-                <Text style={mine ? styles.textMine : styles.textTheirs}>{item.text}</Text>
-              </Pressable>
-              {item.status === "failed" ? (
-                <Text style={styles.failed}>Not sent. Tap to retry</Text>
-              ) : null}
-              {item.id === readId ? <Text style={styles.read}>Read</Text> : null}
-            </View>
-          );
-        }}
+        ListFooterComponent={loadingMore ? LoadingMoreSpinner : null}
+        ListEmptyComponent={EmptyChat}
       />
       <View style={styles.composer}>
         <TextInput

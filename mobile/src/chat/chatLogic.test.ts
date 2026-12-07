@@ -133,6 +133,17 @@ describe("chat list updates", () => {
     expect(applyNewMessage([match("m1")], live("brand-new"), ME, null)).toBeNull();
   });
 
+  it("clearUnread returns the SAME array when there is nothing to clear (no pointless state updates)", () => {
+    const list = [match("m1", { unreadCount: 0 }), match("m2", { unreadCount: 3 })];
+    expect(clearUnread(list, "m1")).toBe(list); // already read
+    expect(clearUnread(list, "nope")).toBe(list); // unknown chat
+    expect(clearUnread([], "m1")).toEqual([]);
+    const cleared = clearUnread(list, "m2");
+    expect(cleared).not.toBe(list);
+    expect(cleared[1]!.unreadCount).toBe(0);
+    expect(cleared[0]).toBe(list[0]); // untouched entries keep their identity
+  });
+
   it("clears unread and totals the badge", () => {
     const list = [match("m1", { unreadCount: 2 }), match("m2", { unreadCount: 3 })];
     expect(totalUnread(list)).toBe(5);

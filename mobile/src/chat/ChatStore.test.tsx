@@ -1,0 +1,170 @@
+import { useEffect } from "react";
+import { act, create } from "react-test-renderer";
+import type { MatchSummaryDto } from "@hackrift/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// ChatStore only needs these four collaborators; mocking them keeps react-native/expo out of the test.
+const h = vi.hoisted(() => ({
+  list: vi.fn(),
+  socket: { on: vi.fn(), off: vi.fn() }, // one stable instance, like the real provider's socket
+}));
+vi.mock("../api/client", () => ({ isApiError: () => false }));
+vi.mock("../api/endpoints", () => ({ matchApi: { list: h.list } }));
+vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
+vi.mock("../socket/SocketContext", () => ({
+  useSocket: () => ({ socket: h.socket, connected: true }),
+}));
+
+import { ChatStoreProvider, useChatStore, useOpenMatch } from "./ChatStore";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const match = (id: string, unreadCount = 0): MatchSummaryDto => ({
+  id,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  unreadCount,
+  user: { userId: `user-${id}`, displayName: id },
+});
+
+type Store = ReturnType<typeof useChatStore>;
+let latest: Store;
+let renders = 0;
+const Spy = () => {
+  latest = useChatStore();
+  renders += 1;
+  // A render loop would otherwise spin forever inside act(): fail fast and loudly instead.
+  if (renders > 100) throw new Error(`render loop detected (${renders} store renders)`);
+  return null;
+};
+
+const mounted: ReturnType<typeof create>[] = [];
+async function mount(children: React.ReactNode) {
+  let r!: ReturnType<typeof create>;
+  await act(async () => {
+    r = create(<ChatStoreProvider>{children}</ChatStoreProvider>);
+  });
+  await act(async () => {}); // let the initial matches fetch settle
+  mounted.push(r);
+  return r;
+}
+
+// Every test gets a clean tree: leftover providers would keep their socket handlers and share `latest`.
+afterEach(async () => {
+  while (mounted.length) {
+    const r = mounted.pop()!;
+    await act(async () => r.unmount());
+  }
+});
+
+beforeEach(() => {
+  renders = 0;
+  h.socket.on.mockReset();
+  h.socket.off.mockReset();
+  h.list.mockReset();
+  h.list.mockResolvedValue([match("m1", 2), match("m2", 3)]);
+});
+
+describe("opening a chat room does not cause a render loop", () => {
+  // This mirrors exactly what ChatRoomScreen does on mount: tell the store which chat is open, undo on unmount.
+  const InlineEffectRoom = ({ id }: { id: string }) => {
+    const { setOpenMatch } = useChatStore();
+    useEffect(() => {
+      setOpenMatch(id);
+      return () => setOpenMatch(null);
+    }, [id, setOpenMatch]);
+    return null;
+  };
+
+  it("settles (no 'Maximum update depth exceeded') and clears only the open chat's unread count", async () => {
+    await mount(
+      <>
+        <Spy />
+        <InlineEffectRoom id="m1" />
+      </>,
+    );
+    expect(latest.matches.map((m) => [m.id, m.unreadCount])).toEqual([
+      ["m1", 0],
+      ["m2", 3],
+    ]);
+    expect(latest.totalUnread).toBe(3);
+    expect(renders).toBeLessThan(15); // a loop would blow past React's 50-update limit and throw
+  });
+
+  it("keeps setOpenMatch stable across store updates so effects that depend on it do not re-run", async () => {
+    await mount(<Spy />);
+    const first = latest.setOpenMatch;
+    await act(async () => {
+      latest.markMatchRead("m2"); // changes `matches`
+    });
+    expect(latest.matches.find((m) => m.id === "m2")!.unreadCount).toBe(0);
+    expect(latest.setOpenMatch).toBe(first);
+    expect(latest.markMatchRead).toBe(latest.markMatchRead);
+  });
+
+  it("does not publish a new matches array when there is nothing to change", async () => {
+    await mount(<Spy />);
+    const before = latest.matches;
+    await act(async () => {
+      latest.setOpenMatch("m1"); // clears m1 once
+    });
+    const afterFirst = latest.matches;
+    expect(afterFirst).not.toBe(before);
+    await act(async () => {
+      latest.setOpenMatch("m1"); // nothing left to clear
+      latest.markMatchRead("m1");
+      latest.markMatchRead("does-not-exist");
+    });
+    expect(latest.matches).toBe(afterFirst);
+  });
+
+  it("useOpenMatch (the hook the screen uses) opens and closes the chat without looping", async () => {
+    const Room = ({ id }: { id: string }) => {
+      useOpenMatch(id);
+      return null;
+    };
+    const r = await mount(
+      <>
+        <Spy />
+        <Room id="m1" />
+      </>,
+    );
+    expect(latest.matches[0]!.unreadCount).toBe(0);
+    // a message arrives for the OPEN chat: it must not be counted as unread
+    const onNew = h.socket.on.mock.calls.find((c) => c[0] === "newMessage")![1] as (
+      m: unknown,
+    ) => void;
+    await act(async () => {
+      onNew({
+        id: "x",
+        matchId: "m1",
+        senderId: "user-m1",
+        receiverId: "me",
+        text: "hi",
+        createdAt: "2026-12-02T00:00:00.000Z",
+        readAt: null,
+      });
+    });
+    expect(latest.matches[0]).toMatchObject({ id: "m1", unreadCount: 0, lastMessagePreview: "hi" });
+    // ... and once the room unmounts, the same chat counts messages as unread again
+    await act(async () =>
+      r.update(
+        <ChatStoreProvider>
+          <Spy />
+        </ChatStoreProvider>,
+      ),
+    );
+    await act(async () => {
+      onNew({
+        id: "y",
+        matchId: "m1",
+        senderId: "user-m1",
+        receiverId: "me",
+        text: "yo",
+        createdAt: "2026-12-02T00:01:00.000Z",
+        readAt: null,
+      });
+    });
+    expect(latest.matches[0]).toMatchObject({ id: "m1", unreadCount: 1 });
+    expect(renders).toBeLessThan(40);
+  });
+});

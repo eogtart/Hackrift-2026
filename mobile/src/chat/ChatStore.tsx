@@ -43,6 +43,7 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
   // updates are asynchronous.
   const matchesRef = useRef<MatchSummaryDto[]>([]);
   const commit = useCallback((next: MatchSummaryDto[]) => {
+    if (next === matchesRef.current) return; // nothing changed: do not re-render subscribers
     matchesRef.current = next;
     setMatches(next);
   }, []);
@@ -82,6 +83,20 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
     };
   }, [socket, me, refresh, commit]);
 
+  // These two are handed to effects as dependencies, so their identity MUST NOT change when `matches` does
+  // (they used to be created inside the useMemo below, which made every unread update re-fire those effects).
+  const setOpenMatch = useCallback(
+    (id: string | null) => {
+      openMatch.current = id;
+      if (id) commit(clearUnread(matchesRef.current, id));
+    },
+    [commit],
+  );
+  const markMatchRead = useCallback(
+    (id: string) => commit(clearUnread(matchesRef.current, id)),
+    [commit],
+  );
+
   const value = useMemo<ChatStoreValue>(
     () => ({
       matches,
@@ -89,13 +104,10 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
       error,
       totalUnread: totalUnread(matches),
       refresh,
-      setOpenMatch: (id) => {
-        openMatch.current = id;
-        if (id) commit(clearUnread(matchesRef.current, id));
-      },
-      markMatchRead: (id) => commit(clearUnread(matchesRef.current, id)),
+      setOpenMatch,
+      markMatchRead,
     }),
-    [matches, loading, error, refresh, commit],
+    [matches, loading, error, refresh, setOpenMatch, markMatchRead],
   );
   return <ChatStoreContext.Provider value={value}>{children}</ChatStoreContext.Provider>;
 }
@@ -104,4 +116,13 @@ export function useChatStore(): ChatStoreValue {
   const ctx = useContext(ChatStoreContext);
   if (!ctx) throw new Error("useChatStore must be used inside <ChatStoreProvider>");
   return ctx;
+}
+
+/** Marks `matchId` as the open chat while the calling screen is mounted (its messages are not counted as unread). */
+export function useOpenMatch(matchId: string): void {
+  const { setOpenMatch } = useChatStore();
+  useEffect(() => {
+    setOpenMatch(matchId);
+    return () => setOpenMatch(null);
+  }, [matchId, setOpenMatch]);
 }

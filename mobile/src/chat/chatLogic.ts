@@ -73,8 +73,14 @@ export function applyNewMessage(
   return [updated, ...matches.filter((_, idx) => idx !== i)];
 }
 
-export const clearUnread = (matches: MatchSummaryDto[], matchId: string): MatchSummaryDto[] =>
-  matches.map((m) => (m.id === matchId && m.unreadCount ? { ...m, unreadCount: 0 } : m));
+/**
+ * Zeroes one chat's unread count. Returns the SAME array when there is nothing to clear: callers store the result in
+ * React state, and a fresh array every time would re-render (and re-fire effects) for no change at all.
+ */
+export function clearUnread(matches: MatchSummaryDto[], matchId: string): MatchSummaryDto[] {
+  if (!matches.some((m) => m.id === matchId && m.unreadCount > 0)) return matches;
+  return matches.map((m) => (m.id === matchId ? { ...m, unreadCount: 0 } : m));
+}
 
 export const totalUnread = (matches: MatchSummaryDto[]) =>
   matches.reduce((n, m) => n + m.unreadCount, 0);

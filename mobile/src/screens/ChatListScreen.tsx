@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  type ListRenderItem,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -32,6 +33,9 @@ function Avatar({ match }: { match: MatchSummaryDto }) {
   );
 }
 
+const keyExtractor = (m: MatchSummaryDto) => m.id;
+const EMPTY_CONTENT = { flex: 1 } as const;
+
 export function ChatListScreen() {
   const navigation = useNavigation<Nav>();
   const { matches, loading, error, refresh } = useChatStore();
@@ -41,6 +45,62 @@ export function ChatListScreen() {
     useCallback(() => {
       void refresh();
     }, [refresh]),
+  );
+
+  const openRoom = useCallback(
+    (item: MatchSummaryDto) =>
+      navigation.navigate("ChatRoom", {
+        matchId: item.id,
+        name: item.user.displayName,
+        otherUserId: item.user.userId,
+      }),
+    [navigation],
+  );
+  const onRefresh = useCallback(() => void refresh(), [refresh]);
+  const refreshControl = useMemo(
+    () => <RefreshControl refreshing={false} onRefresh={onRefresh} />,
+    [onRefresh],
+  );
+  const EmptyList = useCallback(
+    () => (
+      <Centered>
+        <Text style={styles.emptyTitle}>No matches yet. Go swipe!</Text>
+        <Button title="Start swiping" onPress={() => navigation.getParent()?.navigate("Swipe")} />
+      </Centered>
+    ),
+    [navigation],
+  );
+  const renderItem = useCallback<ListRenderItem<MatchSummaryDto>>(
+    ({ item }) => (
+      <Pressable accessibilityRole="button" style={styles.row} onPress={() => openRoom(item)}>
+        <Avatar match={item} />
+        <View style={styles.body}>
+          <View style={styles.line}>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.user.displayName}
+            </Text>
+            <Text style={styles.time}>{formatChatTime(item.lastMessageAt ?? item.createdAt)}</Text>
+          </View>
+          {item.user.university ? <Text style={styles.uni}>{item.user.university}</Text> : null}
+          <View style={styles.line}>
+            <Text
+              style={[styles.preview, item.unreadCount > 0 && styles.previewUnread]}
+              numberOfLines={1}
+            >
+              {item.lastMessagePreview ?? "You matched! Say hi."}
+            </Text>
+            {item.unreadCount > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+    ),
+    [openRoom],
   );
 
   if (loading && matches.length === 0) {
@@ -64,59 +124,11 @@ export function ChatListScreen() {
       <Text style={styles.title}>Chats</Text>
       <FlatList
         data={matches}
-        keyExtractor={(m) => m.id}
-        contentContainerStyle={matches.length === 0 ? { flex: 1 } : undefined}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refresh()} />}
-        ListEmptyComponent={
-          <Centered>
-            <Text style={styles.emptyTitle}>No matches yet. Go swipe!</Text>
-            <Button
-              title="Start swiping"
-              onPress={() => navigation.getParent()?.navigate("Swipe")}
-            />
-          </Centered>
-        }
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            style={styles.row}
-            onPress={() =>
-              navigation.navigate("ChatRoom", {
-                matchId: item.id,
-                name: item.user.displayName,
-                otherUserId: item.user.userId,
-              })
-            }
-          >
-            <Avatar match={item} />
-            <View style={styles.body}>
-              <View style={styles.line}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {item.user.displayName}
-                </Text>
-                <Text style={styles.time}>
-                  {formatChatTime(item.lastMessageAt ?? item.createdAt)}
-                </Text>
-              </View>
-              {item.user.university ? <Text style={styles.uni}>{item.user.university}</Text> : null}
-              <View style={styles.line}>
-                <Text
-                  style={[styles.preview, item.unreadCount > 0 && styles.previewUnread]}
-                  numberOfLines={1}
-                >
-                  {item.lastMessagePreview ?? "You matched! Say hi."}
-                </Text>
-                {item.unreadCount > 0 ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>
-                      {item.unreadCount > 99 ? "99+" : item.unreadCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          </Pressable>
-        )}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        contentContainerStyle={matches.length === 0 ? EMPTY_CONTENT : undefined}
+        refreshControl={refreshControl}
+        ListEmptyComponent={EmptyList}
       />
     </SafeAreaView>
   );
