@@ -31,6 +31,7 @@ import {
 } from "../chat/chatLogic";
 import { useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
+import { waitForConnect } from "../socket/connectivity";
 import { emitAck, useSocket } from "../socket/SocketContext";
 import { colors, spacing } from "../theme";
 
@@ -151,6 +152,8 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
         );
       if (!socket) return fail();
       try {
+        // Not connected yet (reconnecting, or just refreshed the token): give it a few seconds before failing.
+        if (!(await waitForConnect(socket))) return fail();
         const res = await emitAck<SocketAck<{ message: MessageDto }>>(socket, "sendMessage", {
           matchId,
           text,

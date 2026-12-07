@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { io, type Socket } from "socket.io-client";
 import type { ClientToServerEvents, ServerToClientEvents, SocketAck } from "@hackrift/shared";
 import { authApi } from "../api/endpoints";
+import { getAccessToken, subscribeTokens } from "../auth/tokenCache";
 import { loadTokens } from "../auth/tokenStorage";
 import { useAuth } from "../auth/AuthContext";
 import { SOCKET_URL } from "../config";
@@ -36,6 +37,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       reconnection: true,
       reconnectionDelayMax: 10_000,
       auth: (cb) => {
+        // Latest token from memory (updated on login and every refresh); secure storage only on a cold start.
+        const live = getAccessToken();
+        if (live) return cb({ token: live });
         void loadTokens().then((t) => cb({ token: t?.accessToken ?? "" }));
       },
     });
@@ -56,9 +60,15 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         .catch(() => undefined);
     });
 
+    // Token refreshed or replaced over REST while the socket is down (e.g. connect_error): connect again right away.
+    const offTokens = subscribeTokens((t) => {
+      if (t && !s.connected) s.connect();
+    });
+
     s.connect();
     setSocket(s);
     return () => {
+      offTokens();
       s.removeAllListeners();
       s.disconnect();
       setSocket(null);
