@@ -4,7 +4,8 @@ export type University = (typeof UNIVERSITIES)[number];
 export const GENDERS = ["male", "female", "non_binary", "prefer_not_to_say"] as const;
 export type Gender = (typeof GENDERS)[number];
 
-export const SWIPE_DIRECTIONS = ["like", "pass"] as const;
+/** right = like, left = pass. */
+export const SWIPE_DIRECTIONS = ["left", "right"] as const;
 export type SwipeDirection = (typeof SWIPE_DIRECTIONS)[number];
 
 export const MATCH_STATUSES = ["active", "unmatched"] as const;
@@ -16,3 +17,28 @@ export type DeletionStatus = (typeof DELETION_STATUSES)[number];
 /** Max swipes per user per week; resets every Monday 00:00 SGT (UTC+8). */
 export const SWIPES_PER_WEEK = 3;
 export const SGT_UTC_OFFSET_HOURS = 8;
+
+export const MIN_AGE = 18;
+export const MAX_PHOTOS = 6;
+export const MAX_INTERESTS = 10;
+export const DECK_SIZE = 10;
+
+/** Suggested interests for the mobile chip picker. The API accepts any short strings, not just these. */
+export const INTEREST_OPTIONS = [
+  "Hiking",
+  "Gaming",
+  "Cooking",
+  "Coffee",
+  "Gym",
+  "Anime",
+  "Music",
+  "Reading",
+  "Travel",
+  "Photography",
+  "Movies",
+  "Board games",
+  "Running",
+  "Art",
+  "Dancing",
+  "Volunteering",
+] as const;

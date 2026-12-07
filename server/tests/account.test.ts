@@ -19,7 +19,7 @@ describe("PDPA: DELETE /me and GET /me/data-export", () => {
       interestedIn: ["male"],
       university: "NUS",
     });
-    await Swipe.create({ swiperId: userId, targetId: other._id, direction: "like" });
+    await Swipe.create({ swiperId: userId, targetId: other._id, direction: "right" });
     const res = await request(app).get("/api/v1/me/data-export").set(bearer(tokens.accessToken));
     expect(res.status).toBe(200);
     expect(res.body.user.email).toBe(email);
@@ -39,8 +39,8 @@ describe("PDPA: DELETE /me and GET /me/data-export", () => {
       interestedIn: ["male"],
       university: "NUS",
     });
-    await Swipe.create({ swiperId: userId, targetId: other._id, direction: "like" });
-    await Swipe.create({ swiperId: other._id, targetId: userId, direction: "like" });
+    await Swipe.create({ swiperId: userId, targetId: other._id, direction: "right" });
+    await Swipe.create({ swiperId: other._id, targetId: userId, direction: "right" });
     const match = await Match.create({
       userIds: [userId, other._id],
       pairKey: `${userId}_${other._id}`,
@@ -87,7 +87,7 @@ describe("PDPA: DELETE /me and GET /me/data-export", () => {
     const swipeDeleted = await request(app)
       .post("/api/v1/swipes")
       .set(bearer(viewer.tokens.accessToken))
-      .send({ targetUserId: userId, direction: "like" });
+      .send({ targetUserId: userId, direction: "right" });
     expect(swipeDeleted.status).toBe(404);
   });
 

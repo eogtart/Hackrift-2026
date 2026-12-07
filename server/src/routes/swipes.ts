@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { swipeInputSchema } from "@hackrift/shared";
+import { swipeSchema } from "@hackrift/shared";
 import { requireAuth } from "../middleware/auth";
 import { swipeRateLimit } from "../middleware/rateLimit";
 import { swipeLimiter } from "../middleware/swipeLimiter";
@@ -14,7 +14,7 @@ swipesRouter.use(requireAuth, swipeRateLimit);
 // Order matters: validate first so malformed requests never consume weekly quota.
 swipesRouter.post(
   "/",
-  validate({ body: swipeInputSchema }),
+  validate({ body: swipeSchema }),
   swipeLimiter,
   asyncHandler(async (req, res) => {
     const swipe = await recordSwipe(req.userId!, req.body);

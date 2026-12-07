@@ -16,7 +16,7 @@ async function setup() {
     request(app)
       .post("/api/v1/swipes")
       .set(bearer(token))
-      .send({ targetUserId: String(targets[i]._id), direction: "like" });
+      .send({ targetUserId: String(targets[i]._id), direction: "right" });
   return { tokens, userId, targets, swipe };
 }
 
@@ -43,7 +43,7 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
         request(app)
           .post("/api/v1/swipes")
           .set(bearer(tokens.accessToken))
-          .send({ targetUserId: String(t._id), direction: "pass" }),
+          .send({ targetUserId: String(t._id), direction: "left" }),
       ),
     );
     expect(results.filter((r) => r.status === 201)).toHaveLength(3);
@@ -81,7 +81,7 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
         await request(app)
           .post("/api/v1/swipes")
           .set(h)
-          .send({ targetUserId: "bad", direction: "like" })
+          .send({ targetUserId: "bad", direction: "right" })
       ).status,
     ).toBe(400);
     expect(
@@ -89,7 +89,7 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
         await request(app)
           .post("/api/v1/swipes")
           .set(h)
-          .send({ targetUserId: userId, direction: "like" })
+          .send({ targetUserId: userId, direction: "right" })
       ).status,
     ).toBe(400);
     expect((await swipe(0)).status).toBe(201);
@@ -109,7 +109,7 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
     const res = await request(app)
       .post("/api/v1/swipes")
       .set(bearer(b.tokens.accessToken))
-      .send({ targetUserId: String(a.targets[0]._id), direction: "like" });
+      .send({ targetUserId: String(a.targets[0]._id), direction: "right" });
     expect(res.status).toBe(201);
   });
 });

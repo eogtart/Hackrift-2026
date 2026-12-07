@@ -12,7 +12,8 @@ const profileSchema = new Schema(
     course: { type: String, trim: true, maxlength: 100 },
     yearOfStudy: { type: Number, min: 1, max: 8 },
     bio: { type: String, trim: true, maxlength: 500 },
-    photoUrls: { type: [String], default: [] },
+    interests: { type: [String], default: [] },
+    photos: { type: [String], default: [] },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true },
@@ -20,6 +21,7 @@ const profileSchema = new Schema(
 
 // Discovery queries: active profiles filtered by gender / university.
 profileSchema.index({ isActive: 1, gender: 1, university: 1 });
+profileSchema.index({ isActive: 1, gender: 1, interestedIn: 1 }); // deck: mutual preference filter
 profileSchema.index({ university: 1 });
 
 export const Profile = model("Profile", profileSchema);

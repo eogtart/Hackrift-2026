@@ -34,7 +34,7 @@ async function main() {
     request(app)
       .post("/api/v1/swipes")
       .set(auth)
-      .send({ targetUserId: String(targets[i]._id), direction: "like" });
+      .send({ targetUserId: String(targets[i]._id), direction: "right" });
 
   try {
     for (let i = 0; i < 3; i++) {
