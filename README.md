@@ -94,6 +94,21 @@ Socket events: `joinRoom`, `leaveRoom`, `sendMessage`, `markAsRead` (client to s
 token in `handshake.auth.token`. In the app, the **Chat** tab lists matches with live previews and an unread badge, and opens a room with optimistic sends, retry and a
 "Read" indicator. `EXPO_PUBLIC_SOCKET_URL` is optional (defaults to the API origin).
 
+## AI date planner (Phase 4)
+
+`POST /api/v1/recommend` asks Google Gemini (`GEMINI_MODEL`, default `gemini-3.8-flash`, low thinking, JSON schema output) for 3-4 date spots in
+Singapore. The key is **server-only** (`GEMINI_API_KEY`, required outside tests; the app never sees it).
+
+| Method | Path                 | Notes                                                                                                                                  |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/recommend`         | `{prompt}` (5-500 chars) -> `{places: PlaceCard[], remainingToday, resetsAt}`. **5 per user per day**, resets 00:00 SGT; **429** after |
+| GET    | `/recommend/quota`   | `{limit, used, remaining, resetsAt}`                                                                                                   |
+| GET    | `/recommend/history` | `?limit=1..50` your saved answers, newest first                                                                                        |
+
+A request that fails (Gemini busy or unreachable, malformed answer) is refunded and returns 503 `AI_BUSY` or 502 `AI_UNAVAILABLE` / `AI_BAD_RESPONSE`. Validation errors cost nothing.
+Model output is re-validated against the shared Zod schema before anything is saved. Venues come from the model, not a places database, so details can be wrong (the app says so).
+In the app, tap **Ask AI** on the Swipe tab or the Chat list.
+
 ## Deck and matching rules
 
 - **Eligible** = not you, not soft-deleted, not already swiped, active profile with a photo, and **mutual preference** (their gender is in your `interestedIn` and yours is in theirs). The deck is a random sample of 10.
@@ -132,4 +147,4 @@ Dockerfile at `server/Dockerfile` (build context = repo root), Render Blueprint 
 
 ## Not yet done
 
-Email verification flow, profile and match/message routes, the matching algorithm and Phases 2-3.
+Email verification flow, the matching algorithm and the AI values interview.

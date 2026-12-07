@@ -50,6 +50,12 @@ server sets Mongoose `autoIndex: false`.
 
 Locally: `npm run build -w @hackrift/server && npm run deploy:prepare -w @hackrift/server` (or `db:sync-indexes:dev` to run from TypeScript).
 
+### AI date planner (Gemini)
+
+Set `GEMINI_API_KEY` in the Render dashboard (it is declared in `render.yaml` with `sync: false`, so it is never in the repo). The server refuses to boot without it.
+The free Gemini tier is rate limited and the model can answer 503 "high demand" at busy times: the app shows a retry message and does not charge the user's daily request.
+Requests can take 30s or more; `GEMINI_TIMEOUT_MS` (default 60000) bounds them. Index sync also drops the old `placerecommendations` `{matchId, generatedAt}` index.
+
 ### WebSockets (chat)
 
 Chat uses socket.io on the same port and origin as the API, so Render needs no extra setup (it supports websockets). Notes: the free plan sleeps when idle, which

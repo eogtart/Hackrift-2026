@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Phase 4 AI date planner:** `POST /recommend` (Gemini via `@google/genai`, 3-4 validated place cards, 5 requests per user per SGT day with refunds on AI failure),
+  `GET /recommend/quota`, `GET /recommend/history`, shared schemas, a "Date Ideas" screen reachable from an **Ask AI** button, and PDPA export/deletion coverage for the prompts.
+  New env vars `GEMINI_API_KEY` (required outside tests), `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`. New dependency: `@google/genai`.
 - **Phase 3 chat:** socket.io server (JWT-authenticated, rooms per match, `sendMessage` / `markAsRead` with acks), `GET /matches` and cursor-paginated
   `GET /matches/:matchId/messages`, shared chat schemas and typed socket events, and in the app a global socket provider, live chat list with unread badge and
   a chat room (optimistic send, retry, read receipts). Protocol reference in `docs/CHAT.md`. New dependency: `socket.io` (server), `socket.io-client` (mobile).
@@ -18,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **PlaceRecommendation model** is now per user (`userId`, `prompt`, `places: PlaceCard[]`) instead of per match; `matchId` is optional. The unused Phase 3 recommender stub types were removed.
 - **Message model (no data migration, nothing deployed yet):** `body` is now `text`, `receiverId` is required, and `updatedAt` is recorded; `Match` gained
   `lastMessagePreview`. The server entry point now creates an HTTP server around the Express app (`createApp()` is still exported for tests).
 - **Contract changes (no data migration, nothing deployed yet):** swipe direction is `"left" | "right"` (was `"like" | "pass"`); `Profile.photoUrls`
