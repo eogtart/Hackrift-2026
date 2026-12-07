@@ -36,7 +36,7 @@ export const envSchema = z.object({
   DELETION_GRACE_DAYS: z.coerce.number().int().nonnegative().default(30),
   // AI date planner. Server-side only: never exposed to the mobile app. Required except in tests (see loadEnv).
   GEMINI_API_KEY: z.string().min(1).optional(),
-  GEMINI_MODEL: z.string().min(1).default("gemini-3.8-flash"),
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash"),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
 });
 

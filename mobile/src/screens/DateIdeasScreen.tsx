@@ -152,7 +152,7 @@ export function DateIdeasScreen() {
         {loading ? (
           <View style={styles.loading} accessibilityLiveRegion="polite">
             <ActivityIndicator color={colors.ai} />
-            <Text style={styles.loadingText}>AI is thinking… this can take up to a minute.</Text>
+            <Text style={styles.loadingText}>AI is thinking… (This may take up to 30 seconds)</Text>
           </View>
         ) : null}
 

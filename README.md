@@ -96,7 +96,7 @@ token in `handshake.auth.token`. In the app, the **Chat** tab lists matches with
 
 ## AI date planner (Phase 4)
 
-`POST /api/v1/recommend` asks Google Gemini (`GEMINI_MODEL`, default `gemini-3.8-flash`, low thinking, JSON schema output) for 3-4 date spots in
+`POST /api/v1/recommend` asks Google Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`, low thinking, JSON schema output) for 3-4 date spots in
 Singapore. The key is **server-only** (`GEMINI_API_KEY`, required outside tests; the app never sees it).
 
 | Method | Path                 | Notes                                                                                                                                  |

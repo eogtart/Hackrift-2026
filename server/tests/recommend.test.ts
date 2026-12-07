@@ -94,7 +94,7 @@ describe("POST /api/v1/recommend: success path", () => {
     await ask(tokens.accessToken);
     expect(h.generateContent).toHaveBeenCalledTimes(1);
     const call = h.generateContent.mock.calls[0]![0];
-    expect(call.model).toBe("gemini-3.8-flash");
+    expect(call.model).toBe("gemini-3.5-flash");
     expect(call.config.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
     expect(call.config.responseMimeType).toBe("application/json");
     expect(call.config.responseSchema).toMatchObject({ type: "ARRAY", items: { type: "OBJECT" } });
@@ -127,7 +127,7 @@ describe("POST /api/v1/recommend: success path", () => {
     expect(String(docs[0]!.userId)).toBe(userId);
     expect(docs[0]!.prompt).toBe(PROMPT);
     expect(docs[0]!.places).toEqual(PLACES);
-    expect(docs[0]!.model).toBe("gemini-3.8-flash");
+    expect(docs[0]!.model).toBe("gemini-3.5-flash");
     expect(docs[0]!.createdAt).toBeInstanceOf(Date);
   });
 

@@ -35,7 +35,7 @@ describe(".env.example consistency", () => {
     for (const NODE_ENV of ["development", "production"])
       expect(() => loadEnv({ ...base, NODE_ENV })).toThrow(/GEMINI_API_KEY/);
     expect(loadEnv({ ...base, NODE_ENV: "test" }).GEMINI_API_KEY).toBeUndefined();
-    expect(loadEnv({ ...base, NODE_ENV: "test" }).GEMINI_MODEL).toBe("gemini-3.8-flash");
+    expect(loadEnv({ ...base, NODE_ENV: "test" }).GEMINI_MODEL).toBe("gemini-3.5-flash");
   });
   it("every key has a comment line", () => {
     for (const e of entries) expect(e.comment, `${e.key} has no comment`).toBeTruthy();
