@@ -1,30 +1,134 @@
 import { Types } from "mongoose";
-import type { SwipeInput } from "@hackrift/shared";
-import { Swipe, User } from "../models";
+import {
+  DECK_SIZE,
+  ageFromBirthDate,
+  type DeckCard,
+  type SwipeInput,
+  type SwipeResponse,
+} from "@hackrift/shared";
+import { Match, Profile, Swipe, User } from "../models";
 import { AppError } from "../utils/errors";
 
+interface Preferences {
+  gender: string;
+  interestedIn: string[];
+}
+
 /**
- * Records a swipe. Phase 1.5: storage only. Mutual-like detection / Match creation belongs to the
- * matching phase. Quota is enforced upstream by the swipeLimiter middleware.
+ * Who `me` may see/swipe: active, complete profile (>= 1 photo), they are who I am interested in AND I am who
+ * they are interested in (mutual preference).
  */
-export async function recordSwipe(swiperId: string, input: SwipeInput) {
-  if (swiperId === input.targetUserId) throw AppError.badRequest("You cannot swipe on yourself");
-  const [swiper, target] = await Promise.all([
-    User.exists({ _id: swiperId, deletedAt: null }),
-    User.exists({ _id: input.targetUserId, deletedAt: null }),
+const eligibility = (me: Preferences) => ({
+  isActive: true,
+  gender: { $in: me.interestedIn },
+  interestedIn: me.gender,
+  "photos.0": { $exists: true },
+  displayName: { $exists: true, $ne: "" },
+  birthDate: { $exists: true },
+  university: { $exists: true },
+});
+
+interface DeckRow {
+  userId: Types.ObjectId;
+  displayName: string;
+  birthDate: Date;
+  gender: DeckCard["gender"];
+  university: DeckCard["university"];
+  course?: string;
+  yearOfStudy?: number;
+  bio?: string;
+  interests?: string[];
+  photos: string[];
+}
+
+// Public card: no email, no birth date (age only), no internal flags.
+const toCard = (r: DeckRow): DeckCard => ({
+  userId: String(r.userId),
+  displayName: r.displayName,
+  age: ageFromBirthDate(r.birthDate),
+  gender: r.gender,
+  university: r.university,
+  ...(r.course ? { course: r.course } : {}),
+  ...(r.yearOfStudy ? { yearOfStudy: r.yearOfStudy } : {}),
+  ...(r.bio ? { bio: r.bio } : {}),
+  interests: r.interests ?? [],
+  photos: r.photos,
+});
+
+/** Up to DECK_SIZE random eligible users: not me, not soft-deleted, not already swiped on. */
+export async function getDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
+  const uid = new Types.ObjectId(userId);
+  const swiped = await Swipe.distinct("targetId", { swiperId: uid });
+  const rows = await Profile.aggregate<DeckRow>([
+    { $match: { ...eligibility(me), userId: { $nin: [uid, ...swiped] } } },
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: "userId",
+        foreignField: "_id",
+        pipeline: [{ $match: { deletedAt: null } }, { $project: { _id: 1 } }],
+        as: "owner",
+      },
+    },
+    { $match: { "owner.0": { $exists: true } } },
+    { $sample: { size: DECK_SIZE } },
   ]);
-  if (!swiper) throw AppError.unauthorized("Account unavailable");
-  if (!target) throw AppError.notFound("User not found");
+  return rows.map(toCard);
+}
+
+/** Atomic upsert on the unique pairKey, so concurrent mutual swipes yield exactly one Match. */
+async function upsertMatch(a: Types.ObjectId, b: Types.ObjectId): Promise<string> {
+  const [first, second] = [a, b].sort((x, y) => String(x).localeCompare(String(y)));
+  const pairKey = `${first}_${second}`;
   try {
-    const swipe = await Swipe.create({
-      swiperId: new Types.ObjectId(swiperId),
-      targetId: new Types.ObjectId(input.targetUserId),
-      direction: input.direction,
-    });
-    return { id: String(swipe._id), targetUserId: input.targetUserId, direction: input.direction };
+    const match = await Match.findOneAndUpdate(
+      { pairKey },
+      { $setOnInsert: { userIds: [first, second], status: "active" } },
+      { upsert: true, new: true },
+    ).lean();
+    return String(match!._id);
+  } catch (err) {
+    if ((err as { code?: number }).code !== 11000) throw err;
+    return String((await Match.findOne({ pairKey }).lean())!._id); // lost the upsert race: use the winner's
+  }
+}
+
+/**
+ * Records a swipe and, on a mutual "right", creates the Match. The swipe is persisted BEFORE the reverse lookup,
+ * so when two users swipe right at the same instant at least one of them sees the other's swipe.
+ * Quota is enforced upstream by swipeLimiter.
+ */
+export async function recordSwipe(
+  userId: string,
+  input: SwipeInput,
+  me: Preferences,
+): Promise<Omit<SwipeResponse, "quota">> {
+  if (userId === input.targetUserId) throw AppError.badRequest("You cannot swipe on yourself");
+  const uid = new Types.ObjectId(userId);
+  const target = new Types.ObjectId(input.targetUserId);
+  const [eligible, owner] = await Promise.all([
+    Profile.exists({ ...eligibility(me), userId: target }),
+    User.exists({ _id: target, deletedAt: null }),
+  ]);
+  if (!eligible || !owner) throw AppError.notFound("User not found");
+
+  let swipeId: string;
+  try {
+    swipeId = String(
+      (await Swipe.create({ swiperId: uid, targetId: target, direction: input.direction }))._id,
+    );
   } catch (err) {
     if ((err as { code?: number }).code === 11000)
       throw AppError.conflict("Already swiped on this user");
     throw err;
   }
+
+  const swipe = { id: swipeId, targetUserId: input.targetUserId, direction: input.direction };
+  if (
+    input.direction === "right" &&
+    (await Swipe.exists({ swiperId: target, targetId: uid, direction: "right" }))
+  ) {
+    return { swipe, isMatch: true, matchId: await upsertMatch(uid, target) };
+  }
+  return { swipe, isMatch: false };
 }

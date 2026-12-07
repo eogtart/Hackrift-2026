@@ -1,7 +1,16 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Match, Message, Profile, RefreshToken, Swipe, User } from "../src/models";
-import { app, bearer, registerUser, resetDb, seedUser, startDb, stopDb } from "./helpers";
+import {
+  app,
+  bearer,
+  registerUser,
+  resetDb,
+  seedUser,
+  startDb,
+  stopDb,
+  registerWithProfile,
+} from "./helpers";
 
 beforeAll(startDb);
 afterAll(stopDb);
@@ -83,7 +92,7 @@ describe("PDPA: DELETE /me and GET /me/data-export", () => {
         .status,
     ).toBe(401);
     expect((await request(app).get("/api/v1/me").set(bearer(tokens.accessToken))).status).toBe(401);
-    const viewer = await registerUser();
+    const viewer = await registerWithProfile({ gender: "male", interestedIn: ["female"] });
     const swipeDeleted = await request(app)
       .post("/api/v1/swipes")
       .set(bearer(viewer.tokens.accessToken))

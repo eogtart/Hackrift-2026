@@ -3,7 +3,17 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import * as quotaService from "../src/services/swipeQuota.service";
 import { setClock } from "../src/utils/clock";
 import { nextResetSGT, startOfWeekSGT } from "../src/utils/sgtTime";
-import { app, bearer, registerUser, resetDb, seedUser, startDb, stopDb } from "./helpers";
+import {
+  app,
+  bearer,
+  registerWithProfile,
+  resetDb,
+  seedProfiledUser,
+  startDb,
+  stopDb,
+} from "./helpers";
+
+const FEMALE = { gender: "female", interestedIn: ["male"] };
 
 beforeAll(startDb);
 afterAll(stopDb);
@@ -11,8 +21,11 @@ beforeEach(resetDb);
 afterEach(() => setClock(null));
 
 async function setup() {
-  const { tokens, userId } = await registerUser();
-  const targets = await Promise.all([1, 2, 3, 4].map(() => seedUser()));
+  const { tokens, userId } = await registerWithProfile({
+    gender: "male",
+    interestedIn: ["female"],
+  });
+  const targets = await Promise.all([1, 2, 3, 4].map(() => seedProfiledUser(FEMALE)));
   const swipe = (i: number, token = tokens.accessToken) =>
     request(app)
       .post("/api/v1/swipes")
@@ -37,7 +50,7 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
 
   it("is race-safe: 10 parallel swipes yield exactly 3 successes", async () => {
     const { tokens, targets } = await setup();
-    const extra = await Promise.all(Array.from({ length: 6 }, () => seedUser()));
+    const extra = await Promise.all(Array.from({ length: 6 }, () => seedProfiledUser(FEMALE)));
     const all = [...targets, ...extra];
     const results = await Promise.all(
       all.map((t) =>
@@ -119,7 +132,7 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
 
   it("quota is per user", async () => {
     const a = await setup();
-    const b = await registerUser();
+    const b = await registerWithProfile({ gender: "male", interestedIn: ["female"] });
     for (let i = 0; i < 3; i++) await a.swipe(i);
     const res = await request(app)
       .post("/api/v1/swipes")

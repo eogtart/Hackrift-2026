@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { connectDb } from "../src/config/db";
-import { Swipe, SwipeQuota, User } from "../src/models";
+import { Profile, Swipe, SwipeQuota, User } from "../src/models";
 import { signAccessToken } from "../src/utils/jwt";
 import { setClock } from "../src/utils/clock";
 import { nextResetSGT } from "../src/utils/sgtTime";
@@ -28,6 +28,17 @@ async function main() {
       pdpaConsentVersion: "test",
     });
   const users = await Promise.all([0, 1, 2, 3, 4, 5].map(mk));
+  await Profile.insertMany(
+    users.map((u, i) => ({
+      userId: u._id,
+      displayName: `Quota ${i}`,
+      birthDate: new Date("2003-05-01"),
+      gender: i === 0 ? "male" : "female",
+      interestedIn: i === 0 ? ["female"] : ["male"],
+      university: "NUS",
+      photos: [`https://picsum.photos/seed/quota${i}/400`],
+    })),
+  );
   const [swiper, ...targets] = users;
   const auth = { Authorization: `Bearer ${signAccessToken(String(swiper._id))}` };
   const swipe = (i: number) =>
@@ -67,6 +78,7 @@ async function main() {
     setClock(null);
     const ids = users.map((u) => u._id);
     await Swipe.deleteMany({ swiperId: { $in: ids } });
+    await Profile.deleteMany({ userId: { $in: ids } });
     await SwipeQuota.deleteMany({ userId: { $in: ids } });
     await User.deleteMany({ _id: { $in: ids } });
     await mongoose.disconnect();

@@ -51,21 +51,31 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests, then 
 
 ## API (`/api/v1`, errors are `{ "error": { "code", "message", "details?" } }`)
 
-| Method | Path              | Notes                                                               |
-| ------ | ----------------- | ------------------------------------------------------------------- |
-| GET    | `/health`         | Outside the prefix; 503 if DB is down                               |
-| POST   | `/auth/register`  | `{email, password(10+), pdpaConsent: true}`; user + tokens          |
-| POST   | `/auth/login`     | user + tokens                                                       |
-| POST   | `/auth/refresh`   | Rotates the refresh token; reuse revokes the family                 |
-| POST   | `/auth/logout`    | 204, idempotent                                                     |
-| GET    | `/me`             | Current user                                                        |
-| GET    | `/me/data-export` | PDPA access request (JSON attachment)                               |
-| DELETE | `/me`             | PDPA erasure: soft delete + anonymise (see `docs/PDPA.md`)          |
-| POST   | `/swipes`         | `{targetUserId, direction}`; 3/week per user, **429** when exceeded |
-| GET    | `/swipes/quota`   | `{limit, used, remaining, resetsAt}`                                |
+| Method | Path              | Notes                                                                                                                           |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`         | Outside the prefix; 503 if DB is down                                                                                           |
+| POST   | `/auth/register`  | `{email, password(10+), pdpaConsent: true}`; user + tokens                                                                      |
+| POST   | `/auth/login`     | user + tokens                                                                                                                   |
+| POST   | `/auth/refresh`   | Rotates the refresh token; reuse revokes the family                                                                             |
+| POST   | `/auth/logout`    | 204, idempotent                                                                                                                 |
+| GET    | `/me`             | Current user                                                                                                                    |
+| GET    | `/me/data-export` | PDPA access request (JSON attachment)                                                                                           |
+| DELETE | `/me`             | PDPA erasure: soft delete + anonymise (see `docs/PDPA.md`)                                                                      |
+| POST   | `/profile`        | Create or replace your profile (201 / 200). Age >= 18, `interests[]`, `photos[]` (URLs)                                         |
+| GET    | `/profile/me`     | Your profile (+ `age`, `profileComplete`); 404 until created                                                                    |
+| PUT    | `/profile/me`     | Partial update                                                                                                                  |
+| GET    | `/swipes/deck`    | Up to 10 eligible profiles + quota. 403 `PROFILE_INCOMPLETE` until displayName, birthDate, gender, university and a photo exist |
+| POST   | `/swipes`         | `{targetUserId, direction: "left"\|"right"}` -> `{swipe, isMatch, matchId?, quota}`; 3/week per user, **429** when exceeded     |
+| GET    | `/swipes/quota`   | `{limit, used, remaining, resetsAt}`                                                                                            |
 
 Rate limits: `/auth/*` is per IP per 15 min with a per-`NODE_ENV` default (**development 100, test 1000, production 10**); `/swipes` is 20 req / min per user.
 Precedence: explicit `AUTH_RATE_LIMIT_MAX` env var > `NODE_ENV` default. The smoke script prints a hint if it ever gets a 429.
+
+## Deck and matching rules
+
+- **Eligible** = not you, not soft-deleted, not already swiped, active profile with a photo, and **mutual preference** (their gender is in your `interestedIn` and yours is in theirs). The deck is a random sample of 10.
+- A **right** swipe on someone who already swiped right on you creates the `Match` (atomic upsert on the sorted `pairKey`, so simultaneous mutual swipes yield exactly one) and returns `isMatch: true, matchId`.
+- A failed swipe (duplicate, ineligible target) gives the weekly swipe back before the response is sent.
 
 ## Design notes
 

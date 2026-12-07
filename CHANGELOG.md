@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). All workspaces (root, shared, server, mobile) are versioned in lockstep.
 
+## [Unreleased]
+
+### Added
+
+- **Phase 2 core loop (server):** `POST /profile`, `GET/PUT /profile/me`, `GET /swipes/deck`, match creation on mutual right swipes, and the
+  complete-profile guard (403 `PROFILE_INCOMPLETE`).
+
+### Changed
+
+- **Contract changes (no data migration, nothing deployed yet):** swipe direction is `"left" | "right"` (was `"like" | "pass"`); `Profile.photoUrls`
+  is now `photos` and `Profile.interests` was added; shared `profileInputSchema`/`swipeInputSchema` are now `profileSchema`/`swipeSchema`.
+
+### Fixed
+
+- A failed swipe's quota refund now happens before the error response is sent (it raced the client's next request via `res.on("finish")`).
+
 ## [1.5.1] - 2026-12-08
 
 ### Changed (action needed for deployers)
