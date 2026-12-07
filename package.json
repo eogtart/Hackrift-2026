@@ -18,11 +18,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run build:shared && npm run typecheck -w @hackrift/server && npm run typecheck -w @hackrift/mobile",
-    "test": "npm run build:shared && npm run test -w @hackrift/server",
+    "test": "npm run check:deps && npm run build:shared && npm run test -w @hackrift/server",
     "smoke": "npm run smoke -w @hackrift/server",
     "prepare": "husky",
     "env:sync": "npm run env:sync -w @hackrift/server",
-    "env:check": "npm run env:check -w @hackrift/server"
+    "env:check": "npm run env:check -w @hackrift/server",
+    "check:deps": "node scripts/check-single-zod.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -36,5 +37,9 @@
     "lint-staged": "^16.4.0",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.74.0"
+  },
+  "//": "zod is pinned via overrides (and declared with the same range in shared/server/mobile) so the whole workspace resolves ONE zod. `npm run check:deps` fails CI if that regresses. Do not remove: see docs/MAINTENANCE.md.",
+  "overrides": {
+    "zod": "3.25.76"
   }
 }

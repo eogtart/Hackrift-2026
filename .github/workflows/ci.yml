@@ -26,6 +26,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run check:deps # exactly one zod resolved (docs/MAINTENANCE.md)
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

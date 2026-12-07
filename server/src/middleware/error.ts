@@ -3,10 +3,6 @@ import { ZodError } from "zod";
 import { AppError } from "../utils/errors";
 import { env } from "../config/env";
 
-// Duck-typed: `shared` (CJS) and the server (possibly ESM under test runners) can load separate zod copies.
-const isZodError = (err: unknown): err is ZodError =>
-  err instanceof ZodError || (err as { name?: string })?.name === "ZodError";
-
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
   next(AppError.notFound(`Route ${req.method} ${req.path} not found`));
 };
@@ -17,7 +13,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   let message = "Something went wrong";
   let details: unknown;
 
-  if (isZodError(err)) {
+  if (err instanceof ZodError) {
     status = 400;
     code = "VALIDATION_ERROR";
     message = "Request validation failed";
