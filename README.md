@@ -1,50 +1,93 @@
 # Hackrift
 
 Matchmaking mobile app for Singapore university students.
-TypeScript monorepo: Expo (React Native) + Express + MongoDB.
+TypeScript monorepo (npm workspaces): Expo (React Native) + Express + MongoDB.
 
 ```
-shared/   Zod schemas + TS types/constants (also AI service contracts for Phases 2-3)
-server/   Express API, Mongoose models, services
+shared/   Zod schemas, types, constants, AI service contracts (Phases 2-3)
+server/   Express API, Mongoose models, services, scripts, tests
 mobile/   Expo app shell (no screens yet)
+docs/     PDPA.md, DEPLOY.md
 ```
 
-## Setup
+## Prerequisites
 
-Requires Node >= 20 and Docker.
+Node >= 20, npm >= 10, Docker (for local MongoDB).
+
+## Local start
 
 ```bash
 npm install
-cp .env.example .env            # then set the two JWT secrets (32+ chars)
+cp .env.example .env              # set JWT_ACCESS_SECRET / JWT_REFRESH_SECRET (32+ chars)
 cp mobile/.env.example mobile/.env
-npm run db:up                   # MongoDB on :27017
-npm run dev:server              # API on http://localhost:4000
-npm run dev:mobile              # Expo dev server
-npm run typecheck               # shared + server + mobile
+npm run db:up                     # docker compose up: MongoDB on :27017
+npm run dev:server                # API on http://localhost:4000
+npm run dev:mobile                # Expo dev server (separate terminal)
 ```
 
-`shared` compiles to `shared/dist`; the dev/typecheck scripts build it first. Re-run `npm run build:shared` after editing it.
+`shared` compiles to `shared/dist`; the scripts build it first. Re-run `npm run build:shared` after editing it.
 On a physical device, set `EXPO_PUBLIC_API_URL` to your machine's LAN IP.
 
-## API (`/api/v1`)
+## Checks
 
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/health` | Outside the prefix; 503 if DB is down |
-| POST | `/api/v1/auth/register` | `{email, password, pdpaConsent: true}` -> user + tokens |
-| POST | `/api/v1/auth/login` | -> user + tokens |
-| POST | `/api/v1/auth/refresh` | Rotates the refresh token |
-| POST | `/api/v1/auth/logout` | Revokes the token family; 204 |
+| Command                                  | What it does                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `npm run lint` / `lint:fix`              | ESLint (flat config, typescript-eslint) across all packages                    |
+| `npm run format` / `format:check`        | Prettier                                                                       |
+| `npm run typecheck`                      | `tsc` for shared, server (incl. scripts/tests), mobile                         |
+| `npm test`                               | Vitest + supertest integration tests on `mongodb-memory-server` (no Docker)    |
+| `npm run smoke`                          | Auth lifecycle against a **running** server + DB (needs `db:up`, `dev:server`) |
+| `npm run test:quota -w @hackrift/server` | Swipe quota + SGT reset against the local DB, in-process                       |
 
-Errors: `{ "error": { "code", "message", "details?" } }`.
+The first `npm test` downloads a MongoDB binary (cached afterwards). A husky pre-commit hook runs lint-staged (eslint + prettier) and the typecheck.
+CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests, then the smoke test against a `mongo:7` service container.
+
+## API (`/api/v1`, errors are `{ "error": { "code", "message", "details?" } }`)
+
+| Method | Path              | Notes                                                               |
+| ------ | ----------------- | ------------------------------------------------------------------- |
+| GET    | `/health`         | Outside the prefix; 503 if DB is down                               |
+| POST   | `/auth/register`  | `{email, password(10+), pdpaConsent: true}`; user + tokens          |
+| POST   | `/auth/login`     | user + tokens                                                       |
+| POST   | `/auth/refresh`   | Rotates the refresh token; reuse revokes the family                 |
+| POST   | `/auth/logout`    | 204, idempotent                                                     |
+| GET    | `/me`             | Current user                                                        |
+| GET    | `/me/data-export` | PDPA access request (JSON attachment)                               |
+| DELETE | `/me`             | PDPA erasure: soft delete + anonymise (see `docs/PDPA.md`)          |
+| POST   | `/swipes`         | `{targetUserId, direction}`; 3/week per user, **429** when exceeded |
+| GET    | `/swipes/quota`   | `{limit, used, remaining, resetsAt}`                                |
+
+Rate limits: `/auth/*` 10 req / 15 min per IP; `/swipes` 20 req / min per user (both configurable, see `.env.example`).
 
 ## Design notes
 
-- **Auth:** argon2id hashes. Access JWT (15m) plus refresh JWT (30d). Refresh tokens are tracked in the `RefreshToken` collection, rotated on every use, and reuse of an old token revokes its whole family.
-- **PDPA:** `User.pdpaConsentAt` and `pdpaConsentVersion` are set at registration. `User.deletion.{status,requestedAt,scheduledFor}` supports a grace-period deletion flow (endpoint and purge job not yet built).
-- **Swipe limit:** 3 per user per week, resetting Monday 00:00 SGT (`server/src/utils/sgtTime.ts`). `services/swipeQuota.service.ts` uses an atomic counter (`SwipeQuota`, unique on user+week). The `middleware/swipeLimiter.ts` middleware returns 429 when the quota is used up, and refunds the swipe if the handler fails. It is not mounted yet because there is no swipe route.
-- **Phases 2/3:** contracts in `shared/src/ai.ts`; stub services in `server/src/services/{valuesInterview,placeRecommender}.service.ts` throw "not implemented".
+- **Auth:** argon2id; access JWT (15m) + refresh JWT (30d) tracked in `RefreshToken`, rotated on every use.
+- **Swipe quota:** 3 per user per week, resetting Monday 00:00 SGT. It is computed on read from the current SGT week with an atomic counter (`SwipeQuota`, unique on user+week, TTL cleanup), so there's no cron job. The clock is injectable (`utils/clock.ts`) for tests.
+- **Secrets in the DB:** `passwordHash`, refresh token `jti`/`family`, and the values embedding are `select: false`.
+- **Phases 2/3:** contracts in `shared/src/ai.ts`; stub services in `server/src/services` that throw "not implemented".
+
+## Indexes in production
+
+Dev/test servers call `mongoose.syncIndexes()` at boot. **Production does not** (it can drop indexes and block on large collections). Run it as a deploy/migration step:
+
+```bash
+npm run db:sync-indexes -w @hackrift/server
+```
+
+## Deploy
+
+Dockerfile at `server/Dockerfile` (build context = repo root), Render Blueprint in `render.yaml`. See `docs/DEPLOY.md`.
+
+## Phase 1.5 complete when...
+
+- [ ] `npm run smoke` prints all PASS against a local server (section 1)
+- [ ] `npm run test:quota -w @hackrift/server` passes: 3 swipes OK, 4th is 429, resets at Monday 00:00 SGT (section 2)
+- [ ] helmet, restricted CORS (`ALLOWED_ORIGINS`), rate limits, pino request logging with request id, `select: false` on secrets, dev-only `syncIndexes` (section 3)
+- [ ] `npm run lint`, `format:check`, `typecheck` are clean; the pre-commit hook and CI workflow are in place (section 4)
+- [ ] `npm test` passes: auth, quota, and account/PDPA integration tests (section 5)
+- [ ] `DELETE /me`, `GET /me/data-export`, and `docs/PDPA.md` exist; the legal TODOs are reviewed (section 6)
+- [ ] The Docker image builds and `/health` is healthy; `render.yaml` and `docs/DEPLOY.md` are done and the staging checklist is ticked (section 7)
 
 ## Not yet done
 
-Email verification flow (field exists, no sender), profile/swipe/match/message routes, tests, the account-deletion endpoint and purge job.
+Email verification flow, profile and match/message routes, the matching algorithm and Phases 2-3.
