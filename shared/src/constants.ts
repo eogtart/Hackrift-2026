@@ -42,3 +42,8 @@ export const INTEREST_OPTIONS = [
   "Dancing",
   "Volunteering",
 ] as const;
+
+export const MAX_MESSAGE_LENGTH = 2000;
+export const MESSAGE_PAGE_DEFAULT = 30;
+export const MESSAGE_PAGE_MAX = 100;
+export const MESSAGE_PREVIEW_LENGTH = 100;

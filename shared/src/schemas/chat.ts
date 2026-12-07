@@ -1,0 +1,111 @@
+import { z } from "zod";
+import {
+  MAX_MESSAGE_LENGTH,
+  MESSAGE_PAGE_DEFAULT,
+  MESSAGE_PAGE_MAX,
+  MESSAGE_PREVIEW_LENGTH,
+  type University,
+} from "../constants";
+import { objectIdSchema } from "./common";
+
+// ---------- inputs ----------
+export const sendMessageSchema = z.object({
+  matchId: objectIdSchema,
+  text: z.string().trim().min(1, "Message cannot be empty").max(MAX_MESSAGE_LENGTH),
+  /** Optional client-generated id, echoed back so the sender can reconcile its optimistic message. */
+  clientId: z.string().min(1).max(64).optional(),
+});
+export type SendMessageInput = z.infer<typeof sendMessageSchema>;
+
+export const markAsReadSchema = z.object({ matchId: objectIdSchema });
+export type MarkAsReadInput = z.infer<typeof markAsReadSchema>;
+
+export const joinRoomSchema = z.object({ matchId: objectIdSchema });
+export type JoinRoomInput = z.infer<typeof joinRoomSchema>;
+
+export const matchIdParamsSchema = z.object({ matchId: objectIdSchema });
+
+/** `before` is a message id (ObjectId) or an ISO timestamp; messages strictly older than it are returned. */
+export const messagesQuerySchema = z.object({
+  before: z
+    .string()
+    .refine(
+      (v) => /^[a-f\d]{24}$/i.test(v) || !Number.isNaN(Date.parse(v)),
+      "Must be a message id or ISO timestamp",
+    )
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(MESSAGE_PAGE_MAX).default(MESSAGE_PAGE_DEFAULT),
+});
+export type MessagesQuery = z.infer<typeof messagesQuerySchema>;
+
+// ---------- DTOs ----------
+export interface MessageDto {
+  id: string;
+  matchId: string;
+  senderId: string;
+  receiverId: string;
+  text: string;
+  /** ISO timestamp. */
+  createdAt: string;
+  /** ISO timestamp, null while unread. */
+  readAt: string | null;
+  clientId?: string;
+}
+
+export interface MatchSummaryDto {
+  id: string;
+  /** ISO timestamp of the match. */
+  createdAt: string;
+  lastMessageAt?: string;
+  lastMessagePreview?: string;
+  /** Messages sent to the caller in this match that are still unread. */
+  unreadCount: number;
+  /** The other participant. */
+  user: { userId: string; displayName: string; photo?: string; university?: University };
+}
+
+export interface MatchesResponse {
+  matches: MatchSummaryDto[];
+}
+
+export interface MessagesPage {
+  /** Newest first. */
+  messages: MessageDto[];
+  /** Pass as `before` to fetch the next (older) page; null when there is nothing older. */
+  nextCursor: string | null;
+}
+
+/** One-line preview stored on the Match and shown in the chat list. */
+export function messagePreview(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > MESSAGE_PREVIEW_LENGTH
+    ? `${flat.slice(0, MESSAGE_PREVIEW_LENGTH - 1)}\u2026`
+    : flat;
+}
+
+// ---------- socket protocol ----------
+export type SocketAck<T = Record<string, never>> =
+  ({ ok: true } & T) | { ok: false; error: { code: string; message: string; details?: unknown } };
+
+export interface MessagesReadPayload {
+  matchId: string;
+  /** The user who read the messages. */
+  readerId: string;
+  messageIds: string[];
+  readAt: string;
+}
+
+export interface ClientToServerEvents {
+  joinRoom: (payload: JoinRoomInput, ack?: (res: SocketAck) => void) => void;
+  leaveRoom: (payload: JoinRoomInput, ack?: (res: SocketAck) => void) => void;
+  sendMessage: (
+    payload: SendMessageInput,
+    ack?: (res: SocketAck<{ message: MessageDto }>) => void,
+  ) => void;
+  markAsRead: (payload: MarkAsReadInput, ack?: (res: SocketAck<{ count: number }>) => void) => void;
+}
+
+export interface ServerToClientEvents {
+  newMessage: (message: MessageDto) => void;
+  messagesRead: (payload: MessagesReadPayload) => void;
+}
