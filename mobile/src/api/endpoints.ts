@@ -1,5 +1,7 @@
 import type {
   AuthResponse,
+  MatchesResponse,
+  MessagesPage,
   DeckResponse,
   LoginInput,
   ProfileDto,
@@ -43,4 +45,12 @@ export const swipeApi = {
   deck: () => api.get<DeckResponse>("/swipes/deck"),
   swipe: (input: SwipeInput) => api.post<SwipeResponse>("/swipes", input),
   quota: () => api.get<SwipeQuotaStatus>("/swipes/quota"),
+};
+
+export const matchApi = {
+  list: async () => (await api.get<MatchesResponse>("/matches")).matches,
+  messages: (matchId: string, before?: string) =>
+    api.get<MessagesPage>(
+      `/matches/${matchId}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
+    ),
 };

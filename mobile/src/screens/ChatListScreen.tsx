@@ -1,0 +1,174 @@
+import { useCallback } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import type { MatchSummaryDto } from "@hackrift/shared";
+import { formatChatTime } from "../chat/chatLogic";
+import { useChatStore } from "../chat/ChatStore";
+import { Button, Centered } from "../components/ui";
+import { colors, spacing } from "../theme";
+
+type Nav = {
+  navigate: (screen: string, params?: object) => void;
+  getParent: () => { navigate: (s: string) => void } | undefined;
+};
+
+function Avatar({ match }: { match: MatchSummaryDto }) {
+  return match.user.photo ? (
+    <Image source={{ uri: match.user.photo }} style={styles.avatar} />
+  ) : (
+    <View style={[styles.avatar, styles.avatarFallback]}>
+      <Text style={styles.initial}>{match.user.displayName.slice(0, 1).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+export function ChatListScreen() {
+  const navigation = useNavigation<Nav>();
+  const { matches, loading, error, refresh } = useChatStore();
+
+  // New matches have no live event, so refetch whenever the list comes into view.
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
+
+  if (loading && matches.length === 0) {
+    return (
+      <Centered>
+        <ActivityIndicator />
+      </Centered>
+    );
+  }
+  if (error && matches.length === 0) {
+    return (
+      <Centered>
+        <Text style={styles.empty}>{error}</Text>
+        <Button title="Try again" onPress={() => void refresh()} />
+      </Centered>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <Text style={styles.title}>Chats</Text>
+      <FlatList
+        data={matches}
+        keyExtractor={(m) => m.id}
+        contentContainerStyle={matches.length === 0 ? { flex: 1 } : undefined}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refresh()} />}
+        ListEmptyComponent={
+          <Centered>
+            <Text style={styles.emptyTitle}>No matches yet. Go swipe!</Text>
+            <Button
+              title="Start swiping"
+              onPress={() => navigation.getParent()?.navigate("Swipe")}
+            />
+          </Centered>
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.row}
+            onPress={() =>
+              navigation.navigate("ChatRoom", {
+                matchId: item.id,
+                name: item.user.displayName,
+                otherUserId: item.user.userId,
+              })
+            }
+          >
+            <Avatar match={item} />
+            <View style={styles.body}>
+              <View style={styles.line}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {item.user.displayName}
+                </Text>
+                <Text style={styles.time}>
+                  {formatChatTime(item.lastMessageAt ?? item.createdAt)}
+                </Text>
+              </View>
+              {item.user.university ? <Text style={styles.uni}>{item.user.university}</Text> : null}
+              <View style={styles.line}>
+                <Text
+                  style={[styles.preview, item.unreadCount > 0 && styles.previewUnread]}
+                  numberOfLines={1}
+                >
+                  {item.lastMessagePreview ?? "You matched! Say hi."}
+                </Text>
+                {item.unreadCount > 0 ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>
+                      {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          </Pressable>
+        )}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  title: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: colors.text,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  row: {
+    flexDirection: "row",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    gap: spacing.md,
+    alignItems: "center",
+  },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.chip },
+  avatarFallback: { alignItems: "center", justifyContent: "center" },
+  initial: { fontSize: 22, fontWeight: "700", color: colors.muted },
+  body: { flex: 1 },
+  line: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  name: { flex: 1, fontSize: 17, fontWeight: "700", color: colors.text },
+  time: { fontSize: 12, color: colors.muted },
+  uni: { fontSize: 12, color: colors.muted },
+  preview: { flex: 1, fontSize: 14, color: colors.muted, marginTop: 2 },
+  previewUnread: { color: colors.text, fontWeight: "700" },
+  badge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  badgeText: { color: colors.primaryText, fontSize: 12, fontWeight: "700" },
+  empty: { color: colors.muted, textAlign: "center", marginBottom: spacing.md },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: colors.text,
+    marginBottom: spacing.md,
+    textAlign: "center",
+  },
+});

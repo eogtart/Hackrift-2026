@@ -1,0 +1,93 @@
+import {
+  messagePreview,
+  type MatchSummaryDto,
+  type MessageDto,
+  type MessagesReadPayload,
+} from "@hackrift/shared";
+
+/** Platform-free chat state helpers (unit-tested). Message lists are NEWEST FIRST, as the inverted FlatList wants. */
+export type ChatMessage = MessageDto & { status?: "sending" | "failed" };
+
+const newestFirst = (a: ChatMessage, b: ChatMessage) =>
+  a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1;
+
+/**
+ * Inserts or updates one message. A server message replaces the optimistic copy carrying the same clientId, and
+ * a message already present (same id) is replaced rather than duplicated: the sender gets the same message via the
+ * ack AND the newMessage event, and reconnect refetches overlap with live events.
+ */
+export function mergeMessage(list: ChatMessage[], incoming: ChatMessage): ChatMessage[] {
+  const i = list.findIndex(
+    (m) =>
+      m.id === incoming.id || (incoming.clientId !== undefined && m.clientId === incoming.clientId),
+  );
+  const next =
+    i >= 0
+      ? list.map((m, idx) => (idx === i ? { ...incoming, readAt: incoming.readAt ?? m.readAt } : m))
+      : [...list, incoming];
+  return next.sort(newestFirst);
+}
+
+export const mergeMessages = (list: ChatMessage[], incoming: ChatMessage[]) =>
+  incoming.reduce(mergeMessage, list);
+
+/** Applies a `messagesRead` receipt to messages we sent. */
+export function markSentRead(
+  list: ChatMessage[],
+  payload: Pick<MessagesReadPayload, "messageIds" | "readAt">,
+): ChatMessage[] {
+  const ids = new Set(payload.messageIds);
+  return list.map((m) => (ids.has(m.id) && !m.readAt ? { ...m, readAt: payload.readAt } : m));
+}
+
+/** Id of the message to show the "Read" label under: my newest message, if the other person has read it. */
+export function readIndicatorId(list: ChatMessage[], me: string): string | null {
+  const mine = list.find((m) => m.senderId === me && !m.status);
+  return mine?.readAt ? mine.id : null;
+}
+
+/**
+ * Applies a live message to the chat list: updates preview/time, moves the match to the top and bumps the unread
+ * count when someone else wrote it and that chat is not open. Returns null when the match is not in the list yet
+ * (a brand-new match), so the caller can refetch.
+ */
+export function applyNewMessage(
+  matches: MatchSummaryDto[],
+  msg: MessageDto,
+  me: string,
+  openMatchId: string | null,
+): MatchSummaryDto[] | null {
+  const i = matches.findIndex((m) => m.id === msg.matchId);
+  if (i < 0) return null;
+  const current = matches[i]!;
+  const incomingFromOther = msg.receiverId === me;
+  const updated: MatchSummaryDto = {
+    ...current,
+    lastMessageAt: msg.createdAt,
+    lastMessagePreview: messagePreview(msg.text),
+    unreadCount:
+      incomingFromOther && openMatchId !== msg.matchId
+        ? current.unreadCount + 1
+        : current.unreadCount,
+  };
+  return [updated, ...matches.filter((_, idx) => idx !== i)];
+}
+
+export const clearUnread = (matches: MatchSummaryDto[], matchId: string): MatchSummaryDto[] =>
+  matches.map((m) => (m.id === matchId && m.unreadCount ? { ...m, unreadCount: 0 } : m));
+
+export const totalUnread = (matches: MatchSummaryDto[]) =>
+  matches.reduce((n, m) => n + m.unreadCount, 0);
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** Chat list timestamp: HH:MM today, weekday within the last week, otherwise D/M. Local time. */
+export function formatChatTime(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dayDiff = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  if (dayDiff <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (dayDiff < 7) return DAYS[d.getDay()]!;
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+}
