@@ -71,6 +71,15 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests, then 
 Rate limits: `/auth/*` is per IP per 15 min with a per-`NODE_ENV` default (**development 100, test 1000, production 10**); `/swipes` is 20 req / min per user.
 Precedence: explicit `AUTH_RATE_LIMIT_MAX` env var > `NODE_ENV` default. The smoke script prints a hint if it ever gets a 429.
 
+## Mobile app (Phase 2)
+
+Expo + React Navigation bottom tabs: **Swipe**, **Profile**, and a disabled **Chat** placeholder. Sign up / log in first (PDPA consent switch on sign-up).
+
+- **Profile:** form validated with the shared `profileSchema`, chip pickers (gender, interested in, university, interests), 18+ birth date, and a placeholder "add random photo" button (picsum.photos URLs; real uploads come later). A photo is required before swiping.
+- **Swipe:** loads `GET /swipes/deck`, shows a card (photos, name, age, uni, course, bio, interests) with Like / Pass buttons, "X swipes left this week", a clear "out of swipes" state, and a match modal when `isMatch` is true. Swipe gestures (Reanimated) are not implemented; the buttons are the interaction.
+- **Auth/API:** tokens are kept in `expo-secure-store`; the fetch client refreshes on 401 with a single-flight queue, so concurrent 401s trigger one refresh. A rejected refresh signs the user out.
+- Android emulator reaches the host API at `10.0.2.2` (default); on a physical device set `EXPO_PUBLIC_API_URL` in `mobile/.env` to your machine's LAN IP.
+
 ## Deck and matching rules
 
 - **Eligible** = not you, not soft-deleted, not already swiped, active profile with a photo, and **mutual preference** (their gender is in your `interestedIn` and yours is in theirs). The deck is a random sample of 10.

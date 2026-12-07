@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Phase 2 core loop (mobile):** auth screen, bottom-tab navigation (Swipe, Profile, disabled Chat), profile form with shared-schema validation,
+  swipe deck with weekly quota display, out-of-swipes state and match modal; token-refreshing API client with single-flight refresh and secure token storage.
 - **Phase 2 core loop (server):** `POST /profile`, `GET/PUT /profile/me`, `GET /swipes/deck`, match creation on mutual right swipes, and the
   complete-profile guard (403 `PROFILE_INCOMPLETE`).
 
