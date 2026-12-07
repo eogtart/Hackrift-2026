@@ -14,16 +14,23 @@ docs/     PDPA.md, DEPLOY.md
 
 Node >= 20, npm >= 10, Docker (for local MongoDB).
 
-## Local start
+## Local setup
 
 ```bash
 npm install
-cp .env.example .env              # set JWT_ACCESS_SECRET / JWT_REFRESH_SECRET (32+ chars)
+cp .env.example .env              # first time only; defaults work, secrets are dev placeholders
 cp mobile/.env.example mobile/.env
 npm run db:up                     # docker compose up: MongoDB on :27017
 npm run dev:server                # API on http://localhost:4000
 npm run dev:mobile                # Expo dev server (separate terminal)
 ```
+
+**After pulling changes, run `npm run env:sync`.** `.env` is git-ignored, so it does not pick up new variables on its own.
+`env:sync` appends any keys that are new in `.env.example` to your `.env` and never overwrites existing values (required keys with
+no default come back empty with a `# TODO: fill` marker; optional keys that are commented out in the example are skipped).
+`npm run dev` and `npm start` run an env check first and stop with a clear message naming any missing required variable
+(`MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`). `npm run env:check` runs it on its own. Real environment variables count
+as well as `.env`, so deployed environments need no file.
 
 `shared` compiles to `shared/dist`; the scripts build it first. Re-run `npm run build:shared` after editing it.
 On a physical device, set `EXPO_PUBLIC_API_URL` to your machine's LAN IP.

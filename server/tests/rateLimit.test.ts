@@ -1,7 +1,7 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { AUTH_RATE_LIMIT_MAX_DEFAULTS, loadEnv } from "../src/config/env";
+import { AUTH_RATE_LIMIT_MAX_DEFAULTS, loadEnv } from "../src/config/envSchema";
 
 const base = {
   MONGODB_URI: "mongodb://x",

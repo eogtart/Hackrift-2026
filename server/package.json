@@ -15,7 +15,11 @@
     "test:quota": "tsx scripts/test-quota.ts",
     "db:sync-indexes": "node dist/scripts/syncIndexes.js",
     "db:sync-indexes:dev": "tsx src/scripts/syncIndexes.ts",
-    "deploy:prepare": "npm run db:sync-indexes"
+    "deploy:prepare": "npm run db:sync-indexes",
+    "predev": "tsx src/scripts/checkEnv.ts",
+    "prestart": "node dist/scripts/checkEnv.js",
+    "env:check": "tsx src/scripts/checkEnv.ts",
+    "env:sync": "tsx src/scripts/envSync.ts"
   },
   "dependencies": {
     "@hackrift/shared": "*",

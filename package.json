@@ -20,7 +20,9 @@
     "typecheck": "npm run build:shared && npm run typecheck -w @hackrift/server && npm run typecheck -w @hackrift/mobile",
     "test": "npm run build:shared && npm run test -w @hackrift/server",
     "smoke": "npm run smoke -w @hackrift/server",
-    "prepare": "husky"
+    "prepare": "husky",
+    "env:sync": "npm run env:sync -w @hackrift/server",
+    "env:check": "npm run env:check -w @hackrift/server"
   },
   "engines": {
     "node": ">=20"
