@@ -8,5 +8,7 @@ export const colors = {
   chip: "#f1f1f5",
   danger: "#c0392b",
   pass: "#8a8a96",
+  ai: "#6c47ff", // AI features only: violet, so they never look like the pink core app
+  aiSoft: "#efeaff",
 } as const;
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 } as const;

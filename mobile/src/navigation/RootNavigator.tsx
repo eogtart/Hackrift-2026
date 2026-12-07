@@ -1,13 +1,16 @@
 import { Text } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useChatStore } from "../chat/ChatStore";
+import { DateIdeasScreen } from "../screens/DateIdeasScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 import { SwipeScreen } from "../screens/SwipeScreen";
 import { colors } from "../theme";
 import { ChatStack } from "./ChatStack";
 
 const Tab = createBottomTabNavigator();
+const RootStack = createNativeStackNavigator();
 const icon = (glyph: string) => () => <Text style={{ fontSize: 20 }}>{glyph}</Text>;
 // Created once: this component re-renders on every unread-count change, and a new function per render would be a
 // new tabBarIcon prop each time.
@@ -16,26 +19,38 @@ const chatIcon = icon("💬");
 const profileIcon = icon("👤");
 const tabScreenOptions = { headerShown: false, tabBarActiveTintColor: colors.primary } as const;
 
-export function RootNavigator() {
+const dateIdeasOptions = {
+  title: "Date Ideas",
+  headerTintColor: colors.ai,
+  presentation: "modal",
+} as const;
+const noHeader = { headerShown: false } as const;
+
+function Tabs() {
   const { totalUnread } = useChatStore();
   return (
+    <Tab.Navigator screenOptions={tabScreenOptions}>
+      <Tab.Screen name="Swipe" component={SwipeScreen} options={{ tabBarIcon: swipeIcon }} />
+      <Tab.Screen
+        name="Chat"
+        component={ChatStack}
+        options={{
+          tabBarIcon: chatIcon,
+          tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
+        }}
+      />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: profileIcon }} />
+    </Tab.Navigator>
+  );
+}
+
+export function RootNavigator() {
+  return (
     <NavigationContainer>
-      <Tab.Navigator screenOptions={tabScreenOptions}>
-        <Tab.Screen name="Swipe" component={SwipeScreen} options={{ tabBarIcon: swipeIcon }} />
-        <Tab.Screen
-          name="Chat"
-          component={ChatStack}
-          options={{
-            tabBarIcon: chatIcon,
-            tabBarBadge: totalUnread > 0 ? totalUnread : undefined,
-          }}
-        />
-        <Tab.Screen
-          name="Profile"
-          component={ProfileScreen}
-          options={{ tabBarIcon: profileIcon }}
-        />
-      </Tab.Navigator>
+      <RootStack.Navigator>
+        <RootStack.Screen name="Tabs" component={Tabs} options={noHeader} />
+        <RootStack.Screen name="DateIdeas" component={DateIdeasScreen} options={dateIdeasOptions} />
+      </RootStack.Navigator>
     </NavigationContainer>
   );
 }

@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { MatchSummaryDto } from "@hackrift/shared";
 import { formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
+import { AiFab } from "../components/AiFab";
 import { Button, Centered } from "../components/ui";
 import { colors, spacing } from "../theme";
 
@@ -130,6 +131,7 @@ export function ChatListScreen() {
         refreshControl={refreshControl}
         ListEmptyComponent={EmptyList}
       />
+      <AiFab />
     </SafeAreaView>
   );
 }

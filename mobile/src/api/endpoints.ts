@@ -6,6 +6,9 @@ import type {
   LoginInput,
   ProfileDto,
   ProfileFormInput,
+  RecommendHistoryResponse,
+  RecommendQuotaStatus,
+  RecommendResponse,
   RegisterInput,
   SwipeInput,
   SwipeQuotaStatus,
@@ -53,4 +56,10 @@ export const matchApi = {
     api.get<MessagesPage>(
       `/matches/${matchId}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     ),
+};
+
+export const recommendApi = {
+  ask: (prompt: string) => api.post<RecommendResponse>("/recommend", { prompt }),
+  quota: () => api.get<RecommendQuotaStatus>("/recommend/quota"),
+  history: () => api.get<RecommendHistoryResponse>("/recommend/history"),
 };

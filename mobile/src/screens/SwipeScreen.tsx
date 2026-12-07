@@ -5,6 +5,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { swipeApi } from "../api/endpoints";
+import { AiFab } from "../components/AiFab";
 import { DeckCardView } from "../components/DeckCardView";
 import { MatchModal } from "../components/MatchModal";
 import { Button, Centered } from "../components/ui";
@@ -153,6 +154,7 @@ export function SwipeScreen() {
       )}
 
       <MatchModal card={match} onClose={() => setMatch(null)} />
+      <AiFab />
     </SafeAreaView>
   );
 }
