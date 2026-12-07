@@ -36,29 +36,3 @@ export interface ValuesInterviewService {
   complete(userId: string): Promise<ValuesInterviewState>;
   getState(userId: string): Promise<ValuesInterviewState | null>;
 }
-
-// ---------- Phase 3: place recommender ----------
-export type PlaceCategory = "cafe" | "restaurant" | "activity" | "outdoor" | "dessert" | "other";
-
-export interface PlaceSuggestion {
-  name: string;
-  address: string;
-  category: PlaceCategory;
-  lat?: number;
-  lng?: number;
-  externalId?: string;
-  rationale: string;
-}
-
-export interface PlaceRecommendationRequest {
-  matchId: string;
-  /** Optional constraints, e.g. area ("Bugis"), budget, time of day. */
-  area?: string;
-  budget?: "low" | "medium" | "high";
-  limit?: number;
-}
-
-export interface PlaceRecommenderService {
-  recommend(req: PlaceRecommendationRequest): Promise<PlaceSuggestion[]>;
-  getForMatch(matchId: string): Promise<PlaceSuggestion[] | null>;
-}

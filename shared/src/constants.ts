@@ -47,3 +47,6 @@ export const MAX_MESSAGE_LENGTH = 2000;
 export const MESSAGE_PAGE_DEFAULT = 30;
 export const MESSAGE_PAGE_MAX = 100;
 export const MESSAGE_PREVIEW_LENGTH = 100;
+
+/** Max AI date-planner requests per user per day; resets at 00:00 SGT (UTC+8). */
+export const RECOMMENDS_PER_DAY = 5;
