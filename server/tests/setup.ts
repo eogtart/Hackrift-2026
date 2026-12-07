@@ -6,3 +6,4 @@ process.env.JWT_REFRESH_SECRET = "test-refresh-secret-0123456789abcdefghijklmno"
 delete process.env.AUTH_RATE_LIMIT_MAX;
 process.env.SWIPE_RATE_LIMIT_MAX = "1000";
 process.env.LOG_LEVEL = "silent";
+process.env.GEMINI_API_KEY = "test-gemini-key-SECRET-0123"; // a fake key: the SDK is always mocked in tests
