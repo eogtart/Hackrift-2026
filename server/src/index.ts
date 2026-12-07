@@ -4,7 +4,9 @@ import { createApp } from "./app";
 
 async function main() {
   await connectDb();
-  const server = createApp().listen(env.PORT, () => console.log(`API listening on :${env.PORT}`));
+  const server = createApp().listen(env.PORT, "0.0.0.0", () =>
+    console.log(`API listening on 0.0.0.0:${env.PORT}`),
+  );
 
   const shutdown = () => server.close(() => void disconnectDb().then(() => process.exit(0)));
   process.on("SIGINT", shutdown);

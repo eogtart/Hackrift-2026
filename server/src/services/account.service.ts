@@ -51,7 +51,7 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
     ValuesProfile.deleteOne({ userId: uid }),
     SwipeQuota.deleteMany({ userId: uid }),
     Match.updateMany({ userIds: uid }, { status: "unmatched", unmatchedBy: uid }),
-    Message.updateMany({ senderId: uid }, { body: "[deleted]" }),
+    Message.updateMany({ senderId: uid }, { text: "[deleted]" }),
   ]);
   await User.updateOne(
     { _id: uid },
@@ -118,7 +118,7 @@ export async function exportData(userId: string) {
         .map((x) => ({
           id: String(x._id),
           fromMe: String(x.senderId) === String(uid),
-          body: x.body,
+          text: x.text,
           createdAt: x.createdAt,
           readAt: x.readAt,
         })),

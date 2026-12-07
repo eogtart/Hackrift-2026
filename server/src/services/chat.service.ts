@@ -1,0 +1,173 @@
+import { Types } from "mongoose";
+import {
+  messagePreview,
+  type MatchSummaryDto,
+  type MessageDto,
+  type MessagesPage,
+  type MessagesQuery,
+  type SendMessageInput,
+} from "@hackrift/shared";
+import { Match, Message, Profile } from "../models";
+import { AppError } from "../utils/errors";
+import { now } from "../utils/clock";
+
+type MatchDoc = { _id: Types.ObjectId; userIds: Types.ObjectId[] };
+
+const otherParticipant = (match: MatchDoc, userId: string): Types.ObjectId =>
+  match.userIds.find((id) => String(id) !== userId)!;
+
+/**
+ * Membership + active check used by REST and sockets. Non-members and unmatched pairs both get 404, so
+ * match ids cannot be probed to learn which ones exist.
+ */
+export async function requireActiveMatch(matchId: string, userId: string) {
+  const match = await Match.findOne({
+    _id: matchId,
+    userIds: new Types.ObjectId(userId),
+    status: "active",
+  }).lean();
+  if (!match) throw AppError.notFound("Match not found");
+  return match;
+}
+
+interface MessageRow {
+  _id: Types.ObjectId;
+  matchId: Types.ObjectId;
+  senderId: Types.ObjectId;
+  receiverId: Types.ObjectId;
+  text: string;
+  createdAt: Date;
+  readAt?: Date | null;
+}
+
+export const toMessageDto = (m: MessageRow, clientId?: string): MessageDto => ({
+  id: String(m._id),
+  matchId: String(m.matchId),
+  senderId: String(m.senderId),
+  receiverId: String(m.receiverId),
+  text: m.text,
+  createdAt: m.createdAt.toISOString(),
+  readAt: m.readAt ? m.readAt.toISOString() : null,
+  ...(clientId ? { clientId } : {}),
+});
+
+/** Active matches, newest activity first (lastMessageAt, falling back to the match date). */
+export async function listMatches(userId: string): Promise<MatchSummaryDto[]> {
+  const uid = new Types.ObjectId(userId);
+  const matches = await Match.aggregate<
+    MatchDoc & { createdAt: Date; lastMessageAt?: Date; lastMessagePreview?: string }
+  >([
+    { $match: { userIds: uid, status: "active" } },
+    { $addFields: { sortAt: { $ifNull: ["$lastMessageAt", "$createdAt"] } } },
+    { $sort: { sortAt: -1, _id: -1 } },
+  ]);
+  if (!matches.length) return [];
+
+  const [profiles, unread] = await Promise.all([
+    Profile.find({ userId: { $in: matches.map((m) => otherParticipant(m, userId)) } })
+      .select("userId displayName photos university")
+      .lean(),
+    Message.aggregate<{ _id: Types.ObjectId; n: number }>([
+      { $match: { receiverId: uid, readAt: null, matchId: { $in: matches.map((m) => m._id) } } },
+      { $group: { _id: "$matchId", n: { $sum: 1 } } },
+    ]),
+  ]);
+  const profileByUser = new Map(profiles.map((p) => [String(p.userId), p]));
+  const unreadByMatch = new Map(unread.map((u) => [String(u._id), u.n]));
+
+  return matches.map((m) => {
+    const otherId = String(otherParticipant(m, userId));
+    const p = profileByUser.get(otherId);
+    return {
+      id: String(m._id),
+      createdAt: m.createdAt.toISOString(),
+      ...(m.lastMessageAt ? { lastMessageAt: m.lastMessageAt.toISOString() } : {}),
+      ...(m.lastMessagePreview ? { lastMessagePreview: m.lastMessagePreview } : {}),
+      unreadCount: unreadByMatch.get(String(m._id)) ?? 0,
+      user: {
+        userId: otherId,
+        displayName: p?.displayName ?? "Unknown",
+        ...(p?.photos?.[0] ? { photo: p.photos[0] } : {}),
+        ...(p?.university
+          ? { university: p.university as MatchSummaryDto["user"]["university"] }
+          : {}),
+      },
+    };
+  });
+}
+
+/**
+ * Cursor-paginated history, newest first. `before` is a message id (stable even when timestamps tie) or an ISO
+ * timestamp; the page holds messages strictly older than it.
+ */
+export async function getMessages(
+  userId: string,
+  matchId: string,
+  query: MessagesQuery,
+): Promise<MessagesPage> {
+  await requireActiveMatch(matchId, userId);
+  const filter: Record<string, unknown> = { matchId: new Types.ObjectId(matchId) };
+  if (query.before) {
+    if (/^[a-f\d]{24}$/i.test(query.before)) {
+      const ref = await Message.findOne({ _id: query.before, matchId }).select("createdAt").lean();
+      if (!ref) throw AppError.badRequest("Unknown cursor");
+      filter.$or = [
+        { createdAt: { $lt: ref.createdAt } },
+        { createdAt: ref.createdAt, _id: { $lt: ref._id } },
+      ];
+    } else {
+      filter.createdAt = { $lt: new Date(query.before) };
+    }
+  }
+  const rows = await Message.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(query.limit + 1)
+    .lean();
+  const page = rows.slice(0, query.limit);
+  return {
+    messages: page.map((m) => toMessageDto(m)),
+    nextCursor: rows.length > query.limit ? String(page[page.length - 1]!._id) : null,
+  };
+}
+
+/** Persists a message and bumps the match's lastMessageAt/lastMessagePreview (never backwards). */
+export async function sendMessage(userId: string, input: SendMessageInput): Promise<MessageDto> {
+  const match = await requireActiveMatch(input.matchId, userId);
+  const msg = await Message.create({
+    matchId: match._id,
+    senderId: new Types.ObjectId(userId),
+    receiverId: otherParticipant(match, userId),
+    text: input.text,
+  });
+  await Match.updateOne(
+    {
+      _id: match._id,
+      $or: [{ lastMessageAt: { $exists: false } }, { lastMessageAt: { $lte: msg.createdAt } }],
+    },
+    { $set: { lastMessageAt: msg.createdAt, lastMessagePreview: messagePreview(input.text) } },
+  );
+  return toMessageDto(msg, input.clientId);
+}
+
+/** Marks everything the other user sent in this match as read by `userId`. */
+export async function markRead(
+  userId: string,
+  matchId: string,
+): Promise<{ messageIds: string[]; readAt: string }> {
+  await requireActiveMatch(matchId, userId);
+  const unread = await Message.find({
+    matchId: new Types.ObjectId(matchId),
+    receiverId: new Types.ObjectId(userId),
+    readAt: null,
+  })
+    .select("_id")
+    .lean();
+  const readAt = now();
+  if (unread.length) {
+    await Message.updateMany(
+      { _id: { $in: unread.map((m) => m._id) }, readAt: null },
+      { $set: { readAt } },
+    );
+  }
+  return { messageIds: unread.map((m) => String(m._id)), readAt: readAt.toISOString() };
+}

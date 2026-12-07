@@ -57,9 +57,15 @@ describe("PDPA: DELETE /me and GET /me/data-export", () => {
     await Message.create({
       matchId: match._id,
       senderId: userId,
-      body: "hi, my number is 9123 4567",
+      receiverId: other._id,
+      text: "hi, my number is 9123 4567",
     });
-    await Message.create({ matchId: match._id, senderId: other._id, body: "hello" });
+    await Message.create({
+      matchId: match._id,
+      senderId: other._id,
+      receiverId: userId,
+      text: "hello",
+    });
 
     const del = await request(app).delete("/api/v1/me").set(bearer(tokens.accessToken));
     expect(del.status).toBe(204);
@@ -76,8 +82,8 @@ describe("PDPA: DELETE /me and GET /me/data-export", () => {
       0,
     );
     expect((await Match.findById(match._id).lean())?.status).toBe("unmatched");
-    expect((await Message.find({ senderId: userId }).lean())[0].body).toBe("[deleted]");
-    expect((await Message.find({ senderId: other._id }).lean())[0].body).toBe("hello");
+    expect((await Message.find({ senderId: userId }).lean())[0].text).toBe("[deleted]");
+    expect((await Message.find({ senderId: other._id }).lean())[0].text).toBe("hello");
 
     // cannot log in, refresh, or use the old access token; cannot be swiped on
     expect(

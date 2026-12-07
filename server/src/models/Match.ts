@@ -14,6 +14,8 @@ const matchSchema = new Schema(
     compatibilityScore: { type: Number, min: 0, max: 1 },
     unmatchedBy: { type: Schema.Types.ObjectId, ref: "User" },
     lastMessageAt: Date,
+    /** One-line preview of the latest message, shown in the chat list. */
+    lastMessagePreview: { type: String, maxlength: 140 },
   },
   { timestamps: true },
 );
