@@ -4,17 +4,17 @@ Engineering notes, **not legal advice**. See the TODO list at the bottom.
 
 ## PII we store
 
-| Data                                                                               | Collection            | Notes                                                                     |
-| ---------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------- |
-| Email, password hash (argon2id), login time                                        | `users`               | Hash is `select: false` and never returned.                               |
-| PDPA consent timestamp + consent text version                                      | `users`               | Set at registration; registration is refused without explicit consent.    |
-| Display name, birth date, gender, orientation, university, course, bio, photo URLs | `profiles`            | Not yet written by any endpoint; schema is ready.                         |
-| Interview transcript, derived value scores, embedding                              | `valuesprofiles`      | Phase 2. Transcript is sensitive free text. Embedding is `select: false`. |
-| Who the user swiped on and the direction                                           | `swipes`              |                                                                           |
-| Weekly swipe counter                                                               | `swipequotas`         | Auto-expires (TTL).                                                       |
-| Matches and chat messages                                                          | `matches`, `messages` | Messages are shared data between two people.                              |
-| Refresh-token ids (no raw tokens)                                                  | `refreshtokens`       | TTL-expired.                                                              |
-| IP address, request ids, user agent                                                | server logs           | Authorization/cookie headers are redacted. Request bodies are not logged. |
+| Data                                                                                          | Collection            | Notes                                                                              |
+| --------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------- |
+| Email, password hash (argon2id), login time                                                   | `users`               | Hash is `select: false` and never returned.                                        |
+| PDPA consent timestamp + consent text version                                                 | `users`               | Set at registration; registration is refused without explicit consent.             |
+| Display name, birth date, gender, orientation, university, course, bio, interests, photo URLs | `profiles`            | Written by `POST /profile`. Other users see age (not birth date), never the email. |
+| Interview transcript, derived value scores, embedding                                         | `valuesprofiles`      | Phase 2. Transcript is sensitive free text. Embedding is `select: false`.          |
+| Who the user swiped on and the direction                                                      | `swipes`              |                                                                                    |
+| Weekly swipe counter                                                                          | `swipequotas`         | Auto-expires (TTL).                                                                |
+| Matches and chat messages                                                                     | `matches`, `messages` | Messages are shared data between two people.                                       |
+| Refresh-token ids (no raw tokens)                                                             | `refreshtokens`       | TTL-expired.                                                                       |
+| IP address, request ids, user agent                                                           | server logs           | Authorization/cookie headers are redacted. Request bodies are not logged.          |
 
 ## Consent
 
