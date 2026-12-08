@@ -172,17 +172,31 @@ describe("mode selector and switcher", () => {
     expect(setup).toMatch(/MODE_CHOICE_LABEL\[m\]/);
     expect(setup).toMatch(/mode: form\.mode\[0\]/);
   });
-  it("Settings has a prominent switch button that goes through switchMode and the profile context", () => {
+  it("Settings has a prominent switch button that goes through the shared toggleMode", () => {
     const settings = read("screens/SettingsScreen.tsx");
     expect(settings).toMatch(/switchTitle\(theme\.mode\)/);
-    expect(settings).toMatch(
-      /switchMode\(theme\.mode, \{ update: profileApi\.update, publish: setProfile \}\)/,
-    );
+    expect(settings).toMatch(/useProfile\(\)/);
+    expect(settings).toMatch(/onPress=\{\(\) => void toggleMode\(\)\}/);
+    expect(settings).not.toMatch(/switchMode\(/);
   });
-  it("the Swipe screen refetches its deck when the mode changes", () => {
+  it("the Swipe screen clears its deck on a mode switch and refetches once the switch has settled", () => {
     const swipe = read("screens/SwipeScreen.tsx");
-    expect(swipe).toMatch(/useReloadOnModeChange\(mode, reload, clearDeck\)/);
+    expect(swipe).toMatch(/useDeckForModeSwitch\(mode, modeSettledCount, reload, clearDeck\)/);
     expect(swipe).toMatch(/reload = useCallback\(\(\) => void load\(\)/);
+  });
+  it("the mode pill is a button on both the Swipe and Chat List headers", () => {
+    const pill = read("components/ModePill.tsx");
+    expect(pill).toMatch(/testID="mode-pill-button"/);
+    expect(pill).toMatch(/accessibilityRole="button"/);
+    expect(pill).toMatch(/accessibilityLabel="Switch mode"/);
+    expect(pill).toMatch(/disabled=\{isSwitchingMode\}/);
+    expect(pill).toMatch(/name="swap-horizontal"/);
+    expect(pill).toMatch(/onPress=\{\(\) => void toggleMode\(\)\}/);
+    expect(read("screens/SwipeScreen.tsx")).toMatch(/<ModePill \/>/);
+    expect(read("screens/ChatListScreen.tsx")).toMatch(/<ModePill \/>/);
+    // the per-chat label pill in the room is not the mode pill
+    expect(read("screens/ChatRoomScreen.tsx")).not.toMatch(/ModePill/);
+    expect(read("navigation/ChatStack.tsx")).not.toMatch(/ModePill/);
   });
 });
 

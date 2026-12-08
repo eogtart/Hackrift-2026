@@ -6,19 +6,17 @@ import { isApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/ui";
 import type { LegalKind } from "../legal/legalContent";
-import { switchMode } from "../mode/modeSwitch";
 import { MODE_DESCRIPTION, switchTitle } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
-import { profileApi } from "../api/endpoints";
 import { useProfile } from "../profile/ProfileContext";
 import { colors, spacing } from "../theme";
 
 export function SettingsScreen() {
   const navigation = useNavigation<{ navigate: (screen: string, params?: object) => void }>();
   const { user, logout, deleteAccount } = useAuth();
-  const { profile, setProfile } = useProfile();
+  const { profile, toggleMode, isSwitchingMode } = useProfile();
   const theme = useTheme();
-  const [busy, setBusy] = useState<"logout" | "delete" | "mode" | null>(null);
+  const [busy, setBusy] = useState<"logout" | "delete" | null>(null);
 
   const openLegal = (kind: LegalKind) => navigation.navigate("Legal", { kind });
 
@@ -28,22 +26,6 @@ export function SettingsScreen() {
       await logout(); // best effort throughout, never throws for an offline device
     } finally {
       setBusy(null); // the screen unmounts on success; this only matters if something unexpected failed
-    }
-  };
-
-  const changeMode = async () => {
-    setBusy("mode");
-    // Updates the profile context (so the theme changes at once); the Swipe screen then fetches the new deck.
-    const res = await switchMode(theme.mode, { update: profileApi.update, publish: setProfile });
-    setBusy(null);
-    if (!res.ok) {
-      Alert.alert(
-        "Could not switch mode",
-        (isApiError(res.error) ? res.error.message : "Check your connection and try again.") +
-          " You are still in " +
-          theme.label +
-          ".",
-      );
     }
   };
 
@@ -86,9 +68,9 @@ export function SettingsScreen() {
           <Text style={styles.modeDesc}>{MODE_DESCRIPTION[theme.mode]}</Text>
           <Button
             title={switchTitle(theme.mode)}
-            onPress={() => void changeMode()}
-            loading={busy === "mode"}
-            disabled={busy !== null || !profile}
+            onPress={() => void toggleMode()}
+            loading={isSwitchingMode}
+            disabled={busy !== null || isSwitchingMode || !profile}
             style={{ marginTop: spacing.md }}
           />
         </View>

@@ -11,10 +11,11 @@ import { ValuesBanner } from "../components/ValuesBanner";
 import { SwipeDeckSkeleton } from "../components/Skeleton";
 import { Button, Centered } from "../components/ui";
 import { ModePill } from "../components/ModePill";
-import { useReloadOnModeChange } from "../mode/modeSwitch";
+import { useDeckForModeSwitch } from "../mode/modeSwitch";
 import { emptyDeckTitle, positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
+import { useProfile } from "../profile/ProfileContext";
 import { cardSwipeAction, removeLikeDialog } from "../swipe/likedCard";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
@@ -83,15 +84,16 @@ export function SwipeScreen() {
     }, [load]),
   );
 
-  // A mode switch (Settings) means a different pool: drop the old cards and fetch the new deck right away.
+  // A mode switch (the pill or Settings) means a different pool: drop the old cards and fetch the new deck right away.
   const { mode } = useTheme();
+  const { modeSettledCount } = useProfile();
   const clearDeck = useCallback(() => {
     setDeck([]);
     setNotice(null);
     setView({ kind: "loading" });
   }, []);
   const reload = useCallback(() => void load(), [load]);
-  useReloadOnModeChange(mode, reload, clearDeck);
+  useDeckForModeSwitch(mode, modeSettledCount, reload, clearDeck);
 
   const outOfSwipes = quota !== null && quota.remaining <= 0;
   const top = deck[0];

@@ -1,5 +1,5 @@
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator, Alert, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/auth/AuthContext";
@@ -36,7 +36,7 @@ function Root() {
   if (status !== "signedIn") return <AuthScreen />;
   // Mounted only while signed in: logging in connects the socket, logging out disconnects it.
   return (
-    <ProfileProvider>
+    <ProfileProvider onModeSwitchFailed={(title, message) => Alert.alert(title, message)}>
       <ThemeProvider>
         <SocketProvider>
           <ChatStoreProvider>
