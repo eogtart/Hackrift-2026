@@ -43,7 +43,7 @@ Soft delete with anonymisation, idempotent, returns 204:
 | `matches`                                                      | Set to `unmatched`, `unmatchedBy` = user. Row kept so the other person's history stays coherent.                                                                                    |
 | `messages`                                                     | The user's messages have `text` replaced with `[deleted]`; the other person's messages are untouched.                                                                               |
 
-The user's live chat sockets are disconnected immediately. Access tokens already issued stay cryptographically valid for up to 15 minutes, but every `/me` call and swipe
+The user's live chat sockets are disconnected immediately, and each partner of a live match receives a `matchRemoved { matchId }` socket event on `user:<id>` so their chat list drops it (matches that were already unmatched are not announced). The cascade is ordered and idempotent rather than atomic: MongoDB runs standalone (no transactions) and the `users` row is written last, so a failed deletion can simply be retried. The app only signs the user out after `DELETE /me` succeeds. Access tokens already issued stay cryptographically valid for up to 15 minutes, but every `/me` call and swipe
 re-checks the account, so a deleted account is refused immediately. The original email is freed for re-registration.
 Any new query that surfaces users must filter `deletedAt: null`; `swipe.service.ts` does.
 
