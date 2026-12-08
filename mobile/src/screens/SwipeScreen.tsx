@@ -234,10 +234,14 @@ export function SwipeScreen() {
           <Centered>
             <Text style={styles.heading}>{emptyDeckTitle(mode)}</Text>
             <Text style={styles.body}>
-              You&apos;ve been through everyone for now. Refresh to see people you passed on again.
-              Your matches and weekly swipes are not affected.
+              Pull down or tap Refresh to see people you passed on in this mode.
             </Text>
-            <Button title="Refresh Deck" loading={refreshing} onPress={() => void refreshDeck()} />
+            <Text style={styles.body}>Your matches and chats are kept.</Text>
+            <Button
+              title={refreshing ? "Refreshing..." : "See Passed Profiles"}
+              loading={refreshing}
+              onPress={() => void refreshDeck()}
+            />
           </Centered>
         </ScrollView>
       )}
