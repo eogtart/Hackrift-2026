@@ -70,7 +70,7 @@ const NOTICE_MS = 4500;
  */
 export function MatchActionsProvider({ children }: { children: ReactNode }) {
   const store = useChatStore();
-  const { unmatch, updateLabel, notices, pushNotices, dismissNotice } = store;
+  const { unmatch, updateLabel, notices, pushNotices, dismissNotice, refresh } = store;
   const [menu, setMenu] = useState<{ target: MatchActionTarget; inRoom: boolean } | null>(null);
   const [edit, setEdit] = useState<MatchActionTarget | null>(null);
 
@@ -119,12 +119,16 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
     const load = () =>
       void notificationApi
         .unread()
-        .then((r) => pushNotices(r.notifications.map(noticeFromUnread)))
+        .then((r) => {
+          pushNotices(r.notifications.map(noticeFromUnread));
+          // a chat may have moved to another mode, or been renamed, while the app was closed
+          if (r.notifications.length) void refresh();
+        })
         .catch(() => undefined); // best effort: the next foreground retries
     load();
     const sub = AppState.addEventListener("change", (s) => s === "active" && load());
     return () => sub.remove();
-  }, [pushNotices]);
+  }, [pushNotices, refresh]);
 
   const shown = notices[0];
   useEffect(() => {

@@ -103,14 +103,9 @@ describe("DELETE /api/v1/matches/:matchId", () => {
     expect((await del(a.h, "not-an-id")).status).toBe(400);
   });
 
-  it("unmatching the friends match leaves the dating match, its messages and the dating swipes intact", async () => {
-    const { a, b, match: friends } = await makePair(); // friends match
-    const dating = await makeMatch(a._id, b._id, "active", "dating");
-    await insertMessages(friends._id, a._id, b._id, [{ text: "friends chat", at: at(1) }]);
-    await insertMessages(dating._id, b._id, a._id, [
-      { text: "dating chat 1", at: at(2) },
-      { text: "dating chat 2", at: at(3) },
-    ]);
+  it("unmatching deletes the chat, its messages and the swipes of BOTH modes between the two people", async () => {
+    const { a, b, match } = await makePair();
+    await insertMessages(match._id, a._id, b._id, [{ text: "hi", at: at(1) }]);
     for (const mode of ["friends", "dating"] as const)
       for (const [from, to] of [
         [a._id, b._id],
@@ -118,32 +113,13 @@ describe("DELETE /api/v1/matches/:matchId", () => {
       ] as const)
         await Swipe.create({ swiperId: from, targetId: to, direction: "right", mode });
 
-    expect((await del(a.h, friends.id)).status).toBe(200);
+    expect((await del(a.h, match.id)).status).toBe(200);
 
-    expect(await Match.findById(friends._id)).toBeNull();
-    expect(await Message.countDocuments({ matchId: friends._id })).toBe(0);
-    expect(await Swipe.countDocuments({ mode: "friends" })).toBe(0);
-    const left = await Match.findById(dating._id).lean();
-    expect(left).toMatchObject({ status: "active", mode: "dating" });
-    expect(await Message.countDocuments({ matchId: dating._id })).toBe(2);
-    expect(await Swipe.countDocuments({ mode: "dating" })).toBe(2); // both dating swipes survive
+    expect(await Match.findById(match._id)).toBeNull();
+    expect(await Message.countDocuments({ matchId: match._id })).toBe(0);
+    expect(await Swipe.countDocuments()).toBe(0); // nothing left that could match them again at once
     const list = (await request(app).get("/api/v1/matches").set(a.h)).body.matches;
-    expect(list.map((m: { id: string }) => m.id)).toEqual([dating.id]);
-  });
-
-  it("unmatching the dating match removes only the dating swipes", async () => {
-    const { a, b, match: friends } = await makePair();
-    const dating = await makeMatch(a._id, b._id, "active", "dating");
-    for (const mode of ["friends", "dating"] as const)
-      for (const [from, to] of [
-        [a._id, b._id],
-        [b._id, a._id],
-      ] as const)
-        await Swipe.create({ swiperId: from, targetId: to, direction: "right", mode });
-    expect((await del(b.h, dating.id)).status).toBe(200);
-    expect(await Swipe.countDocuments({ mode: "dating" })).toBe(0);
-    expect(await Swipe.countDocuments({ mode: "friends" })).toBe(2);
-    expect(await Match.findById(friends._id)).not.toBeNull();
+    expect(list).toEqual([]);
   });
 
   it("only swipes between these two people are removed, never their swipes on or from others", async () => {

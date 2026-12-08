@@ -28,6 +28,18 @@ export const defaultLabelFor = (mode: string | null | undefined): string =>
 export const labelOf = (m: { label?: string | null; mode?: string | null }): string =>
   m.label?.trim() ? m.label : defaultLabelFor(m.mode);
 
+export const MESSAGE_TYPES = ["text", "system"] as const;
+export type MessageType = (typeof MESSAGE_TYPES)[number];
+
+/** Stands for the other person's name in a stored system message: each reader sees their own partner's name. */
+export const PARTNER_TOKEN = "{partner}";
+/** The notice saved in the chat when two people who are already matched match again in another mode. */
+export const upgradeMessageText = (mode: string): string =>
+  `You and ${PARTNER_TOKEN} are now in ${mode === "dating" ? "Dating" : "Friends"} Mode! You can change this back in the chat settings.`;
+/** A system message as the reader should see it (the other person's name filled in). */
+export const systemMessageText = (text: string, partnerName: string): string =>
+  text.split(PARTNER_TOKEN).join(partnerName);
+
 export const MATCH_STATUSES = ["active", "unmatched"] as const;
 export type MatchStatus = (typeof MATCH_STATUSES)[number];
 

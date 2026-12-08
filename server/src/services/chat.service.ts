@@ -15,7 +15,7 @@ import {
 } from "@hackrift/shared";
 import { Match, Message, Profile, Swipe, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
-import { modeFilter, modeOf } from "../utils/mode";
+import { modeOf } from "../utils/mode";
 import { now } from "../utils/clock";
 import { readTraits } from "./interview.service";
 
@@ -49,6 +49,7 @@ interface MessageRow {
   senderId: Types.ObjectId;
   receiverId: Types.ObjectId;
   text: string;
+  type?: string | null;
   createdAt: Date;
   readAt?: Date | null;
 }
@@ -61,6 +62,7 @@ export const toMessageDto = (m: MessageRow, clientId?: string): MessageDto => ({
   text: m.text,
   createdAt: m.createdAt.toISOString(),
   readAt: m.readAt ? m.readAt.toISOString() : null,
+  ...(m.type === "system" ? { type: "system" as const } : {}),
   ...(clientId ? { clientId } : {}),
 });
 
@@ -257,8 +259,8 @@ export async function unmatch(
   }
   const [userA, userB] = match.userIds;
   await Message.deleteMany({ matchId: match._id });
+  // Swipes in BOTH modes go: a leftover right swipe in either one would match them again at once.
   await Swipe.deleteMany({
-    mode: modeFilter(modeOf(match)), // swipes from before modes existed count as friends
     $or: [
       { swiperId: userA, targetId: userB },
       { swiperId: userB, targetId: userA },

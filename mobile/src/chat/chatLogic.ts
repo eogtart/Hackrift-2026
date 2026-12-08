@@ -1,5 +1,6 @@
 import {
   messagePreview,
+  systemMessageText,
   type DeckCard,
   type Gender,
   type Mode,
@@ -46,7 +47,7 @@ export function markSentRead(
 
 /** Id of the message to show the "Read" label under: my newest message, if the other person has read it. */
 export function readIndicatorId(list: ChatMessage[], me: string): string | null {
-  const mine = list.find((m) => m.senderId === me && !m.status);
+  const mine = list.find((m) => m.senderId === me && !m.status && m.type !== "system");
   return mine?.readAt ? mine.id : null;
 }
 
@@ -68,9 +69,12 @@ export function applyNewMessage(
   const updated: MatchSummaryDto = {
     ...current,
     lastMessageAt: msg.createdAt,
-    lastMessagePreview: messagePreview(msg.text),
+    lastMessagePreview: messagePreview(
+      msg.type === "system" ? systemMessageText(msg.text, current.user.displayName) : msg.text,
+    ),
+    // a notice written by the app (the chat moved to another mode) is never "unread"
     unreadCount:
-      incomingFromOther && openMatchId !== msg.matchId
+      incomingFromOther && msg.type !== "system" && openMatchId !== msg.matchId
         ? current.unreadCount + 1
         : current.unreadCount,
   };
@@ -179,3 +183,20 @@ export const partnerFromCard = (card: DeckCard): MatchPartner => ({
 export function removeMatch(matches: MatchSummaryDto[], matchId: string): MatchSummaryDto[] {
   return matches.some((m) => m.id === matchId) ? matches.filter((m) => m.id !== matchId) : matches;
 }
+
+/**
+ * The chat moved to another mode (the two matched again there): same chat, new mode and label, so its badge and colours
+ * change in the list and in the open room at once. Same array when the chat is unknown or nothing changes.
+ */
+export function applyUpgrade(
+  matches: MatchSummaryDto[],
+  p: { matchId: string; mode: Mode; label: string },
+): MatchSummaryDto[] {
+  const i = matches.findIndex((m) => m.id === p.matchId);
+  if (i < 0 || (matches[i]!.mode === p.mode && matches[i]!.label === p.label)) return matches;
+  return matches.map((m, j) => (j === i ? { ...m, mode: p.mode, label: p.label } : m));
+}
+
+/** The toast for an upgrade, e.g. "You and Bea are now in Dating Mode!". */
+export const upgradeNoticeText = (partnerName: string, mode: Mode): string =>
+  `You and ${partnerName} are now in ${mode === "dating" ? "Dating" : "Friends"} Mode!`;

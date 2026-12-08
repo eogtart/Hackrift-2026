@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { MAX_MESSAGE_LENGTH } from "@hackrift/shared";
+import { MAX_MESSAGE_LENGTH, MESSAGE_TYPES } from "@hackrift/shared";
 
 const messageSchema = new Schema(
   {
@@ -7,6 +7,8 @@ const messageSchema = new Schema(
     senderId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     receiverId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     text: { type: String, required: true, maxlength: MAX_MESSAGE_LENGTH },
+    /** "system": a notice written by the app (e.g. the chat moved to Dating Mode), not by either person. */
+    type: { type: String, enum: MESSAGE_TYPES, default: "text" },
     /** Set when the receiver has read it; null/absent while unread. */
     readAt: Date,
   },

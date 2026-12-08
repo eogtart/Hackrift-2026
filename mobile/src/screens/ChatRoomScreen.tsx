@@ -34,12 +34,13 @@ import {
   type ChatMessage,
   type ChatRoomTarget,
 } from "../chat/chatLogic";
-import { useOpenMatch } from "../chat/ChatStore";
+import { useChatStore, useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
 import { waitForConnect } from "../socket/connectivity";
 import { emitAck, useSocket } from "../socket/SocketContext";
 import { themeFor } from "../mode/modeTheme";
 import { useMatchMode } from "../mode/useMatchMode";
+import { systemMessageText } from "@hackrift/shared";
 import type { ViewProfileParams } from "../profile/viewProfileLogic";
 import { colors, spacing } from "../theme";
 
@@ -65,9 +66,12 @@ const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(3
 export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "ChatRoom"> }) {
   const { matchId, otherUserId } = route.params;
   // Sent bubbles use the MATCH's colour (a string, so renderItem is stable), whatever mode the user is in now.
-  const primary = themeFor(useMatchMode(matchId, route.params.matchMode)).primary;
+  const matchTheme = themeFor(useMatchMode(matchId, route.params.matchMode));
+  const { primary, tint } = matchTheme;
   const { user } = useAuth();
   const me = user!.id;
+  const partnerName =
+    useChatStore().matches.find((m) => m.id === matchId)?.user.displayName ?? "your match";
   const { socket, connected } = useSocket();
   const headerHeight = useHeaderHeight();
 
@@ -218,6 +222,16 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
 
   const renderItem = useCallback<ListRenderItem<ChatMessage>>(
     ({ item }) => {
+      // A notice written by the app (e.g. the chat moved to Dating Mode): a centred pill, not a bubble.
+      if (item.type === "system") {
+        return (
+          <View style={styles.noticeRow} testID="system-message">
+            <Text style={[styles.noticeText, { color: primary, backgroundColor: tint }]}>
+              {systemMessageText(item.text, partnerName)}
+            </Text>
+          </View>
+        );
+      }
       const mine = item.senderId === me;
       return (
         <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowTheirs]}>
@@ -240,7 +254,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
         </View>
       );
     },
-    [me, readId, retry, primary],
+    [me, readId, retry, primary, tint, partnerName],
   );
 
   if (loading) {
@@ -313,6 +327,16 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   system: { color: colors.muted, textAlign: "center", marginBottom: spacing.md },
+  noticeRow: { alignItems: "center", marginVertical: spacing.md, paddingHorizontal: spacing.md },
+  noticeText: {
+    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "700",
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
   bubbleRow: { marginVertical: 3, maxWidth: "80%" },
   rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },

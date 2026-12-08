@@ -1,5 +1,15 @@
-import type { MatchPartner, MessageDto, Mode } from "@hackrift/shared";
-import { Match, Profile } from "../models";
+import {
+  defaultLabelFor,
+  upgradeMessageText,
+  type MatchPartner,
+  type MatchUpgradedPayload,
+  type MessageDto,
+  type Mode,
+} from "@hackrift/shared";
+import { Match, Message, Profile } from "../models";
+import { toMessageDto } from "./chat.service";
+import { saveNotification } from "./notification.service";
+
 import { modeOf } from "../utils/mode";
 import { getIo } from "../realtime/registry";
 import { matchRoom, userRoom } from "../realtime/rooms";
@@ -87,4 +97,76 @@ export async function notifyChatMessage(message: MessageDto): Promise<void> {
       },
     },
   ]);
+}
+
+const isOnline = (userId: string): boolean =>
+  (getIo()?.sockets.adapter.rooms.get(userRoom(userId))?.size ?? 0) > 0;
+
+/**
+ * Two people who already have a chat matched again in another mode (the chat has just been moved to it). Writes the
+ * notice into that chat as a system message (all earlier messages stay), tells both people live with `matchUpgraded`
+ * (each gets the OTHER person's card) plus the message itself, and keeps a notification for anyone offline.
+ * Never throws past the caller's catch: the swipe has already succeeded.
+ */
+export async function announceUpgrade(
+  matchId: string,
+  swiperId: string,
+  otherId: string,
+  mode: Mode,
+): Promise<void> {
+  const label = defaultLabelFor(mode);
+  const text = upgradeMessageText(mode);
+  const at = new Date();
+  const sys = await Message.create({
+    matchId,
+    senderId: swiperId,
+    receiverId: otherId,
+    text,
+    type: "system",
+    readAt: at, // a notice, never "unread"
+  });
+  await Match.updateOne(
+    { _id: matchId },
+    {
+      $set: {
+        lastMessageAt: at,
+        lastMessagePreview: `Now in ${mode === "dating" ? "Dating" : "Friends"} Mode`,
+      },
+    },
+  );
+
+  const rows = await Profile.find({ userId: { $in: [swiperId, otherId] } })
+    .select("userId displayName photos gender university")
+    .lean();
+  const byId = new Map(rows.map((r) => [String(r.userId), r]));
+  const partnerOf = (id: string): MatchPartner => {
+    const p = byId.get(id);
+    return {
+      userId: id,
+      displayName: p?.displayName ?? "Someone",
+      ...(p?.photos?.[0] ? { photo: p.photos[0] } : {}),
+      ...(p?.gender ? { gender: p.gender as MatchPartner["gender"] } : {}),
+      ...(p?.university ? { university: p.university as MatchPartner["university"] } : {}),
+    };
+  };
+
+  const io = getIo();
+  const dto = toMessageDto(sys);
+  const modeName = mode === "dating" ? "Dating" : "Friends";
+  for (const [to, other] of [
+    [swiperId, otherId],
+    [otherId, swiperId],
+  ] as const) {
+    const payload: MatchUpgradedPayload = { matchId, mode, label, partner: partnerOf(other) };
+    io?.to(userRoom(to)).emit("matchUpgraded", payload);
+    io?.to(userRoom(to)).emit("newMessage", dto);
+    if (!isOnline(to)) {
+      await saveNotification(
+        to,
+        "match_upgraded",
+        matchId,
+        `You and ${partnerOf(other).displayName} are now in ${modeName} Mode!`,
+      );
+    }
+  }
 }

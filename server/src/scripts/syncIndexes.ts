@@ -7,6 +7,7 @@
 import mongoose from "mongoose";
 import { env } from "../config/env";
 import "../models";
+import { mergeDuplicateMatches } from "../services/matchMerge";
 
 const log = (msg: string) => console.log(`[deploy:prepare] ${msg}`);
 
@@ -16,6 +17,9 @@ async function main(): Promise<number> {
   // Only this script builds indexes: with autoIndex on, Mongoose's background builds race syncIndexes and can mask failures.
   mongoose.set("autoIndex", false);
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 15_000 });
+
+  const merged = await mergeDuplicateMatches(); // before the unique { pairKey } index exists
+  log(`merged duplicate matches: ${JSON.stringify(merged)}`);
 
   const failures: string[] = [];
   for (const [name, model] of Object.entries(mongoose.models)) {

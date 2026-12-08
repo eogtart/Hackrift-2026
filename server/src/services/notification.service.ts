@@ -2,15 +2,16 @@ import { Types } from "mongoose";
 import type { UnreadNotification, UnreadNotificationsResponse } from "@hackrift/shared";
 import { UnreadNotification as Row } from "../models";
 
-/** Remember a label change for a user who is offline. */
-export async function saveLabelChanged(
+/** Remember something for a user who is offline; GET /notifications/unread hands it over once. */
+export async function saveNotification(
   userId: string,
+  type: UnreadNotification["type"],
   matchId: string,
   message: string,
 ): Promise<void> {
   await Row.create({
     userId: new Types.ObjectId(userId),
-    type: "label_changed",
+    type,
     matchId: new Types.ObjectId(matchId),
     message,
     read: false,
@@ -37,3 +38,6 @@ export async function takeUnread(userId: string): Promise<UnreadNotificationsRes
     })),
   };
 }
+
+export const saveLabelChanged = (userId: string, matchId: string, message: string) =>
+  saveNotification(userId, "label_changed", matchId, message);

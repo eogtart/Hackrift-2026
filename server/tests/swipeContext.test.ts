@@ -205,8 +205,8 @@ describe("GET /matches returns each match's own mode", () => {
   });
 });
 
-describe("a match's mode never changes", () => {
-  it("switching Profile.mode friends -> dating leaves existing friends matches 'friends'", async () => {
+describe("a match's mode only changes when they match again", () => {
+  it("switching Profile.mode friends -> dating alone leaves the existing chat 'friends'", async () => {
     const a = await person("friends", "male", "Alex");
     const b = await person("friends", "female", "Bea");
     await swipe(a._id, b._id);
@@ -221,7 +221,7 @@ describe("a match's mode never changes", () => {
     expect((await matchesOf(b._id))[0]).toMatchObject({ id: made.body.matchId, mode: "friends" });
   });
 
-  it("a later match is made in the new mode while the old one keeps its own", async () => {
+  it("a later match with someone else is made in the new mode while the old chat keeps its own", async () => {
     const a = await person("friends", "male", "Alex");
     const b = await person("friends", "female", "Bea");
     const c = await person("dating", "female", "Cleo");
@@ -234,20 +234,6 @@ describe("a match's mode never changes", () => {
       (await matchesOf(a._id)).map((m) => [m.user.displayName, m.mode]),
     );
     expect(modes).toEqual({ Bea: "friends", Cleo: "dating" });
-  });
-
-  it("cannot be rewritten through Mongoose (immutable): update, findOneAndUpdate and save are ignored", async () => {
-    const x = new Types.ObjectId();
-    const y = new Types.ObjectId();
-    const m = await Match.create({ userIds: [x, y], pairKey: "k", mode: "friends" });
-    await Match.updateOne({ _id: m._id }, { mode: "dating", status: "active" });
-    expect((await Match.findById(m._id).lean())?.mode).toBe("friends");
-    await Match.findOneAndUpdate({ _id: m._id }, { $set: { mode: "dating" } });
-    expect((await Match.findById(m._id).lean())?.mode).toBe("friends");
-    const doc = await Match.findById(m._id);
-    doc!.mode = "dating";
-    await doc!.save();
-    expect((await Match.findById(m._id).lean())?.mode).toBe("friends");
   });
 
   it("other updates to the match (a new message preview) leave the mode alone", async () => {

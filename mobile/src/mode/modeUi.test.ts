@@ -185,3 +185,19 @@ describe("mode selector and switcher", () => {
     expect(swipe).toMatch(/reload = useCallback\(\(\) => void load\(\)/);
   });
 });
+
+describe("one chat per pair", () => {
+  it("the chat room draws system messages as a centred pill in the match colour, with the partner's name", () => {
+    const room = read("screens/ChatRoomScreen.tsx");
+    expect(room).toMatch(/item\.type === "system"/);
+    expect(room).toMatch(/testID="system-message"/);
+    expect(room).toMatch(/systemMessageText\(item\.text, partnerName\)/);
+  });
+  it("the store listens for matchUpgraded and the chat room takes its mode from the list", () => {
+    expect(read("chat/ChatStore.tsx")).toMatch(/socket\.on\("matchUpgraded", onUpgraded\)/);
+    expect(read("chat/ChatStore.tsx")).toMatch(/socket\.off\("matchUpgraded", onUpgraded\)/);
+    expect(read("mode/useMatchMode.ts")).toMatch(
+      /matches\.find\(\(m\) => m\.id === matchId\)\?\.mode/,
+    );
+  });
+});

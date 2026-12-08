@@ -8,12 +8,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { LabelChangedPayload, MatchSummaryDto } from "@hackrift/shared";
+import type { LabelChangedPayload, MatchSummaryDto, MatchUpgradedPayload } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { matchApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { useSocket } from "../socket/SocketContext";
-import { applyNewMessage, clearUnread, removeMatch, totalUnread } from "./chatLogic";
+import {
+  applyNewMessage,
+  applyUpgrade,
+  clearUnread,
+  removeMatch,
+  totalUnread,
+  upgradeNoticeText,
+} from "./chatLogic";
 import {
   applyLabel,
   dropNotice,
@@ -119,12 +126,26 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
       setNotices((q) => enqueueNotices(q, [notice]));
     };
     socket.on("matchRemoved", onRemoved);
+    // The two matched again in the other mode: it is still ONE chat, now in the new mode (colour + label) at once.
+    // A banner tells you unless you are looking at that chat (its own notice line says it).
+    const onUpgraded = (p: MatchUpgradedPayload) => {
+      commit(applyUpgrade(matchesRef.current, p));
+      if (openMatch.current === p.matchId) return;
+      labelSeq.current += 1;
+      const notice = {
+        id: `upgrade-${p.matchId}-${labelSeq.current}`,
+        message: upgradeNoticeText(p.partner.displayName, p.mode),
+      };
+      setNotices((q) => enqueueNotices(q, [notice]));
+    };
     socket.on("labelChanged", onLabel);
+    socket.on("matchUpgraded", onUpgraded);
     return () => {
       socket.off("newMessage", onNew);
       socket.off("messagesRead", onRead);
       socket.off("matchRemoved", onRemoved);
       socket.off("labelChanged", onLabel);
+      socket.off("matchUpgraded", onUpgraded);
     };
   }, [socket, me, refresh, commit]);
 

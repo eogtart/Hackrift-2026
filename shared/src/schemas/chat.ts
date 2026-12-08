@@ -67,13 +67,15 @@ export interface MessageDto {
   /** ISO timestamp, null while unread. */
   readAt: string | null;
   clientId?: string;
+  /** "system" for notices written by the app (e.g. a chat moving to another mode). Missing means "text". */
+  type?: "text" | "system";
 }
 
 export interface MatchSummaryDto {
   id: string;
   /** ISO timestamp of the match. */
   createdAt: string;
-  /** The mode the match was made in (immutable). Matches from before modes existed read as friends. */
+  /** The mode the chat is in now: set when they match, and changed when they match again in the other mode. */
   mode: Mode;
   /** What this chat is called (shared by both people): "Friend" / "Dating" until renamed. */
   label: string;
@@ -178,6 +180,16 @@ export interface UnmatchResponse {
   matchId: string;
 }
 
+/** Two people who were already matched matched again in another mode: the chat (one per pair) moves to it. */
+export const matchUpgradedPayloadSchema = z.object({
+  matchId: objectIdSchema,
+  mode: z.enum(MODES),
+  label: z.string().min(1).max(MAX_LABEL_LENGTH),
+  /** The OTHER person, as in newMatch. */
+  partner: matchPartnerSchema,
+});
+export type MatchUpgradedPayload = z.infer<typeof matchUpgradedPayloadSchema>;
+
 /** The other person unmatched you or deleted their account: drop this match (and its chat) from the list. */
 export const matchRemovedPayloadSchema = z.object({ matchId: objectIdSchema });
 export type MatchRemovedPayload = z.infer<typeof matchRemovedPayloadSchema>;
@@ -195,7 +207,7 @@ export const labelChangedPayloadSchema = z.object({
 });
 export type LabelChangedPayload = z.infer<typeof labelChangedPayloadSchema>;
 
-export const UNREAD_NOTIFICATION_TYPES = ["label_changed"] as const;
+export const UNREAD_NOTIFICATION_TYPES = ["label_changed", "match_upgraded"] as const;
 /** Something that happened while the user was offline, shown once on the next launch. */
 export interface UnreadNotification {
   id: string;
@@ -210,6 +222,7 @@ export interface UnreadNotificationsResponse {
 }
 
 export interface ServerToClientEvents {
+  matchUpgraded: (payload: MatchUpgradedPayload) => void;
   labelChanged: (payload: LabelChangedPayload) => void;
   matchRemoved: (payload: MatchRemovedPayload) => void;
   newMatch: (payload: NewMatchPayload) => void;

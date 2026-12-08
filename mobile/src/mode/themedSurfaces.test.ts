@@ -38,7 +38,9 @@ describe("mode-themed surfaces", () => {
   });
 
   it("the chat list is not re-created on every render by the theme (only the colour string is a dependency)", () => {
-    expect(read("screens/ChatRoomScreen.tsx")).toMatch(/\[me, readId, retry, primary\]/);
+    expect(read("screens/ChatRoomScreen.tsx")).toMatch(
+      /\[me, readId, retry, primary, tint, partnerName\]/,
+    );
     expect(read("screens/ChatListScreen.tsx")).toMatch(/\[openRoom, openOptions, primary\]/);
   });
 

@@ -14,7 +14,7 @@ import { Match, Profile, Swipe, User, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
 import { modeFilter, modeOf } from "../utils/mode";
 import { readTraits } from "./interview.service";
-import { announceMatch } from "./notify.service";
+import { announceMatch, announceUpgrade } from "./notify.service";
 
 interface Preferences {
   gender: string;
@@ -223,36 +223,54 @@ async function buildDeck(
 }
 
 /**
- * Atomic upsert on the unique (pairKey, mode), so concurrent mutual swipes yield exactly one Match per mode (a pair may
- * hold one friends and one dating match). `created` is true only
- * for the request that actually inserted it, so "It's a Match!" is pushed once, not once per simultaneous swipe.
+ * Makes or moves THE chat of a pair (one Match per pair, whatever the mode). No chat yet: creates it in `mode`
+ * (`created`). An active chat already in another mode: moves it to `mode` with that mode's default label, keeping
+ * every message (`upgraded`; only the request that actually changed it reports it, so the notice is written once).
+ * Already in `mode`: nothing changes. `created` is true only for the request that inserted it.
  */
 async function upsertMatch(
   a: Types.ObjectId,
   b: Types.ObjectId,
   mode: Mode,
-): Promise<{ id: string; created: boolean }> {
+): Promise<{ id: string; created: boolean; upgraded: boolean }> {
   const [first, second] = [a, b].sort((x, y) => String(x).localeCompare(String(y)));
   const pairKey = `${first}_${second}`;
-  try {
-    const res = await Match.findOneAndUpdate(
-      { pairKey, mode },
-      {
-        $setOnInsert: {
-          userIds: [first, second],
-          status: "active",
-          mode,
-          label: defaultLabelFor(mode),
-        },
-      },
-      { upsert: true, new: true, includeResultMetadata: true },
-    );
-    return { id: String(res.value!._id), created: res.lastErrorObject?.updatedExisting === false };
-  } catch (err) {
-    if ((err as { code?: number }).code !== 11000) throw err;
-    // lost the upsert race: use the winner's match (the winner sends the notification)
-    return { id: String((await Match.findOne({ pairKey, mode }).lean())!._id), created: false };
+  const label = defaultLabelFor(mode);
+  const created = (id: unknown) => ({ id: String(id), created: true, upgraded: false });
+  const existing = await Match.findOne({ pairKey }).lean();
+  if (!existing) {
+    try {
+      const doc = await Match.create({
+        userIds: [first, second],
+        pairKey,
+        status: "active",
+        mode,
+        label,
+      });
+      return created(doc._id);
+    } catch (err) {
+      if ((err as { code?: number }).code !== 11000) throw err;
+      // lost the creation race: the winner announces it. Fall through and treat theirs as the existing chat.
+    }
   }
+  const current = existing ?? (await Match.findOne({ pairKey }).lean())!;
+  if (current.status !== "active") {
+    // a chat that was ended: the pair starts over
+    const won = await Match.findOneAndUpdate(
+      { _id: current._id, status: { $ne: "active" } },
+      { $set: { status: "active", mode, label }, $unset: { unmatchedBy: 1 } },
+      { new: true },
+    );
+    return { id: String(current._id), created: !!won, upgraded: false };
+  }
+  if (modeOf(current) === mode) return { id: String(current._id), created: false, upgraded: false };
+  // `mode: { $ne }` makes this atomic: of two simultaneous swipes only one wins and writes the notice.
+  const won = await Match.findOneAndUpdate(
+    { _id: current._id, mode: { $ne: mode } },
+    { $set: { mode, label, updatedAt: new Date() } },
+    { new: true },
+  );
+  return { id: String(current._id), created: false, upgraded: !!won };
 }
 
 /**
@@ -309,6 +327,12 @@ export async function recordSwipe(
       return { swipe, isMatch: false };
     }
     const match = await upsertMatch(uid, target, mode);
+    if (match.upgraded) {
+      // Awaited: the system message is in the chat before the swipe response, so a client that opens it sees it.
+      await announceUpgrade(match.id, userId, input.targetUserId, mode).catch((err) =>
+        logger.error({ err }, "match upgrade announcement failed"),
+      );
+    }
     if (match.created) {
       void announceMatch(match.id, userId, input.targetUserId, mode).catch((err) =>
         logger.error({ err }, "match announcement failed"),

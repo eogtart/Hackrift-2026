@@ -50,8 +50,8 @@ const patch = (h: Record<string, string>, matchId: string, body: unknown) =>
 const unread = (h: Record<string, string>) =>
   request(app).get("/api/v1/notifications/unread").set(h);
 
-describe("default labels and a second match in the other mode", () => {
-  it("friends match is 'Friend'; after both switch to dating they match again as 'Dating': two separate Match records", async () => {
+describe("default labels", () => {
+  it("a friends match is 'Friend'; matching again in dating moves the SAME chat to 'Dating'", async () => {
     const a = await seedProfiledUser({ mode: "friends", gender: "male", interestedIn: ["female"] });
     const b = await seedProfiledUser({
       mode: "friends",
@@ -73,35 +73,31 @@ describe("default labels and a second match in the other mode", () => {
     await swipe(a._id, b._id);
     const dating = await swipe(b._id, a._id);
     expect(dating.body).toMatchObject({ isMatch: true, swipe: { mode: "dating" } });
-    expect(dating.body.matchId).not.toBe(friends.body.matchId);
+    expect(dating.body.matchId).toBe(friends.body.matchId); // one chat per pair
 
-    const docs = await Match.find().lean();
-    expect(docs).toHaveLength(2);
-    expect(docs.map((m) => [m.mode, m.label]).sort()).toEqual([
+    expect((await Match.find().lean()).map((m) => [m.mode, m.label])).toEqual([
       ["dating", "Dating"],
-      ["friends", "Friend"],
     ]);
     for (const u of [a, b]) {
-      const l = await list(as(u._id));
-      expect(l.map((m) => [m.mode, m.label]).sort()).toEqual([
-        ["dating", "Dating"],
-        ["friends", "Friend"],
-      ]);
+      expect((await list(as(u._id))).map((m) => [m.mode, m.label])).toEqual([["dating", "Dating"]]);
     }
   });
 
-  it("the unique index is (pairKey, mode): sorted pair plus mode", async () => {
+  it("the unique index is on pairKey alone: a pair has one chat", async () => {
     const keys = (await Match.collection.indexes()).filter((i) => i.unique).map((i) => i.key);
-    expect(keys).toContainEqual({ pairKey: 1, mode: 1 });
+    expect(keys).toContainEqual({ pairKey: 1 });
+    expect(keys).not.toContainEqual({ pairKey: 1, mode: 1 });
   });
 
   it("a legacy match without a label reads as Friend (friends) or Dating (dating)", async () => {
     const { a, b, match } = await makePair(); // makeMatch does not set a label
     expect((await Match.findById(match._id).lean())?.label).toBeUndefined();
-    const dating = await makeMatch(a._id, b._id, "active", "dating");
+    expect((await list(a.h))[0]!.label).toBe("Friend");
+    const x = await seedProfiledUser();
+    const dating = await makeMatch(a._id, x._id, "active", "dating");
     const byId = Object.fromEntries((await list(a.h)).map((m) => [m.id, m.label]));
-    expect(byId[match.id]).toBe("Friend");
     expect(byId[dating.id]).toBe("Dating");
+    expect(b).toBeTruthy();
   });
 });
 
@@ -129,12 +125,11 @@ describe("PATCH /api/v1/matches/:matchId/label", () => {
     expect((await list(a.h))[0]!.label).toBe("Hangout");
   });
 
-  it("only renames that match, not the other mode's match between the same two people", async () => {
-    const { a, b, match } = await makePair();
-    const dating = await makeMatch(a._id, b._id, "active", "dating");
+  it("renaming changes the text only, never the mode (colour)", async () => {
+    const { a, match } = await makePair();
     await patch(a.h, match.id, { label: "Bestie" });
-    const byId = Object.fromEntries((await list(a.h)).map((m) => [m.id, m.label]));
-    expect(byId).toEqual({ [match.id]: "Bestie", [dating.id]: "Dating" });
+    expect((await list(a.h))[0]).toMatchObject({ id: match.id, label: "Bestie", mode: "friends" });
+    expect((await Match.findById(match._id).lean())?.mode).toBe("friends");
   });
 
   it("validates the label: required, non-blank and at most 24 characters", async () => {

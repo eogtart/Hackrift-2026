@@ -300,3 +300,30 @@ describe("chat labels", () => {
     expect(latest.notices).toHaveLength(1);
   });
 });
+
+describe("matchUpgraded", () => {
+  const handler = () =>
+    h.socket.on.mock.calls.find((c) => c[0] === "matchUpgraded")![1] as (p: unknown) => void;
+  const payload = {
+    matchId: "m1",
+    mode: "dating",
+    label: "Dating",
+    partner: { userId: "u-m1", displayName: "Bea" },
+  };
+
+  it("moves the chat to the new mode and label at once and shows a toast", async () => {
+    await mount(<Spy />);
+    await act(async () => handler()(payload));
+    const m1 = latest.matches.find((m) => m.id === "m1")!;
+    expect([m1.mode, m1.label]).toEqual(["dating", "Dating"]);
+    expect(latest.notices.map((n) => n.message)).toEqual(["You and Bea are now in Dating Mode!"]);
+  });
+
+  it("no toast while that chat is open (its own notice line says it), but the mode still changes", async () => {
+    await mount(<Spy />);
+    await act(async () => latest.setOpenMatch("m1"));
+    await act(async () => handler()(payload));
+    expect(latest.matches.find((m) => m.id === "m1")!.mode).toBe("dating");
+    expect(latest.notices).toEqual([]);
+  });
+});

@@ -8,11 +8,11 @@ const matchSchema = new Schema(
       validate: (v: unknown[]) => v.length === 2,
       required: true,
     },
-    /** Sorted "<idA>_<idB>". Unique together with `mode`: a pair has at most one match per mode. */
+    /** Sorted "<idA>_<idB>". Unique: a pair of people has exactly one chat, whatever mode it is in. */
     pairKey: { type: String, required: true },
     status: { type: String, enum: MATCH_STATUSES, default: "active" },
-    /** The mode both people were in when they matched. Immutable: switching mode later never changes it. */
-    mode: { type: String, enum: MODES, required: true, default: "friends", immutable: true },
+    /** The mode of the chat: where they last matched. Matching again in the other mode moves it (see swipe.service). */
+    mode: { type: String, enum: MODES, required: true, default: "friends" },
     /** What the chat is called. Unset on matches from before labels: read it through labelOf(). */
     label: { type: String, trim: true, maxlength: MAX_LABEL_LENGTH },
     compatibilityScore: { type: Number, min: 0, max: 1 },
@@ -23,7 +23,7 @@ const matchSchema = new Schema(
   },
   { timestamps: true },
 );
-matchSchema.index({ pairKey: 1, mode: 1 }, { unique: true }); // one match per pair PER MODE
+matchSchema.index({ pairKey: 1 }, { unique: true }); // one chat per pair
 matchSchema.index({ userIds: 1, status: 1, lastMessageAt: -1 });
 
 export const Match = model("Match", matchSchema);
