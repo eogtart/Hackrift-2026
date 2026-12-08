@@ -2,13 +2,15 @@ import { Types } from "mongoose";
 import {
   DECK_SIZE,
   ageFromBirthDate,
+  compatibilityScore,
   type DeckCard,
   type SwipeInput,
   type SwipeResponse,
 } from "@hackrift/shared";
 import { logger } from "../config/logger";
-import { Match, Profile, Swipe, User } from "../models";
+import { Match, Profile, Swipe, User, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
+import { readTraits } from "./interview.service";
 import { notifyMatch } from "./notify.service";
 
 interface Preferences {
@@ -55,13 +57,28 @@ const toCard = (r: DeckRow): DeckCard => ({
   ...(r.bio ? { bio: r.bio } : {}),
   interests: r.interests ?? [],
   photos: r.photos,
-  compatibilityScore: null, // filled in by the matching step
+  compatibilityScore: null, // set by getDeck when both people have completed the values interview
 });
 
-/** Up to DECK_SIZE random eligible users: not me, not soft-deleted, not already swiped on. */
+/** How many eligible candidates are scored before the best DECK_SIZE are picked (bounds the work per request). */
+export const DECK_POOL_SIZE = 200;
+
+/**
+ * Up to DECK_SIZE eligible users: not me, not soft-deleted, not already swiped on.
+ *
+ * Without a completed values profile for me the deck is a random sample, exactly as before, with every
+ * compatibilityScore null. With one, a random pool of up to DECK_POOL_SIZE eligible candidates is scored against me
+ * (see compatibilityScore in shared) and the top DECK_SIZE are returned: scored candidates by score descending, then
+ * candidates without a completed profile (null). Ranking the whole pool rather than a sample of 10 is what makes the
+ * ordering meaningful. Traits themselves never leave the server; only the resulting number does.
+ */
 export async function getDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
-  const swiped = await Swipe.distinct("targetId", { swiperId: uid });
+  const [swiped, mine] = await Promise.all([
+    Swipe.distinct("targetId", { swiperId: uid }),
+    ValuesProfile.findOne({ userId: uid, status: "completed" }).lean(),
+  ]);
+  const myTraits = readTraits(mine);
   const rows = await Profile.aggregate<DeckRow>([
     { $match: { ...eligibility(me), userId: { $nin: [uid, ...swiped] } } },
     {
@@ -74,9 +91,26 @@ export async function getDeck(userId: string, me: Preferences): Promise<DeckCard
       },
     },
     { $match: { "owner.0": { $exists: true } } },
-    { $sample: { size: DECK_SIZE } },
+    { $sample: { size: myTraits ? DECK_POOL_SIZE : DECK_SIZE } },
   ]);
-  return rows.map(toCard);
+  if (!myTraits) return rows.map(toCard);
+
+  const theirs = await ValuesProfile.find({
+    userId: { $in: rows.map((r) => r.userId) },
+    status: "completed",
+  }).lean();
+  const traitsOf = new Map(theirs.map((v) => [String(v.userId), readTraits(v)]));
+  const scored = rows.map((row) => {
+    const t = traitsOf.get(String(row.userId));
+    return { row, score: t ? compatibilityScore(myTraits, t) : null };
+  });
+  // Array.prototype.sort is stable: equal scores (and all the nulls) keep their random order from $sample.
+  scored.sort((a, b) =>
+    a.score === b.score ? 0 : a.score === null ? 1 : b.score === null ? -1 : b.score - a.score,
+  );
+  return scored
+    .slice(0, DECK_SIZE)
+    .map(({ row, score }) => ({ ...toCard(row), compatibilityScore: score }));
 }
 
 /**
