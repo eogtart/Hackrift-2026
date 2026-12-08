@@ -1,5 +1,12 @@
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
@@ -41,14 +48,17 @@ export function SwipeScreen() {
   const [valuesDone, setValuesDone] = useState(true); // assume done until we know, so the banner never flashes
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
-  const load = useCallback(async () => {
+  const [refreshing, setRefreshing] = useState(false);
+
+  // `reset` asks the server to recycle this mode's past swipes when nothing is left (matches/quota are untouched).
+  const load = useCallback(async (reset = false) => {
     // The banner is a nicety: a failure here must never block the deck.
     interviewApi
       .status()
       .then((r) => setValuesDone(r.profile.status === "completed"))
       .catch(() => undefined);
     try {
-      const res = await swipeApi.deck();
+      const res = await swipeApi.deck(reset);
       setDeck(res.deck);
       setQuota(res.quota);
       setView({ kind: "ready" });
@@ -61,6 +71,15 @@ export function SwipeScreen() {
         });
     }
   }, []);
+
+  const refreshDeck = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await load(true); // the deck array is replaced wholesale, so the top card is index 0 again
+    } finally {
+      setRefreshing(false);
+    }
+  }, [load]);
 
   // Reload whenever the tab gains focus (e.g. after finishing the profile).
   useFocusEffect(
@@ -206,13 +225,21 @@ export function SwipeScreen() {
           </View>
         </View>
       ) : (
-        <Centered>
-          <Text style={styles.heading}>{emptyDeckTitle(mode)}</Text>
-          <Text style={styles.body}>
-            Check back later as more people join, or tap refresh to look again.
-          </Text>
-          <Button title="Refresh" onPress={() => void load()} />
-        </Centered>
+        <ScrollView
+          contentContainerStyle={styles.emptyScroll}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => void refreshDeck()} />
+          }
+        >
+          <Centered>
+            <Text style={styles.heading}>{emptyDeckTitle(mode)}</Text>
+            <Text style={styles.body}>
+              You&apos;ve been through everyone for now. Refresh to see people you passed on again.
+              Your matches and weekly swipes are not affected.
+            </Text>
+            <Button title="Refresh Deck" loading={refreshing} onPress={() => void refreshDeck()} />
+          </Centered>
+        </ScrollView>
       )}
 
       <AiFab />
@@ -222,6 +249,7 @@ export function SwipeScreen() {
 
 const styles = StyleSheet.create({
   deck: { flex: 1 },
+  emptyScroll: { flexGrow: 1 },
   safe: { flex: 1, backgroundColor: colors.bg },
   quota: {
     textAlign: "center",

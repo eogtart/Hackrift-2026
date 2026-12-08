@@ -53,7 +53,8 @@ export const profileApi = {
 };
 
 export const swipeApi = {
-  deck: () => api.get<DeckResponse>("/swipes/deck"),
+  deck: (reset = false) =>
+    api.get<DeckResponse>(reset ? "/swipes/deck?reset=true" : "/swipes/deck"),
   swipe: (input: SwipeInput) => api.post<SwipeResponse>("/swipes", input),
   quota: () => api.get<SwipeQuotaStatus>("/swipes/quota"),
 };

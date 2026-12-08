@@ -12,13 +12,14 @@ import { asyncHandler } from "../utils/asyncHandler";
 export const swipesRouter = Router();
 swipesRouter.use(requireAuth, swipeRateLimit);
 
-// Up to 10 eligible profiles. Viewable even when the weekly quota is used up.
+// Up to 10 eligible profiles. Viewable even when the weekly quota is used up. `?reset=true` recycles this mode's
+// past swipes, but only when no candidates remain (never touches matches, messages or quota).
 swipesRouter.get(
   "/deck",
   requireCompleteProfile,
   asyncHandler(async (req, res) => {
     const [deck, quota] = await Promise.all([
-      getDeck(req.userId!, res.locals.profile),
+      getDeck(req.userId!, res.locals.profile, { reset: req.query.reset === "true" }),
       getSwipeQuota(req.userId!),
     ]);
     const body: DeckResponse = { deck, quota };

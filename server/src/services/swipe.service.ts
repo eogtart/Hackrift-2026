@@ -72,7 +72,8 @@ const toCard = (r: DeckRow): DeckCard => ({
 export const DECK_POOL_SIZE = 200;
 
 /**
- * Up to DECK_SIZE eligible users: not me, not soft-deleted, not already swiped on IN MY CURRENT MODE.
+ * Up to DECK_SIZE eligible users: not me, not soft-deleted, not already swiped on IN MY CURRENT MODE and not an
+ * active match partner in this mode. With `reset` and nothing left, my swipes in this mode are cleared and the deck rebuilt.
  *
  * Without a completed values profile for me the deck is a random sample, exactly as before, with every
  * compatibilityScore null. With one, a random pool of up to DECK_POOL_SIZE eligible candidates is scored against me
@@ -80,16 +81,39 @@ export const DECK_POOL_SIZE = 200;
  * candidates without a completed profile (null). Ranking the whole pool rather than a sample of 10 is what makes the
  * ordering meaningful. Traits themselves never leave the server; only the resulting number does.
  */
-export async function getDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
+export async function getDeck(
+  userId: string,
+  me: Preferences,
+  opts: { reset?: boolean } = {},
+): Promise<DeckCard[]> {
+  const deck = await buildDeck(userId, me);
+  if (deck.length > 0 || !opts.reset) return deck;
+  // Exhausted and the user asked to start over: forget only THIS mode's swipes. Matches, messages and the weekly quota
+  // are untouched, and active chat partners stay excluded by buildDeck so they never come back as duplicate cards.
+  await Swipe.deleteMany({
+    swiperId: new Types.ObjectId(userId),
+    mode: modeFilter(modeOf(me)),
+  });
+  return buildDeck(userId, me);
+}
+
+async function buildDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
-  const [swiped, mine] = await Promise.all([
+  const mode = modeOf(me);
+  const [swiped, matches, mine] = await Promise.all([
     // Only swipes given in the viewer's CURRENT mode hide a candidate (legacy swipes without a mode count as study).
-    Swipe.distinct("targetId", { swiperId: uid, mode: modeFilter(modeOf(me)) }),
+    Swipe.distinct("targetId", { swiperId: uid, mode: modeFilter(mode) }),
+    // Active chat partners in this mode, even if the swipe record is gone.
+    Match.find({ userIds: uid, status: "active", mode: modeFilter(mode) })
+      .select("userIds")
+      .lean(),
     ValuesProfile.findOne({ userId: uid, status: "completed" }).lean(),
   ]);
+  const partners = matches.flatMap((m) => m.userIds).filter((id) => !id.equals(uid));
+  const excluded = [uid, ...swiped, ...partners];
   const myTraits = readTraits(mine);
   const rows = await Profile.aggregate<DeckRow>([
-    { $match: { ...eligibility(me), userId: { $nin: [uid, ...swiped] } } },
+    { $match: { ...eligibility(me), userId: { $nin: excluded } } },
     {
       $lookup: {
         from: User.collection.name,
