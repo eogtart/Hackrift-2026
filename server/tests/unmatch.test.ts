@@ -41,7 +41,7 @@ describe("DELETE /api/v1/matches/:matchId", () => {
     expect((await request(app).delete(`/api/v1/matches/${match.id}`)).status).toBe(401);
   });
 
-  it("deletes the Match and its Messages, keeps both users' Swipes, and tells the other person", async () => {
+  it("deletes the Match, its Messages and both users' swipes, and tells the other person", async () => {
     const { a, b, match } = await makePair();
     await insertMessages(match._id, a._id, b._id, [
       { text: "hi", at: at(1) },
@@ -59,7 +59,7 @@ describe("DELETE /api/v1/matches/:matchId", () => {
     expect(res.body).toEqual({ ok: true, matchId: match.id });
     expect(await Match.findById(match._id)).toBeNull();
     expect(await Message.countDocuments({ matchId: match._id })).toBe(0);
-    expect(await Swipe.countDocuments({})).toBe(2);
+    expect(await Swipe.countDocuments({})).toBe(0); // so they cannot instantly re-match
     expect(onB).toEqual([{ matchId: match.id }]);
     expect(onA).toHaveLength(0); // the initiator's own device is told by the HTTP response, not an event
 
@@ -103,7 +103,7 @@ describe("DELETE /api/v1/matches/:matchId", () => {
     expect((await del(a.h, "not-an-id")).status).toBe(400);
   });
 
-  it("unmatching the friends match leaves the dating match between the same two people, and its messages, intact", async () => {
+  it("unmatching the friends match leaves the dating match, its messages and the dating swipes intact", async () => {
     const { a, b, match: friends } = await makePair(); // friends match
     const dating = await makeMatch(a._id, b._id, "active", "dating");
     await insertMessages(friends._id, a._id, b._id, [{ text: "friends chat", at: at(1) }]);
@@ -111,19 +111,73 @@ describe("DELETE /api/v1/matches/:matchId", () => {
       { text: "dating chat 1", at: at(2) },
       { text: "dating chat 2", at: at(3) },
     ]);
-    await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "friends" });
-    await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "dating" });
+    for (const mode of ["friends", "dating"] as const)
+      for (const [from, to] of [
+        [a._id, b._id],
+        [b._id, a._id],
+      ] as const)
+        await Swipe.create({ swiperId: from, targetId: to, direction: "right", mode });
 
     expect((await del(a.h, friends.id)).status).toBe(200);
 
     expect(await Match.findById(friends._id)).toBeNull();
     expect(await Message.countDocuments({ matchId: friends._id })).toBe(0);
+    expect(await Swipe.countDocuments({ mode: "friends" })).toBe(0);
     const left = await Match.findById(dating._id).lean();
     expect(left).toMatchObject({ status: "active", mode: "dating" });
     expect(await Message.countDocuments({ matchId: dating._id })).toBe(2);
-    expect(await Swipe.countDocuments({})).toBe(2);
+    expect(await Swipe.countDocuments({ mode: "dating" })).toBe(2); // both dating swipes survive
     const list = (await request(app).get("/api/v1/matches").set(a.h)).body.matches;
     expect(list.map((m: { id: string }) => m.id)).toEqual([dating.id]);
+  });
+
+  it("unmatching the dating match removes only the dating swipes", async () => {
+    const { a, b, match: friends } = await makePair();
+    const dating = await makeMatch(a._id, b._id, "active", "dating");
+    for (const mode of ["friends", "dating"] as const)
+      for (const [from, to] of [
+        [a._id, b._id],
+        [b._id, a._id],
+      ] as const)
+        await Swipe.create({ swiperId: from, targetId: to, direction: "right", mode });
+    expect((await del(b.h, dating.id)).status).toBe(200);
+    expect(await Swipe.countDocuments({ mode: "dating" })).toBe(0);
+    expect(await Swipe.countDocuments({ mode: "friends" })).toBe(2);
+    expect(await Match.findById(friends._id)).not.toBeNull();
+  });
+
+  it("only swipes between these two people are removed, never their swipes on or from others", async () => {
+    const { a, b, match } = await makePair();
+    const c = await seedProfiledUser({
+      gender: "female",
+      interestedIn: ["male"],
+      displayName: "Cat",
+    });
+    await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "friends" });
+    await Swipe.create({ swiperId: b._id, targetId: a._id, direction: "left", mode: "friends" });
+    await Swipe.create({ swiperId: a._id, targetId: c._id, direction: "right", mode: "friends" });
+    await Swipe.create({ swiperId: c._id, targetId: b._id, direction: "right", mode: "friends" });
+    await del(a.h, match.id);
+    const rest = await Swipe.find({}).lean();
+    expect(rest.map((s) => [String(s.swiperId), String(s.targetId)]).sort()).toEqual(
+      [
+        [a.id, String(c._id)],
+        [String(c._id), b.id],
+      ].sort(),
+    );
+  });
+
+  it("after unmatching, a fresh pair of right swipes is needed to match again (no instant re-match)", async () => {
+    const { a, b, match } = await makePair();
+    await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "friends" });
+    await Swipe.create({ swiperId: b._id, targetId: a._id, direction: "right", mode: "friends" });
+    await del(a.h, match.id);
+    const swipe = (h: Record<string, string>, target: string) =>
+      request(app).post("/api/v1/swipes").set(h).send({ targetUserId: target, direction: "right" });
+    const first = await swipe(a.h, b.id);
+    expect(first.body.isMatch).toBe(false); // b's old right swipe is gone
+    const second = await swipe(b.h, a.id);
+    expect(second.body.isMatch).toBe(true);
   });
 
   it("other matches of the same user are untouched", async () => {

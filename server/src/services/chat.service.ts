@@ -11,9 +11,9 @@ import {
   type MessagesQuery,
   type SendMessageInput,
 } from "@hackrift/shared";
-import { Match, Message, Profile, ValuesProfile } from "../models";
+import { Match, Message, Profile, Swipe, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
-import { modeOf } from "../utils/mode";
+import { modeFilter, modeOf } from "../utils/mode";
 import { now } from "../utils/clock";
 import { readTraits } from "./interview.service";
 
@@ -222,8 +222,10 @@ export async function getMatchProfile(
 }
 
 /**
- * DELETE /matches/:matchId. Removes exactly this Match and its Messages. Swipes stay (neither person reappears in the
- * other's deck without "See Passed Profiles"), and a match between the same two people in the other mode is untouched.
+ * DELETE /matches/:matchId. Removes exactly this Match, its Messages and the swipes the two people gave each other IN
+ * THIS MATCH'S MODE. The swipes must go too: left behind, the two "right" swipes would make them match again the moment
+ * either swipes the other through "See Passed Profiles". A match, and swipes, between the same two people in the other
+ * mode are untouched.
  * Non-participants and unknown ids are 404, so ids cannot be probed.
  */
 export async function unmatch(
@@ -232,7 +234,15 @@ export async function unmatch(
 ): Promise<UnmatchResponse & { otherUserId: string }> {
   const match = await Match.findOne({ _id: matchId, userIds: new Types.ObjectId(userId) }).lean();
   if (!match) throw AppError.notFound("Match not found");
+  const [userA, userB] = match.userIds;
   await Message.deleteMany({ matchId: match._id });
+  await Swipe.deleteMany({
+    mode: modeFilter(modeOf(match)), // swipes from before modes existed count as friends
+    $or: [
+      { swiperId: userA, targetId: userB },
+      { swiperId: userB, targetId: userA },
+    ],
+  });
   await Match.deleteOne({ _id: match._id });
   return {
     ok: true,
