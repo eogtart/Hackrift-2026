@@ -168,3 +168,27 @@ describe("opening a chat room does not cause a render loop", () => {
     expect(renders).toBeLessThan(40);
   });
 });
+
+describe("matchRemoved (the other person deleted their account)", () => {
+  it("drops that match from the list and the unread total, leaving the others alone", async () => {
+    await mount(<Spy />);
+    expect(latest.matches.map((m) => m.id)).toEqual(["m1", "m2"]);
+    const onRemoved = h.socket.on.mock.calls.find((c) => c[0] === "matchRemoved")![1] as (p: {
+      matchId: string;
+    }) => void;
+    await act(async () => onRemoved({ matchId: "m1" }));
+    expect(latest.matches.map((m) => m.id)).toEqual(["m2"]);
+    expect(latest.totalUnread).toBe(3);
+  });
+
+  it("ignores a match it does not know and unsubscribes on unmount", async () => {
+    const r = await mount(<Spy />);
+    const call = h.socket.on.mock.calls.find((c) => c[0] === "matchRemoved")!;
+    const before = latest.matches;
+    await act(async () => (call[1] as (p: { matchId: string }) => void)({ matchId: "zzz" }));
+    expect(latest.matches).toBe(before);
+    await act(async () => r.unmount());
+    mounted.splice(mounted.indexOf(r), 1);
+    expect(h.socket.off).toHaveBeenCalledWith("matchRemoved", call[1]);
+  });
+});
