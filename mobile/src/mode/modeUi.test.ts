@@ -47,6 +47,32 @@ describe("Ask AI button on the Swipe screen", () => {
   });
 });
 
+describe("viewing the match's profile from the chat room", () => {
+  const stack = read("navigation/ChatStack.tsx");
+  const screen = read("screens/ViewProfileScreen.tsx");
+  it("the header avatar and name are one pressable that navigates to ViewProfile with matchId and matchMode", () => {
+    expect(stack).toMatch(/testID="chat-header-profile"/);
+    expect(stack).toMatch(
+      /navigation\.navigate\("ViewProfile", viewProfileParams\(\{ matchId, matchMode: mode \}\)\)/,
+    );
+    expect(stack).toMatch(/name="ViewProfile"/);
+  });
+  it("the route is typed on the chat stack", () => {
+    expect(read("screens/ChatRoomScreen.tsx")).toMatch(/ViewProfile: ViewProfileParams/);
+  });
+  it("the screen fetches the match profile, is coloured by the match's mode and has a Back button", () => {
+    expect(screen).toMatch(/matchApi\.profile\(matchId\)/);
+    expect(screen).toMatch(/themeFor\(mode\)/);
+    expect(screen).toMatch(/pickMatchMode\(matchMode, data\)/);
+    expect(screen).toMatch(/testID="view-profile-back"/);
+    expect(screen).toMatch(/navigation\.goBack\(\)/);
+    expect(screen).toMatch(/matchBadgeText\(data\.compatibilityScore\)/);
+  });
+  it("the API client calls GET /matches/:matchId/profile", () => {
+    expect(read("api/endpoints.ts")).toMatch(/\/matches\/\$\{matchId\}\/profile/);
+  });
+});
+
 describe("mode selector and switcher", () => {
   it("first-time setup offers Friends (selected by default) and Dating, and sends the choice", () => {
     const setup = read("screens/ProfileSetupScreen.tsx");

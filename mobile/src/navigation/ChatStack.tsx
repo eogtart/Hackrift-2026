@@ -1,10 +1,13 @@
-import { Image, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Mode } from "@hackrift/shared";
 import { useMatchMode } from "../mode/useMatchMode";
 import { themeFor } from "../mode/modeTheme";
 import { ChatListScreen } from "../screens/ChatListScreen";
 import { ChatRoomScreen, type ChatStackParams } from "../screens/ChatRoomScreen";
+import { ViewProfileScreen } from "../screens/ViewProfileScreen";
+import { viewProfileParams } from "../profile/viewProfileLogic";
 
 const Stack = createNativeStackNavigator<ChatStackParams>();
 
@@ -22,14 +25,33 @@ function PartnerHeader({
   // The match's own mode; falls back to the chat list's copy, then the current mode, when opened from a notification.
   const mode = useMatchMode(matchId, matchMode);
   const t = themeFor(mode);
+  const navigation = useNavigation<{ navigate: (s: "ViewProfile", p: object) => void }>();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      {photo ? (
-        <Image source={{ uri: photo }} style={{ width: 32, height: 32, borderRadius: 16 }} />
-      ) : null}
-      <Text style={{ fontSize: 17, fontWeight: "700" }} numberOfLines={1}>
-        {name}
-      </Text>
+      {/* Avatar and name open the partner's full profile. */}
+      <Pressable
+        testID="chat-header-profile"
+        accessibilityRole="button"
+        accessibilityLabel={`View ${name}'s profile`}
+        hitSlop={6}
+        onPress={() =>
+          navigation.navigate("ViewProfile", viewProfileParams({ matchId, matchMode: mode }))
+        }
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          flexShrink: 1,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        {photo ? (
+          <Image source={{ uri: photo }} style={{ width: 32, height: 32, borderRadius: 16 }} />
+        ) : null}
+        <Text style={{ fontSize: 17, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+          {name}
+        </Text>
+      </Pressable>
       <View
         accessibilityLabel={`${t.label} match`}
         style={{
@@ -69,6 +91,11 @@ export function ChatStack() {
             />
           ),
         })}
+      />
+      <Stack.Screen
+        name="ViewProfile"
+        component={ViewProfileScreen}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );

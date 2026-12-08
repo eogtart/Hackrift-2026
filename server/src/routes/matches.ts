@@ -3,6 +3,7 @@ import {
   matchIdParamsSchema,
   messagesQuerySchema,
   type MatchesResponse,
+  type MatchProfileResponse,
   type MessagesQuery,
 } from "@hackrift/shared";
 import { requireAuth } from "../middleware/auth";
@@ -28,5 +29,17 @@ matchesRouter.get(
     // validate() replaced req.query with the parsed (coerced, defaulted) object.
     const query = req.query as unknown as MessagesQuery;
     res.json(await chat.getMessages(req.userId!, String(req.params.matchId), query));
+  }),
+);
+
+matchesRouter.get(
+  "/:matchId/profile",
+  validate({ params: matchIdParamsSchema }),
+  asyncHandler(async (req, res) => {
+    const body: MatchProfileResponse = await chat.getMatchProfile(
+      req.userId!,
+      String(req.params.matchId),
+    );
+    res.json(body);
   }),
 );

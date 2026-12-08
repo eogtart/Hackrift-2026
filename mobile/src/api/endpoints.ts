@@ -1,6 +1,7 @@
 import type {
   AuthResponse,
   MatchesResponse,
+  MatchProfileResponse,
   InterviewQuestionsResponse,
   InterviewStatusResponse,
   InterviewSubmission,
@@ -65,6 +66,7 @@ export const matchApi = {
     api.get<MessagesPage>(
       `/matches/${matchId}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     ),
+  profile: (matchId: string) => api.get<MatchProfileResponse>(`/matches/${matchId}/profile`),
 };
 
 export const recommendApi = {

@@ -69,6 +69,26 @@ export interface MatchSummaryDto {
   user: { userId: string; displayName: string; photo?: string; university?: University };
 }
 
+/** GET /matches/:matchId/profile: the other person's full profile, as the match sees it. No email, no birth date. */
+export interface MatchProfileResponse {
+  matchId: string;
+  /** The mode the match was made in (immutable), whatever mode either person is in now. */
+  matchMode: Mode;
+  /** 0-100 values compatibility, or null when either of you has not completed the values interview. */
+  compatibilityScore: number | null;
+  profile: {
+    userId: string;
+    displayName: string;
+    age: number;
+    university: University;
+    course?: string;
+    yearOfStudy?: number;
+    bio?: string;
+    interests: string[];
+    photos: string[];
+  };
+}
+
 export interface MatchesResponse {
   matches: MatchSummaryDto[];
 }

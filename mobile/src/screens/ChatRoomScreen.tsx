@@ -40,11 +40,13 @@ import { waitForConnect } from "../socket/connectivity";
 import { emitAck, useSocket } from "../socket/SocketContext";
 import { themeFor } from "../mode/modeTheme";
 import { useMatchMode } from "../mode/useMatchMode";
+import type { ViewProfileParams } from "../profile/viewProfileLogic";
 import { colors, spacing } from "../theme";
 
 export type ChatStackParams = {
   ChatList: undefined;
   ChatRoom: ChatRoomTarget;
+  ViewProfile: ViewProfileParams;
 };
 
 const keyExtractor = (m: ChatMessage) => m.clientId ?? m.id;

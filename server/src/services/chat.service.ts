@@ -1,16 +1,20 @@
 import { Types } from "mongoose";
 import {
+  ageFromBirthDate,
+  compatibilityScore,
   messagePreview,
+  type MatchProfileResponse,
   type MatchSummaryDto,
   type MessageDto,
   type MessagesPage,
   type MessagesQuery,
   type SendMessageInput,
 } from "@hackrift/shared";
-import { Match, Message, Profile } from "../models";
+import { Match, Message, Profile, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
 import { modeOf } from "../utils/mode";
 import { now } from "../utils/clock";
+import { readTraits } from "./interview.service";
 
 type MatchDoc = { _id: Types.ObjectId; userIds: Types.ObjectId[]; mode?: string | null };
 
@@ -175,5 +179,41 @@ export async function markRead(
     messageIds: unread.map((m) => String(m._id)),
     readAt: readAt.toISOString(),
     otherUserId: String(otherParticipant(match, userId)),
+  };
+}
+
+/**
+ * GET /matches/:matchId/profile. Only a member of the (active) match gets it: anyone else, and unknown ids, are 404.
+ * The score comes from the same values maths as the deck and is null unless both people finished the interview.
+ */
+export async function getMatchProfile(
+  userId: string,
+  matchId: string,
+): Promise<MatchProfileResponse> {
+  const match = await requireActiveMatch(matchId, userId);
+  const otherId = otherParticipant(match, userId);
+  const [p, mine, theirs] = await Promise.all([
+    Profile.findOne({ userId: otherId }).lean(),
+    ValuesProfile.findOne({ userId: new Types.ObjectId(userId), status: "completed" }).lean(),
+    ValuesProfile.findOne({ userId: otherId, status: "completed" }).lean(),
+  ]);
+  if (!p) throw AppError.notFound("Profile not found");
+  const a = readTraits(mine);
+  const b = readTraits(theirs);
+  return {
+    matchId: String(match._id),
+    matchMode: modeOf(match),
+    compatibilityScore: a && b ? compatibilityScore(a, b) : null,
+    profile: {
+      userId: String(otherId),
+      displayName: p.displayName,
+      age: ageFromBirthDate(p.birthDate),
+      university: p.university as MatchProfileResponse["profile"]["university"],
+      ...(p.course ? { course: p.course } : {}),
+      ...(p.yearOfStudy ? { yearOfStudy: p.yearOfStudy } : {}),
+      ...(p.bio ? { bio: p.bio } : {}),
+      interests: p.interests ?? [],
+      photos: p.photos ?? [],
+    },
   };
 }
