@@ -1,3 +1,4 @@
+import { emptyDeckTitle } from "./modeTheme";
 import { MODES } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
 import { AI_COPY, MODE_THEMES, otherMode, resolveMode, switchTitle, themeFor } from "./modeTheme";
@@ -71,5 +72,12 @@ describe("AI copy", () => {
     expect(AI_COPY.study.starters.join(" ")).toMatch(/study|library|outlets/i);
     expect(AI_COPY.study.intro).not.toMatch(/date|vibe/i);
     expect(AI_COPY.dating.starters.join(" ")).toMatch(/date/i);
+  });
+});
+
+describe("empty deck copy", () => {
+  it("names the current mode", () => {
+    expect(emptyDeckTitle("study")).toBe("Out of profiles in Study Mode");
+    expect(emptyDeckTitle("dating")).toBe("Out of profiles in Dating Mode");
   });
 });

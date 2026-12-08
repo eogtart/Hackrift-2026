@@ -12,7 +12,8 @@ const swipeSchema = new Schema(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
-swipeSchema.index({ swiperId: 1, targetId: 1 }, { unique: true }); // one swipe per pair
+// One swipe per pair PER MODE: a study-mode pass must not block the same person in dating mode.
+swipeSchema.index({ swiperId: 1, targetId: 1, mode: 1 }, { unique: true });
 swipeSchema.index({ targetId: 1, direction: 1 }); // reciprocal-like lookup
 swipeSchema.index({ swiperId: 1, createdAt: -1 });
 

@@ -11,7 +11,7 @@ import { ValuesBanner } from "../components/ValuesBanner";
 import { Button, Centered } from "../components/ui";
 import { ModePill } from "../components/ModePill";
 import { useReloadOnModeChange } from "../mode/modeSwitch";
-import { positiveActionLabel } from "../mode/modeTheme";
+import { emptyDeckTitle, positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
@@ -207,8 +207,10 @@ export function SwipeScreen() {
         </View>
       ) : (
         <Centered>
-          <Text style={styles.heading}>No more profiles right now</Text>
-          <Text style={styles.body}>Check back later as more people join.</Text>
+          <Text style={styles.heading}>{emptyDeckTitle(mode)}</Text>
+          <Text style={styles.body}>
+            Check back later as more people join, or tap refresh to look again.
+          </Text>
           <Button title="Refresh" onPress={() => void load()} />
         </Centered>
       )}

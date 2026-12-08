@@ -137,3 +137,7 @@ export function resolveMatchMode(
 ): Mode {
   return param ?? known ?? current;
 }
+
+/** Human name of a mode for copy such as the empty deck. */
+export const modeName = (mode: Mode) => (mode === "study" ? "Study Mode" : "Dating Mode");
+export const emptyDeckTitle = (mode: Mode) => `Out of profiles in ${modeName(mode)}`;

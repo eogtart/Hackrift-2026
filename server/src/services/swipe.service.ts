@@ -72,7 +72,7 @@ const toCard = (r: DeckRow): DeckCard => ({
 export const DECK_POOL_SIZE = 200;
 
 /**
- * Up to DECK_SIZE eligible users: not me, not soft-deleted, not already swiped on.
+ * Up to DECK_SIZE eligible users: not me, not soft-deleted, not already swiped on IN MY CURRENT MODE.
  *
  * Without a completed values profile for me the deck is a random sample, exactly as before, with every
  * compatibilityScore null. With one, a random pool of up to DECK_POOL_SIZE eligible candidates is scored against me
@@ -83,7 +83,8 @@ export const DECK_POOL_SIZE = 200;
 export async function getDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
   const [swiped, mine] = await Promise.all([
-    Swipe.distinct("targetId", { swiperId: uid }),
+    // Only swipes given in the viewer's CURRENT mode hide a candidate (legacy swipes without a mode count as study).
+    Swipe.distinct("targetId", { swiperId: uid, mode: modeFilter(modeOf(me)) }),
     ValuesProfile.findOne({ userId: uid, status: "completed" }).lean(),
   ]);
   const myTraits = readTraits(mine);
@@ -122,7 +123,8 @@ export async function getDeck(userId: string, me: Preferences): Promise<DeckCard
 }
 
 /**
- * Atomic upsert on the unique pairKey, so concurrent mutual swipes yield exactly one Match. `created` is true only
+ * Atomic upsert on the unique (pairKey, mode), so concurrent mutual swipes yield exactly one Match per mode (a pair may
+ * hold one study and one dating match). `created` is true only
  * for the request that actually inserted it, so "It's a Match!" is pushed once, not once per simultaneous swipe.
  */
 async function upsertMatch(
@@ -134,7 +136,7 @@ async function upsertMatch(
   const pairKey = `${first}_${second}`;
   try {
     const res = await Match.findOneAndUpdate(
-      { pairKey },
+      { pairKey, mode },
       { $setOnInsert: { userIds: [first, second], status: "active", mode } },
       { upsert: true, new: true, includeResultMetadata: true },
     );
@@ -142,7 +144,7 @@ async function upsertMatch(
   } catch (err) {
     if ((err as { code?: number }).code !== 11000) throw err;
     // lost the upsert race: use the winner's match (the winner sends the notification)
-    return { id: String((await Match.findOne({ pairKey }).lean())!._id), created: false };
+    return { id: String((await Match.findOne({ pairKey, mode }).lean())!._id), created: false };
   }
 }
 
@@ -175,7 +177,7 @@ export async function recordSwipe(
     );
   } catch (err) {
     if ((err as { code?: number }).code === 11000)
-      throw AppError.conflict("Already swiped on this user");
+      throw AppError.conflict("Already swiped on this user in this mode");
     throw err;
   }
 
