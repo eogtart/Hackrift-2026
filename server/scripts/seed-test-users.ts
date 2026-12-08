@@ -86,6 +86,7 @@ async function run() {
       gender: s.gender,
       interestedIn: [s.gender === "male" ? "female" : "male"],
       university: s.university,
+      mode: s.mode,
       course: s.course,
       yearOfStudy: s.year,
       bio: s.bio,
@@ -117,6 +118,7 @@ async function run() {
         p?.gender ?? "?",
         (p?.interestedIn ?? []).join(", "),
         p?.university ?? "?",
+        p?.mode ?? "?",
         p?.photos?.[0] ?? "(no photo)",
       ];
     })
@@ -128,13 +130,16 @@ async function run() {
     "Gender",
     "Interested In",
     "University",
+    "Mode",
     "Photo URL",
   ];
   console.log(`\n${formatTable(header, rows)}`);
   const males = rows.filter((r) => r[3] === "male").length;
   const females = rows.filter((r) => r[3] === "female").length;
+  const study = rows.filter((r) => r[6] === "study").length;
   console.log(
-    `\nWiped everything and generated ${males} males and ${females} females with completed profiles, values and portraits.`,
+    `\nWiped everything and generated ${males} males and ${females} females with completed profiles, values and portraits ` +
+      `(${study} in study mode, ${rows.length - study} in dating mode).`,
   );
   console.log(
     "Your own accounts were deleted too: register again in the app to test as yourself, or log in as a seeded user.",

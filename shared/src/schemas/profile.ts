@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { GENDERS, MAX_INTERESTS, MAX_PHOTOS, MIN_AGE, UNIVERSITIES } from "../constants";
+import {
+  DEFAULT_MODE,
+  GENDERS,
+  MAX_INTERESTS,
+  MAX_PHOTOS,
+  MIN_AGE,
+  MODES,
+  UNIVERSITIES,
+} from "../constants";
 
 /** Whole years between birthDate and now (UTC calendar). */
 export function ageFromBirthDate(birthDate: Date | string, now: Date = new Date()): number {
@@ -21,6 +29,8 @@ export const profileSchema = z.object({
   gender: z.enum(GENDERS),
   interestedIn: z.array(z.enum(GENDERS)).min(1, "Pick at least one").max(GENDERS.length),
   university: z.enum(UNIVERSITIES),
+  /** Study (friends, default) or dating. Chosen at setup and switchable later; decides whose profiles you see. */
+  mode: z.enum(MODES).default(DEFAULT_MODE),
   course: z.string().trim().max(100).optional(),
   yearOfStudy: z.number().int().min(1).max(8).optional(),
   bio: z.string().trim().max(500).optional(),
@@ -34,12 +44,19 @@ export type ProfileFormInput = z.input<typeof profileSchema>;
 
 /**
  * PUT /profile/me: the fields a user may change after signing up. Everything else (birth date, gender, university,
- * course, year) is locked: sending it is a 400 rather than being silently ignored, so a client cannot believe a locked
+ * course, year) is locked (`mode` can be switched): sending it is a 400 rather than being silently ignored, so a client cannot believe a locked
  * field was saved. `photos`, when present, must keep at least one photo, because a
  * profile without one cannot swipe.
  */
 export const updateProfileSchema = profileSchema
-  .pick({ displayName: true, interestedIn: true, bio: true, interests: true, photos: true })
+  .pick({
+    displayName: true,
+    interestedIn: true,
+    mode: true,
+    bio: true,
+    interests: true,
+    photos: true,
+  })
   .extend({ photos: z.array(z.string().url()).min(1, "Keep at least one photo").max(MAX_PHOTOS) })
   .partial()
   .strict()
@@ -50,6 +67,7 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export const EDITABLE_PROFILE_FIELDS = [
   "displayName",
   "interestedIn",
+  "mode",
   "bio",
   "interests",
   "photos",

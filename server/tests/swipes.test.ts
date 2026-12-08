@@ -17,8 +17,9 @@ beforeAll(startDb);
 afterAll(stopDb);
 beforeEach(resetDb);
 
-const MALE = { gender: "male", interestedIn: ["female"] };
-const FEMALE = { gender: "female", interestedIn: ["male"] };
+// These tests are about mutual gender preference, which only applies in dating mode (see modes.test.ts for study).
+const MALE = { mode: "dating", gender: "male", interestedIn: ["female"] };
+const FEMALE = { mode: "dating", gender: "female", interestedIn: ["male"] };
 const tokenFor = (u: { _id: unknown }) => bearer(signAccessToken(String(u._id)));
 const deckOf = async (h: Record<string, string>) => request(app).get("/api/v1/swipes/deck").set(h);
 const swipe = (h: Record<string, string>, targetUserId: string, direction: "left" | "right") =>
@@ -70,11 +71,17 @@ describe("GET /swipes/deck", () => {
     const swiped = await seedProfiledUser({ ...FEMALE, displayName: "AlreadySwiped" });
     // excluded: not interested in me, wrong gender for me, no photo, inactive, soft-deleted, incomplete
     await seedProfiledUser({
+      mode: "dating",
       gender: "female",
       interestedIn: ["female"],
       displayName: "NotInterestedInMe",
     });
-    await seedProfiledUser({ gender: "male", interestedIn: ["male"], displayName: "NotWhoIWant" });
+    await seedProfiledUser({
+      mode: "dating",
+      gender: "male",
+      interestedIn: ["male"],
+      displayName: "NotWhoIWant",
+    });
     await seedProfiledUser({ ...FEMALE, photos: [], displayName: "NoPhoto" });
     const inactive = await seedProfiledUser({ ...FEMALE, displayName: "Inactive" });
     await Profile.updateOne({ userId: inactive._id }, { isActive: false });
@@ -170,7 +177,7 @@ describe("POST /swipes and matching", () => {
     const { tokens } = await registerWithProfile(MALE);
     const h = bearer(tokens.accessToken);
     const bad = [
-      await seedProfiledUser({ gender: "female", interestedIn: ["female"] }),
+      await seedProfiledUser({ mode: "dating", gender: "female", interestedIn: ["female"] }),
       await seedProfiledUser({ ...FEMALE, photos: [] }),
     ];
     const gone = await seedProfiledUser(FEMALE);

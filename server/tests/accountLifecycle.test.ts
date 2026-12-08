@@ -86,8 +86,17 @@ describe("PUT /profile/me: partial edits", () => {
   });
 
   it("changing interestedIn changes who is on the deck", async () => {
-    const { tokens } = await registerWithProfile({ gender: "male", interestedIn: ["female"] });
-    await seedProfiledUser({ gender: "female", interestedIn: ["male"], displayName: "Bea" });
+    const { tokens } = await registerWithProfile({
+      mode: "dating", // gender preference only filters the deck in dating mode
+      gender: "male",
+      interestedIn: ["female"],
+    });
+    await seedProfiledUser({
+      mode: "dating",
+      gender: "female",
+      interestedIn: ["male"],
+      displayName: "Bea",
+    });
     const deck = () => request(app).get("/api/v1/swipes/deck").set(bearer(tokens.accessToken));
     expect((await deck()).body.deck.map((c: { displayName: string }) => c.displayName)).toEqual([
       "Bea",

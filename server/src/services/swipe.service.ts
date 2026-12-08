@@ -10,27 +10,34 @@ import {
 import { logger } from "../config/logger";
 import { Match, Profile, Swipe, User, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
+import { modeFilter, modeOf } from "../utils/mode";
 import { readTraits } from "./interview.service";
 import { announceMatch } from "./notify.service";
 
 interface Preferences {
   gender: string;
   interestedIn: string[];
+  /** Missing on profiles from before modes existed: treated as study. */
+  mode?: string | null;
 }
 
 /**
- * Who `me` may see/swipe: active, complete profile (>= 1 photo), they are who I am interested in AND I am who
- * they are interested in (mutual preference).
+ * Who `me` may see/swipe: an active, complete profile (>= 1 photo) in the SAME mode as me.
+ * Dating mode also requires mutual preference: they are who I am interested in AND I am who they are interested in.
+ * Study mode skips that gender filter: any study partner is fine.
  */
-const eligibility = (me: Preferences) => ({
-  isActive: true,
-  gender: { $in: me.interestedIn },
-  interestedIn: me.gender,
-  "photos.0": { $exists: true },
-  displayName: { $exists: true, $ne: "" },
-  birthDate: { $exists: true },
-  university: { $exists: true },
-});
+const eligibility = (me: Preferences) => {
+  const mode = modeOf(me);
+  return {
+    isActive: true,
+    mode: modeFilter(mode),
+    ...(mode === "dating" ? { gender: { $in: me.interestedIn }, interestedIn: me.gender } : {}),
+    "photos.0": { $exists: true },
+    displayName: { $exists: true, $ne: "" },
+    birthDate: { $exists: true },
+    university: { $exists: true },
+  };
+};
 
 interface DeckRow {
   userId: Types.ObjectId;
@@ -172,6 +179,14 @@ export async function recordSwipe(
     input.direction === "right" &&
     (await Swipe.exists({ swiperId: target, targetId: uid, direction: "right" }))
   ) {
+    // Re-check the two modes NOW, from the database: either person may have switched since the deck was built (or since
+    // `me` was loaded), and a match must never join a study profile to a dating one. The swipe itself stays recorded.
+    const modes = await Profile.find({ userId: { $in: [uid, target] } })
+      .select("mode")
+      .lean();
+    if (modes.length !== 2 || modeOf(modes[0]) !== modeOf(modes[1])) {
+      return { swipe, isMatch: false };
+    }
     const match = await upsertMatch(uid, target);
     if (match.created) {
       void announceMatch(match.id, userId, input.targetUserId).catch((err) =>

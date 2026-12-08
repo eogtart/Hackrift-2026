@@ -7,6 +7,7 @@ import {
   type UpdateProfileInput,
 } from "@hackrift/shared";
 import { Profile, User } from "../models";
+import { modeOf } from "../utils/mode";
 import { AppError } from "../utils/errors";
 
 const OPTIONAL_SCALARS = ["course", "yearOfStudy", "bio"] as const;
@@ -25,6 +26,7 @@ interface ProfileLike {
   gender: string;
   interestedIn: string[];
   university: string;
+  mode?: string | null;
   course?: string | null;
   yearOfStudy?: number | null;
   bio?: string | null;
@@ -41,6 +43,7 @@ export function toDto(p: ProfileLike): ProfileDto {
     gender: p.gender as ProfileDto["gender"],
     interestedIn: p.interestedIn as ProfileDto["interestedIn"],
     university: p.university as ProfileDto["university"],
+    mode: modeOf(p),
     ...(p.course ? { course: p.course } : {}),
     ...(p.yearOfStudy ? { yearOfStudy: p.yearOfStudy } : {}),
     ...(p.bio ? { bio: p.bio } : {}),

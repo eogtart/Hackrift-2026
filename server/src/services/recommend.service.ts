@@ -1,6 +1,7 @@
 import type { RecommendationDto, RecommendResponse } from "@hackrift/shared";
 import { env } from "../config/env";
-import { PlaceRecommendation } from "../models";
+import { PlaceRecommendation, Profile } from "../models";
+import { modeOf } from "../utils/mode";
 import { now as clockNow } from "../utils/clock";
 import { AppError } from "../utils/errors";
 import { nextDayResetSGT } from "../utils/sgtTime";
@@ -12,15 +13,20 @@ import { consumeRecommend, refundRecommend } from "./recommendQuota.service";
  * the quota step fails, the request is refunded BEFORE the error response goes out.
  */
 export async function recommend(userId: string, prompt: string): Promise<RecommendResponse> {
+  // The mode comes from the database, never from the request, so a client cannot pick the other persona's prompt.
+  const mode = modeOf(await Profile.findOne({ userId }).select("mode").lean());
   const now = clockNow(); // one instant for consume and refund, so a midnight crossing cannot refund the wrong day
   const quota = await consumeRecommend(userId, now);
   if (!quota) {
-    throw AppError.tooMany("You have used all of today's date-planner requests", {
-      resetsAt: nextDayResetSGT(now).toISOString(),
-    });
+    throw AppError.tooMany(
+      `You have used all of today's ${mode === "study" ? "study-spot" : "date-planner"} requests`,
+      {
+        resetsAt: nextDayResetSGT(now).toISOString(),
+      },
+    );
   }
   try {
-    const places = await generatePlaces(prompt);
+    const places = await generatePlaces(prompt, mode);
     await PlaceRecommendation.create({ userId, prompt, places, model: env.GEMINI_MODEL });
     return { places, remainingToday: quota.remaining, resetsAt: quota.resetsAt };
   } catch (err) {

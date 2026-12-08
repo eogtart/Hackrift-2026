@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const PLACE_CATEGORIES = [
   "cafe",
+  "library",
+  "study_spot",
   "restaurant",
   "hawker",
   "dessert",
