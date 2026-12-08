@@ -5,13 +5,11 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { interviewApi, swipeApi } from "../api/endpoints";
-import { chatTargetFromCard, toMatchId } from "../chat/chatLogic";
-import { useChatStore } from "../chat/ChatStore";
+import { partnerFromCard, toMatchId } from "../chat/chatLogic";
 import { AiFab } from "../components/AiFab";
 import { ValuesBanner } from "../components/ValuesBanner";
-import { MatchModal } from "../components/MatchModal";
 import { Button, Centered } from "../components/ui";
-import { openChatRoom } from "../navigation/navigationRef";
+import { useMatch } from "../match/MatchContext";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
 
@@ -30,8 +28,7 @@ export function SwipeScreen() {
   const [quota, setQuota] = useState<SwipeQuotaStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [match, setMatch] = useState<{ card: DeckCard; matchId: string | null } | null>(null);
-  const { refresh: refreshChats } = useChatStore();
+  const { showMatch } = useMatch();
   const topCard = useRef<SwipeCardHandle>(null);
   const [valuesDone, setValuesDone] = useState(true); // assume done until we know, so the banner never flashes
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -64,16 +61,6 @@ export function SwipeScreen() {
     }, [load]),
   );
 
-  // "Send message": close the modal, refresh the chat list (it does not know this match yet) and open the room.
-  const openMatchChat = () => {
-    const m = match;
-    setMatch(null);
-    if (!m) return;
-    void refreshChats();
-    if (m.matchId) openChatRoom(chatTargetFromCard(m.matchId, m.card));
-    else navigation.navigate("Chat");
-  };
-
   const outOfSwipes = quota !== null && quota.remaining <= 0;
   const top = deck[0];
   const next = deck[1];
@@ -89,7 +76,8 @@ export function SwipeScreen() {
       const rest = deck.slice(1);
       setDeck(rest);
       // matchId is normalised: anything that is not a valid id falls back to opening the chat list instead of a broken room
-      if (res.isMatch) setMatch({ card: top, matchId: toMatchId(res.matchId) });
+      if (res.isMatch)
+        showMatch({ matchId: toMatchId(res.matchId), partner: partnerFromCard(top) });
       if (rest.length === 0 && res.quota.remaining > 0) void load();
     } catch (e) {
       if (isApiError(e) && e.status === 429) {
@@ -202,11 +190,6 @@ export function SwipeScreen() {
         </Centered>
       )}
 
-      <MatchModal
-        card={match?.card ?? null}
-        onClose={() => setMatch(null)}
-        onSendMessage={openMatchChat}
-      />
       <AiFab />
     </SafeAreaView>
   );

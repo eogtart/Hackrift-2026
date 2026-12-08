@@ -1,6 +1,7 @@
 import {
   messagePreview,
   type DeckCard,
+  type MatchPartner,
   type MatchSummaryDto,
   type MessageDto,
   type MessagesReadPayload,
@@ -136,10 +137,18 @@ export const chatTargetFromMatch = (m: MatchSummaryDto): ChatRoomTarget => ({
   ...(m.user.photo ? { photo: m.user.photo } : {}),
 });
 
-/** Same target from a freshly made match (the swiped card + the matchId from POST /swipes). */
-export const chatTargetFromCard = (matchId: string, card: DeckCard): ChatRoomTarget => ({
+/** Same target from a freshly made match: the other person's card plus the matchId. */
+export const chatTargetFromPartner = (matchId: string, partner: MatchPartner): ChatRoomTarget => ({
   matchId,
-  name: card.displayName,
-  otherUserId: card.userId,
+  name: partner.displayName,
+  otherUserId: partner.userId,
+  ...(partner.photo ? { photo: partner.photo } : {}),
+});
+
+/** The match modal's view of a swiped deck card. */
+export const partnerFromCard = (card: DeckCard): MatchPartner => ({
+  userId: card.userId,
+  displayName: card.displayName,
   ...(card.photos[0] ? { photo: card.photos[0] } : {}),
+  university: card.university as MatchPartner["university"],
 });

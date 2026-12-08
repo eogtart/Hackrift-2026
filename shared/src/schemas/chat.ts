@@ -4,6 +4,7 @@ import {
   MESSAGE_PAGE_DEFAULT,
   MESSAGE_PAGE_MAX,
   MESSAGE_PREVIEW_LENGTH,
+  UNIVERSITIES,
   type University,
 } from "../constants";
 import { objectIdSchema } from "./common";
@@ -105,7 +106,24 @@ export interface ClientToServerEvents {
   markAsRead: (payload: MarkAsReadInput, ack?: (res: SocketAck<{ count: number }>) => void) => void;
 }
 
+/** The other person in a new match: just enough to show "It's a match!" and open the chat. */
+export const matchPartnerSchema = z.object({
+  userId: objectIdSchema,
+  displayName: z.string().min(1).max(50),
+  photo: z.string().max(2048).optional(),
+  university: z.enum(UNIVERSITIES).optional(),
+});
+export type MatchPartner = z.infer<typeof matchPartnerSchema>;
+
+/** Pushed to BOTH people the moment a mutual right swipe creates a match; each gets the OTHER person as `partner`. */
+export const newMatchPayloadSchema = z.object({
+  matchId: objectIdSchema,
+  partner: matchPartnerSchema,
+});
+export type NewMatchPayload = z.infer<typeof newMatchPayloadSchema>;
+
 export interface ServerToClientEvents {
+  newMatch: (payload: NewMatchPayload) => void;
   newMessage: (message: MessageDto) => void;
   messagesRead: (payload: MessagesReadPayload) => void;
 }

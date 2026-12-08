@@ -11,7 +11,7 @@ import { logger } from "../config/logger";
 import { Match, Profile, Swipe, User, ValuesProfile } from "../models";
 import { AppError } from "../utils/errors";
 import { readTraits } from "./interview.service";
-import { notifyMatch } from "./notify.service";
+import { announceMatch } from "./notify.service";
 
 interface Preferences {
   gender: string;
@@ -174,8 +174,8 @@ export async function recordSwipe(
   ) {
     const match = await upsertMatch(uid, target);
     if (match.created) {
-      void notifyMatch(match.id, userId, input.targetUserId).catch((err) =>
-        logger.error({ err }, "match notification failed"),
+      void announceMatch(match.id, userId, input.targetUserId).catch((err) =>
+        logger.error({ err }, "match announcement failed"),
       );
     }
     return { swipe, isMatch: true, matchId: match.id };

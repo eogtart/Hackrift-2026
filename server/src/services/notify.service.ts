@@ -1,7 +1,7 @@
-import type { MessageDto } from "@hackrift/shared";
+import type { MatchPartner, MessageDto } from "@hackrift/shared";
 import { Profile } from "../models";
 import { getIo } from "../realtime/registry";
-import { matchRoom } from "../realtime/rooms";
+import { matchRoom, userRoom } from "../realtime/rooms";
 import { sendPush } from "./pushService";
 
 const PREVIEW_MAX = 100;
@@ -18,15 +18,37 @@ async function displayNames(userIds: string[]): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [String(r.userId), r.displayName]));
 }
 
-/** "It's a Match!" to both people. Call only for a match that was just created. */
-export async function notifyMatch(matchId: string, userA: string, userB: string): Promise<void> {
-  const names = await displayNames([userA, userB]);
+/**
+ * Announces a freshly created match to both people: a real-time `newMatch` event to each one's personal room (so the
+ * person who was NOT swiping sees it wherever they are in the app), then the "It's a Match!" push for people who are
+ * not looking at the app. Each person gets the OTHER person's card. Call only for a match that was just created.
+ * Never throws: it runs after the swipe has already succeeded.
+ */
+export async function announceMatch(matchId: string, userA: string, userB: string): Promise<void> {
+  const rows = await Profile.find({ userId: { $in: [userA, userB] } })
+    .select("userId displayName photos university")
+    .lean();
+  const byId = new Map(rows.map((r) => [String(r.userId), r]));
+  const partnerOf = (id: string): MatchPartner => {
+    const p = byId.get(id);
+    return {
+      userId: id,
+      displayName: p?.displayName ?? "Someone",
+      ...(p?.photos?.[0] ? { photo: p.photos[0] } : {}),
+      ...(p?.university ? { university: p.university as MatchPartner["university"] } : {}),
+    };
+  };
+
+  const io = getIo();
+  io?.to(userRoom(userA)).emit("newMatch", { matchId, partner: partnerOf(userB) });
+  io?.to(userRoom(userB)).emit("newMatch", { matchId, partner: partnerOf(userA) });
+
   const data = { type: "match", matchId } as const;
   const make = (to: string, other: string) => ({
     userId: to,
     payload: {
       title: "It's a Match!",
-      body: `You and ${names.get(other) ?? "someone"} liked each other.`,
+      body: `You and ${partnerOf(other).displayName} liked each other.`,
       data,
     },
   });

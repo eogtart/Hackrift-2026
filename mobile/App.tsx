@@ -5,6 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/auth/AuthContext";
 import { Button, Centered } from "./src/components/ui";
 import { ChatStoreProvider } from "./src/chat/ChatStore";
+import { MatchProvider } from "./src/match/MatchContext";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { PushNotificationProvider } from "./src/push/PushNotificationProvider";
 import { AuthScreen } from "./src/screens/AuthScreen";
@@ -35,7 +36,9 @@ function Root() {
     <SocketProvider>
       <ChatStoreProvider>
         <PushNotificationProvider>
-          <RootNavigator />
+          <MatchProvider>
+            <RootNavigator />
+          </MatchProvider>
         </PushNotificationProvider>
       </ChatStoreProvider>
     </SocketProvider>

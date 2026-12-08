@@ -1,27 +1,29 @@
 import { Image, Modal, StyleSheet, Text, View } from "react-native";
-import type { DeckCard } from "@hackrift/shared";
+import type { MatchPartner } from "@hackrift/shared";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
 export function MatchModal({
-  card,
+  partner,
   onClose,
   onSendMessage,
 }: {
-  card: DeckCard | null;
+  partner: MatchPartner | null;
   onClose: () => void;
   /** Closes the modal and opens the conversation. */
   onSendMessage: () => void;
 }) {
   return (
-    <Modal visible={card !== null} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={partner !== null} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <Text style={styles.title}>It&apos;s a match!</Text>
-          {card ? (
+          {partner ? (
             <>
-              <Image source={{ uri: card.photos[0] }} style={styles.photo} />
-              <Text style={styles.text}>You and {card.displayName} liked each other.</Text>
+              {partner.photo ? (
+                <Image source={{ uri: partner.photo }} style={styles.photo} />
+              ) : null}
+              <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
             </>
           ) : null}
           <Button title="Send message" onPress={onSendMessage} style={{ alignSelf: "stretch" }} />

@@ -2,8 +2,9 @@ import type { DeckCard, MatchSummaryDto, MessageDto } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
 import {
   applyNewMessage,
-  chatTargetFromCard,
   chatTargetFromMatch,
+  chatTargetFromPartner,
+  partnerFromCard,
   clearUnread,
   formatChatTime,
   markSentRead,
@@ -179,7 +180,7 @@ describe("chat route params", () => {
   } as MatchSummaryDto;
 
   it("the match modal and the chat list build IDENTICAL params for the same match", () => {
-    expect(chatTargetFromCard(OID, card)).toEqual(chatTargetFromMatch(summary));
+    expect(chatTargetFromPartner(OID, partnerFromCard(card))).toEqual(chatTargetFromMatch(summary));
     expect(chatTargetFromMatch(summary)).toEqual({
       matchId: OID,
       name: "Bea",
@@ -189,7 +190,7 @@ describe("chat route params", () => {
   });
   it("omits photo when there is none instead of passing undefined", () => {
     const bare = { ...card, photos: [] } as unknown as DeckCard;
-    expect("photo" in chatTargetFromCard(OID, bare)).toBe(false);
+    expect("photo" in chatTargetFromPartner(OID, partnerFromCard(bare))).toBe(false);
   });
   it("toMatchId accepts a string or any of the id shapes an API might nest it in", () => {
     expect(toMatchId(OID)).toBe(OID);

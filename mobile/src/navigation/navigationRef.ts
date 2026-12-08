@@ -18,3 +18,10 @@ const queue = createNavQueue<ChatRoomTarget>(
 export const openChatRoom = queue.request;
 /** Call from NavigationContainer's onReady. */
 export const flushPendingNavigation = queue.flush;
+
+/** Opens the Chat tab (its list), e.g. when a match arrived without an id we could trust. */
+export function openChatList(): void {
+  if (navigationRef.isReady()) {
+    (navigationRef.navigate as (name: string, params: object) => void)("Tabs", { screen: "Chat" });
+  }
+}
