@@ -5,6 +5,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   type ListRenderItem,
+  type StyleProp,
+  type TextStyle,
   Pressable,
   StyleSheet,
   Text,
@@ -43,7 +45,14 @@ export type ChatStackParams = {
 
 const keyExtractor = (m: ChatMessage) => m.clientId ?? m.id;
 const LoadingMoreSpinner = () => <ActivityIndicator style={{ margin: spacing.md }} />;
-const EmptyChat = () => <Text style={[styles.system, styles.flipped]}>You matched! Say hi 👋</Text>;
+/**
+ * ListEmptyComponent of an inverted list. VirtualizedList does not wrap it in a cell: it clones it with the list's
+ * inversion style as `style` (Android: scale -1, iOS: scaleY -1) to cancel the flip of the scroll view. It MUST apply
+ * that style. A hand-written transform here only fixes one axis and leaves the text mirrored on Android.
+ */
+const EmptyChat = ({ style }: { style?: StyleProp<TextStyle> }) => (
+  <Text style={[styles.system, style]}>You matched! Say hi 👋</Text>
+);
 
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -279,7 +288,6 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.bg },
   list: { padding: spacing.md },
-  flipped: { transform: [{ scaleY: -1 }] }, // the empty component of an inverted list is flipped too
   banner: {
     textAlign: "center",
     backgroundColor: colors.chip,
