@@ -6,7 +6,7 @@ import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { interviewApi, swipeApi } from "../api/endpoints";
 import { partnerFromCard, toMatchId } from "../chat/chatLogic";
-import { AiFab } from "../components/AiFab";
+import { AiHeaderButton } from "../components/AiHeaderButton";
 import { ValuesBanner } from "../components/ValuesBanner";
 import { SwipeDeckSkeleton } from "../components/Skeleton";
 import { Button, Centered } from "../components/ui";
@@ -161,7 +161,10 @@ export function SwipeScreen() {
   if (view.kind === "loading") {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ModePill />
+        <View style={styles.header}>
+          <ModePill />
+          <AiHeaderButton />
+        </View>
         <Text style={styles.quota}> </Text>
         <SwipeDeckSkeleton />
       </SafeAreaView>
@@ -189,7 +192,10 @@ export function SwipeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ModePill />
+      <View style={styles.header}>
+        <ModePill />
+        <AiHeaderButton />
+      </View>
       <Text style={styles.quota} accessibilityLiveRegion="polite">
         {quota ? quotaLabel(quota) : ""}
       </Text>
@@ -268,13 +274,18 @@ export function SwipeScreen() {
           </Centered>
         </ScrollView>
       )}
-
-      <AiFab />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: spacing.md,
+  },
   deck: { flex: 1 },
   emptyScroll: { flexGrow: 1 },
   safe: { flex: 1, backgroundColor: colors.bg },

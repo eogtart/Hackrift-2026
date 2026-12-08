@@ -29,6 +29,24 @@ describe("Ask AI follows the mode", () => {
   });
 });
 
+describe("Ask AI button on the Swipe screen", () => {
+  const swipe = read("screens/SwipeScreen.tsx");
+  const button = read("components/AiHeaderButton.tsx");
+  it("lives in the header row next to the mode pill, in the deck, loading and empty states", () => {
+    expect(swipe).not.toContain("AiFab");
+    expect(swipe).not.toMatch(/position: "absolute"/);
+    expect(swipe.match(/<AiHeaderButton \/>/g)).toHaveLength(2); // loading skeleton + main view (deck and empty state)
+    expect(swipe).toMatch(/<ModePill \/>\s*<AiHeaderButton \/>/);
+  });
+  it("is an accessible sparkles button tinted by mode that opens the AI screen", () => {
+    expect(button).toContain('testID="ask-ai-button"');
+    expect(button).toContain('accessibilityLabel="Ask AI"');
+    expect(button).toContain('name="sparkles"');
+    expect(button).toMatch(/theme\.primary/);
+    expect(button).toMatch(/navigate\("DateIdeas"\)/);
+  });
+});
+
 describe("mode selector and switcher", () => {
   it("first-time setup offers Study / Friends (selected by default) and Dating, and sends the choice", () => {
     const setup = read("screens/ProfileSetupScreen.tsx");
