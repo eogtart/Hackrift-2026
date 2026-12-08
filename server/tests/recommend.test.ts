@@ -28,7 +28,7 @@ vi.mock("@google/genai", () => {
     GoogleGenAI,
     ApiError,
     ThinkingLevel: { LOW: "LOW" },
-    Type: { ARRAY: "ARRAY", OBJECT: "OBJECT", STRING: "STRING" },
+    Type: { ARRAY: "ARRAY", OBJECT: "OBJECT", STRING: "STRING", INTEGER: "INTEGER" },
   };
 });
 import { ApiError } from "@google/genai";

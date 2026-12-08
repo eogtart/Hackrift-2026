@@ -39,7 +39,7 @@ export const envSchema = z.object({
   GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash"),
   // Optional: only needed if Expo push 'enhanced security' is switched on for the project.
   EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
-  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(90_000),
 });
 
 /** Validates a raw env map. Empty strings count as unset. Throws ZodError on invalid input. */

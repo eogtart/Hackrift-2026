@@ -11,6 +11,7 @@ import {
   SwipeQuota,
   PlaceRecommendation,
   RecommendQuota,
+  InterviewQuota,
   User,
   ValuesProfile,
 } from "../models";
@@ -55,6 +56,7 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
     SwipeQuota.deleteMany({ userId: uid }),
     PlaceRecommendation.deleteMany({ userId: uid }), // contains free-text prompts the user wrote
     RecommendQuota.deleteMany({ userId: uid }),
+    InterviewQuota.deleteMany({ userId: uid }),
     Match.updateMany({ userIds: uid }, { status: "unmatched", unmatchedBy: uid }),
     Message.updateMany({ senderId: uid }, { text: "[deleted]" }),
   ]);
@@ -86,7 +88,7 @@ export async function exportData(userId: string) {
   const uid = user._id;
   const [profile, valuesProfile, swipesMade, matches, quota, recommendations] = await Promise.all([
     Profile.findOne({ userId: uid }).lean(),
-    ValuesProfile.findOne({ userId: uid }).lean(), // embedding is select:false
+    ValuesProfile.findOne({ userId: uid }).lean(), // includes the free-text answers
     Swipe.find({ swiperId: uid }).lean(),
     Match.find({ userIds: uid }).lean(),
     SwipeQuota.find({ userId: uid }).lean(),
