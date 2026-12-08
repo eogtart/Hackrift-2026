@@ -10,15 +10,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import {
-  GENDERS,
-  INTEREST_OPTIONS,
-  MAX_INTERESTS,
-  type Gender,
-  type ProfileDto,
-} from "@hackrift/shared";
+import { GENDERS, INTEREST_OPTIONS, type Gender, type ProfileDto } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
+import { InterestTagsEditor } from "../components/InterestTagsEditor";
 import { PhotoListEditor } from "../components/PhotoListEditor";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
 import { useProfile } from "../profile/ProfileContext";
@@ -29,7 +24,6 @@ import {
   draftFromProfile,
   limitInterestedIn,
   hasChanges,
-  interestOptions,
   limitInterests,
   validatePatch,
   type EditDraft,
@@ -158,12 +152,10 @@ function Editor({ profile }: { profile: ProfileDto }) {
             maxLength={BIO_MAX}
             style={{ minHeight: 100, textAlignVertical: "top" }}
           />
-          <ChipGroup
-            label={`Interests (${draft.interests.length}/${MAX_INTERESTS})`}
-            options={interestOptions(INTEREST_OPTIONS, profile.interests)}
+          <InterestTagsEditor
+            presets={INTEREST_OPTIONS}
             selected={draft.interests}
             onChange={setInterests}
-            multi
             error={errors.interests}
           />
 

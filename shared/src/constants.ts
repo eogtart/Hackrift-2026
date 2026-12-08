@@ -52,7 +52,9 @@ export const SGT_UTC_OFFSET_HOURS = 8;
 
 export const MIN_AGE = 18;
 export const MAX_PHOTOS = 6;
-export const MAX_INTERESTS = 10;
+export const MAX_INTERESTS = 15;
+/** Longest single interest tag, in characters. */
+export const MAX_INTEREST_LENGTH = 25;
 export const DECK_SIZE = 10;
 
 /** Suggested interests for the mobile chip picker. The API accepts any short strings, not just these. */

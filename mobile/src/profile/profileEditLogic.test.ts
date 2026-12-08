@@ -10,7 +10,6 @@ import {
   draftFromProfile,
   limitInterestedIn,
   hasChanges,
-  interestOptions,
   limitInterests,
   profileToCard,
   validatePatch,
@@ -173,9 +172,6 @@ describe("misc", () => {
     expect(limitInterests(Array.from({ length: MAX_INTERESTS + 1 }, (_, i) => `i${i}`)).ok).toBe(
       false,
     );
-  });
-  it("keeps custom interests selectable", () => {
-    expect(interestOptions(["A", "B"], ["B", "Custom"])).toEqual(["A", "B", "Custom"]);
   });
   it("renders the own profile as a deck card with no values score", () => {
     const card = profileToCard(saved);

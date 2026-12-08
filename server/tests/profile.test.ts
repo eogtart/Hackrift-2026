@@ -105,7 +105,7 @@ describe("POST /profile (upsert)", () => {
     ["blank name", { displayName: "   " }, "displayName"],
     [
       "too many interests",
-      { interests: Array.from({ length: 11 }, (_, i) => `i${i}`) },
+      { interests: Array.from({ length: 16 }, (_, i) => `i${i}`) },
       "interests",
     ],
     ["garbage birthDate", { birthDate: "tomorrowish" }, "birthDate"],

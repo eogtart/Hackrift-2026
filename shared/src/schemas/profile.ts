@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   DEFAULT_MODE,
   GENDERS,
+  MAX_INTEREST_LENGTH,
   MAX_INTERESTS,
   MAX_PHOTOS,
   MIN_AGE,
@@ -48,6 +49,29 @@ export function ageFromBirthDate(birthDate: Date | string, now: Date = new Date(
   return age;
 }
 
+/**
+ * Interest tags: trimmed, 1 to 25 characters, at most 15, and no two the same ignoring case ("Coffee" and "coffee" are
+ * one tag, so the second is rejected rather than silently dropped).
+ */
+export const interestsSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, "Tags cannot be empty")
+      .max(MAX_INTEREST_LENGTH, `Tags can be up to ${MAX_INTEREST_LENGTH} characters`),
+  )
+  .max(MAX_INTERESTS, `You can add up to ${MAX_INTERESTS} interests`)
+  .superRefine((tags, ctx) => {
+    const seen = new Set<string>();
+    tags.forEach((t, i) => {
+      const key = t.toLowerCase();
+      if (seen.has(key))
+        ctx.addIssue({ code: "custom", path: [i], message: `"${t}" is listed twice` });
+      seen.add(key);
+    });
+  });
+
 export const profileSchema = z.object({
   displayName: z.string().trim().min(1, "Required").max(50),
   birthDate: z.coerce
@@ -62,7 +86,7 @@ export const profileSchema = z.object({
   course: z.string().trim().max(100).optional(),
   yearOfStudy: z.number().int().min(1).max(8).optional(),
   bio: z.string().trim().max(500).optional(),
-  interests: z.array(z.string().trim().min(1).max(30)).max(MAX_INTERESTS).default([]),
+  interests: interestsSchema.default([]),
   /** URLs only: real uploads are a later phase. */
   photos: z.array(photoUrlSchema).max(MAX_PHOTOS).default([]),
 });

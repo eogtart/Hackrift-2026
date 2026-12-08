@@ -16,6 +16,7 @@ import {
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
+import { InterestTagsEditor } from "../components/InterestTagsEditor";
 import { PhotoListEditor } from "../components/PhotoListEditor";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
 import { MODE_CHOICE_LABEL, MODE_DESCRIPTION } from "../mode/modeTheme";
@@ -246,12 +247,10 @@ export function ProfileSetupScreen() {
           maxLength={500}
           style={{ minHeight: 90, textAlignVertical: "top" }}
         />
-        <ChipGroup
-          label="Interests"
-          options={INTEREST_OPTIONS}
+        <InterestTagsEditor
+          presets={INTEREST_OPTIONS}
           selected={form.interests}
           onChange={(v) => set("interests", v)}
-          multi
           error={errors.interests}
         />
 

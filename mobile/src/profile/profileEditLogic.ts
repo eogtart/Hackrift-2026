@@ -121,9 +121,3 @@ export const profileToCard = (p: ProfileDto): DeckCard => ({
   compatibilityScore: null,
   alreadyLiked: false,
 });
-
-/** Interest options to offer: the standard list plus anything already on the profile, so nothing is silently dropped. */
-export const interestOptions = (standard: readonly string[], current: readonly string[]) => [
-  ...standard,
-  ...current.filter((c) => !standard.includes(c)),
-];
