@@ -48,6 +48,14 @@ export function resolveMode(profileMode: string | null | undefined, cachedMode: 
   return cachedMode ?? "friends";
 }
 
+/** Bottom tab bar colours for a theme: active tint and background follow the mode, inactive stays grey. */
+export const tabBarColorsFor = (theme: Pick<ModeTheme, "primary" | "tint">) =>
+  ({
+    tabBarActiveTintColor: theme.primary,
+    tabBarInactiveTintColor: "#8a8a96",
+    tabBarActiveBackgroundColor: theme.tint,
+  }) as const;
+
 export const otherMode = (mode: Mode): Mode => (mode === "friends" ? "dating" : "friends");
 export const switchTitle = (mode: Mode) =>
   mode === "friends" ? "Switch to Dating Mode" : "Switch to Friends Mode";

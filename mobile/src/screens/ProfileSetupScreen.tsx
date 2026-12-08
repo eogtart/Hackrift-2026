@@ -18,8 +18,8 @@ import { profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { PhotoListEditor } from "../components/PhotoListEditor";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
-import { MODE_CHOICE_LABEL, MODE_DESCRIPTION, themeFor } from "../mode/modeTheme";
-import { ThemeContext } from "../mode/themeContext";
+import { MODE_CHOICE_LABEL, MODE_DESCRIPTION } from "../mode/modeTheme";
+import { useThemePreview } from "../mode/themeContext";
 import { useProfile } from "../profile/ProfileContext";
 import { colors, spacing } from "../theme";
 
@@ -76,6 +76,15 @@ export function ProfileSetupScreen() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // The whole app (tab bar, chips, buttons) previews the mode picked here, before anything is saved. Cleared when this
+  // form goes away (saved, or left), at which point the profile's own mode applies.
+  const { setPreviewMode } = useThemePreview();
+  const pickedMode = form.mode[0];
+  useEffect(() => {
+    setPreviewMode(pickedMode ?? null);
+    return () => setPreviewMode(null);
+  }, [pickedMode, setPreviewMode]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -155,121 +164,121 @@ export function ProfileSetupScreen() {
     );
   }
 
-  // The accent follows the mode picked in this form, the moment it is tapped: mode chip, interest chips, buttons.
   return (
-    <ThemeContext.Provider value={themeFor(form.mode[0])}>
-      <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>{exists ? "Your profile" : "Create your profile"}</Text>
-          <Text style={styles.sub}>{user?.email}</Text>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title}>{exists ? "Your profile" : "Create your profile"}</Text>
+        <Text style={styles.sub}>{user?.email}</Text>
 
-          <ChipGroup
-            label="What are you here for?"
-            options={MODES}
-            selected={form.mode}
-            onChange={(v) => set("mode", v)}
-            format={(m) => MODE_CHOICE_LABEL[m]}
-            error={errors.mode}
-          />
-          <Text style={styles.modeNote}>{MODE_DESCRIPTION[form.mode[0] ?? "friends"]}</Text>
-          <Field
-            label="Display name"
-            value={form.displayName}
-            onChangeText={(v) => set("displayName", v)}
-            error={errors.displayName}
-            maxLength={50}
-          />
-          <Field
-            label="Birth date (YYYY-MM-DD, must be 18+)"
-            value={form.birthDate}
-            onChangeText={(v) => set("birthDate", v)}
-            error={errors.birthDate}
-            placeholder="2004-05-31"
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
-          />
-          <ChipGroup
-            label="Gender"
-            options={GENDERS}
-            selected={form.gender}
-            onChange={(v) => set("gender", v)}
-            format={labelize}
-            error={errors.gender}
-          />
-          <ChipGroup
-            label="Interested in (used in Dating Mode)"
-            options={GENDERS}
-            selected={form.interestedIn}
-            onChange={(v) => set("interestedIn", v)}
-            multi
-            format={labelize}
-            error={errors.interestedIn}
-          />
-          <ChipGroup
-            label="University"
-            options={UNIVERSITIES}
-            selected={form.university}
-            onChange={(v) => set("university", v)}
-            error={errors.university}
-          />
-          <Field
-            label="Course"
-            value={form.course}
-            onChangeText={(v) => set("course", v)}
-            error={errors.course}
-            maxLength={100}
-          />
-          <Field
-            label="Year of study"
-            value={form.yearOfStudy}
-            onChangeText={(v) => set("yearOfStudy", v.replace(/\D/g, ""))}
-            error={errors.yearOfStudy}
-            keyboardType="number-pad"
-            maxLength={1}
-          />
-          <Field
-            label="Bio"
-            value={form.bio}
-            onChangeText={(v) => set("bio", v)}
-            error={errors.bio}
-            multiline
-            maxLength={500}
-            style={{ minHeight: 90, textAlignVertical: "top" }}
-          />
-          <ChipGroup
-            label="Interests"
-            options={INTEREST_OPTIONS}
-            selected={form.interests}
-            onChange={(v) => set("interests", v)}
-            multi
-            error={errors.interests}
-          />
+        <ChipGroup
+          label="What are you here for?"
+          options={MODES}
+          selected={form.mode}
+          onChange={(v) => {
+            set("mode", v);
+            setPreviewMode(v[0] ?? null); // recolour at once, without waiting for the render
+          }}
+          format={(m) => MODE_CHOICE_LABEL[m]}
+          error={errors.mode}
+        />
+        <Text style={styles.modeNote}>{MODE_DESCRIPTION[form.mode[0] ?? "friends"]}</Text>
+        <Field
+          label="Display name"
+          value={form.displayName}
+          onChangeText={(v) => set("displayName", v)}
+          error={errors.displayName}
+          maxLength={50}
+        />
+        <Field
+          label="Birth date (YYYY-MM-DD, must be 18+)"
+          value={form.birthDate}
+          onChangeText={(v) => set("birthDate", v)}
+          error={errors.birthDate}
+          placeholder="2004-05-31"
+          keyboardType="numbers-and-punctuation"
+          maxLength={10}
+        />
+        <ChipGroup
+          label="Gender"
+          options={GENDERS}
+          selected={form.gender}
+          onChange={(v) => set("gender", v)}
+          format={labelize}
+          error={errors.gender}
+        />
+        <ChipGroup
+          label="Interested in (used in Dating Mode)"
+          options={GENDERS}
+          selected={form.interestedIn}
+          onChange={(v) => set("interestedIn", v)}
+          multi
+          format={labelize}
+          error={errors.interestedIn}
+        />
+        <ChipGroup
+          label="University"
+          options={UNIVERSITIES}
+          selected={form.university}
+          onChange={(v) => set("university", v)}
+          error={errors.university}
+        />
+        <Field
+          label="Course"
+          value={form.course}
+          onChangeText={(v) => set("course", v)}
+          error={errors.course}
+          maxLength={100}
+        />
+        <Field
+          label="Year of study"
+          value={form.yearOfStudy}
+          onChangeText={(v) => set("yearOfStudy", v.replace(/\D/g, ""))}
+          error={errors.yearOfStudy}
+          keyboardType="number-pad"
+          maxLength={1}
+        />
+        <Field
+          label="Bio"
+          value={form.bio}
+          onChangeText={(v) => set("bio", v)}
+          error={errors.bio}
+          multiline
+          maxLength={500}
+          style={{ minHeight: 90, textAlignVertical: "top" }}
+        />
+        <ChipGroup
+          label="Interests"
+          options={INTEREST_OPTIONS}
+          selected={form.interests}
+          onChange={(v) => set("interests", v)}
+          multi
+          error={errors.interests}
+        />
 
-          <PhotoListEditor
-            photos={form.photos}
-            onChange={(photos) => set("photos", photos)}
-            error={errors.photos}
-          />
+        <PhotoListEditor
+          photos={form.photos}
+          onChange={(photos) => set("photos", photos)}
+          error={errors.photos}
+        />
 
-          {message ? (
-            <Text style={[styles.message, { color: message.ok ? "#1f8a4c" : colors.danger }]}>
-              {message.text}
-            </Text>
-          ) : null}
-          <Button
-            title={exists ? "Save changes" : "Create profile"}
-            onPress={save}
-            loading={saving}
-          />
-          <Button
-            title="Take or retake the Values Interview"
-            variant="outline"
-            onPress={() => navigation.navigate("ValuesInterview")}
-            style={{ marginTop: spacing.md }}
-          />
-        </ScrollView>
-      </SafeAreaView>
-    </ThemeContext.Provider>
+        {message ? (
+          <Text style={[styles.message, { color: message.ok ? "#1f8a4c" : colors.danger }]}>
+            {message.text}
+          </Text>
+        ) : null}
+        <Button
+          title={exists ? "Save changes" : "Create profile"}
+          onPress={save}
+          loading={saving}
+        />
+        <Button
+          title="Take or retake the Values Interview"
+          variant="outline"
+          onPress={() => navigation.navigate("ValuesInterview")}
+          style={{ marginTop: spacing.md }}
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

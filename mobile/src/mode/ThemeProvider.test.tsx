@@ -13,13 +13,20 @@ vi.mock("../profile/ProfileContext", () => ({ useProfile: () => ({ profile: h.pr
 vi.mock("./modeCache", () => ({ loadCachedMode: h.load, saveCachedMode: h.save }));
 
 import { ThemeProvider } from "./ThemeProvider";
-import { useTheme } from "./themeContext";
+import { tabBarColorsFor } from "./modeTheme";
+import { useTheme, useThemePreview } from "./themeContext";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let seen: string[] = [];
+let tabTint: string[] = [];
+let preview!: ReturnType<typeof useThemePreview>;
 const Probe = () => {
-  seen.push(useTheme().mode);
+  const theme = useTheme();
+  seen.push(theme.mode);
+  // exactly what the bottom tab navigator reads
+  tabTint.push(tabBarColorsFor({ primary: theme.primary, tint: theme.tint }).tabBarActiveTintColor);
+  preview = useThemePreview();
   return null;
 };
 const tree = () => (
@@ -40,6 +47,7 @@ async function mount() {
 
 beforeEach(() => {
   seen = [];
+  tabTint = [];
   h.user = { id: "u1" };
   h.profile = null;
   h.load.mockReset();
@@ -102,5 +110,69 @@ describe("ThemeProvider", () => {
     h.user = { id: "u7" };
     await mount();
     expect(h.load).toHaveBeenCalledWith("u7");
+  });
+
+  describe("preview mode (first-time setup)", () => {
+    it("overrides the saved mode app-wide at once, and the tab bar tint follows: blue -> pink -> blue", async () => {
+      await mount();
+      expect(tabTint.at(-1)).toBe("#1E90FF");
+      await act(async () => preview.setPreviewMode("dating"));
+      expect(seen.at(-1)).toBe("dating");
+      expect(tabTint.at(-1)).toBe("#FF4B6B");
+      expect(preview.previewMode).toBe("dating");
+      await act(async () => preview.setPreviewMode("friends"));
+      expect(tabTint.at(-1)).toBe("#1E90FF");
+    });
+
+    it("wins over a cached or saved mode, and null hands control back", async () => {
+      h.load.mockResolvedValue("dating");
+      await mount();
+      expect(seen.at(-1)).toBe("dating");
+      await act(async () => preview.setPreviewMode("friends"));
+      expect(seen.at(-1)).toBe("friends");
+      await act(async () => preview.setPreviewMode(null));
+      expect(seen.at(-1)).toBe("dating");
+    });
+
+    it("is cleared when the profile is saved (its mode now applies)", async () => {
+      const r = await mount();
+      await act(async () => preview.setPreviewMode("dating"));
+      h.profile = { mode: "friends" }; // saved as friends after the user flipped back and forth
+      await act(async () => r.update(tree()));
+      expect(preview.previewMode).toBeNull();
+      expect(seen.at(-1)).toBe("friends");
+    });
+
+    it("is cleared on logout and never leaks to the next account", async () => {
+      const r = await mount();
+      await act(async () => preview.setPreviewMode("dating"));
+      h.user = null;
+      await act(async () => r.update(tree()));
+      expect(preview.previewMode).toBeNull();
+      h.user = { id: "u2" };
+      await act(async () => r.update(tree()));
+      expect(seen.at(-1)).toBe("friends");
+    });
+
+    it("is never written to the mode cache (only a saved profile mode is)", async () => {
+      await mount();
+      await act(async () => preview.setPreviewMode("dating"));
+      expect(h.save).not.toHaveBeenCalled();
+    });
+
+    it("does nothing outside a provider (the default context)", async () => {
+      let outside!: ReturnType<typeof useThemePreview>;
+      const Outside = () => {
+        outside = useThemePreview();
+        return null;
+      };
+      let r!: ReturnType<typeof create>;
+      await act(async () => {
+        r = create(<Outside />);
+      });
+      mounted.push(r);
+      expect(outside.previewMode).toBeNull();
+      expect(() => outside.setPreviewMode("dating")).not.toThrow();
+    });
   });
 });

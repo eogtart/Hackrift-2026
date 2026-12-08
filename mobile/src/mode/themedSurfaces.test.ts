@@ -33,7 +33,7 @@ describe("mode-themed surfaces", () => {
 
   it("the tab options are memoised on the theme, so the navigator is not re-configured on every render", () => {
     expect(read("navigation/RootNavigator.tsx")).toMatch(
-      /useMemo\(\s*\(\) => \(\{[\s\S]*?tabBarActiveTintColor: theme\.primary/,
+      /useMemo\(\s*\(\) => \(\{[\s\S]*?tabBarColorsFor\(\{ primary: theme\.primary, tint: theme\.tint \}\)[\s\S]*?\[theme\.primary, theme\.tint\]/,
     );
   });
 

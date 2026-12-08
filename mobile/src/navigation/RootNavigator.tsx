@@ -6,7 +6,7 @@ import { useEffect, useMemo } from "react";
 import { Alert } from "react-native";
 import { useChatStore } from "../chat/ChatStore";
 import { handleMatchRemoved } from "../chat/unmatch";
-import { AI_COPY } from "../mode/modeTheme";
+import { AI_COPY, tabBarColorsFor } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
 import { LegalScreen } from "../screens/LegalScreen";
@@ -49,9 +49,7 @@ function Tabs() {
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
-      tabBarActiveTintColor: theme.primary,
-      tabBarInactiveTintColor: colors.pass,
-      tabBarActiveBackgroundColor: theme.tint,
+      ...tabBarColorsFor({ primary: theme.primary, tint: theme.tint }),
     }),
     [theme.primary, theme.tint],
   );

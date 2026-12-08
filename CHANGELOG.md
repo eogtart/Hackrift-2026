@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tab bar colour in first-time setup:** picking Friends or Dating on the setup form now recolours the whole app at once, including the bottom tab bar, through a `previewMode` override on the theme (`useThemePreview().setPreviewMode`). It is cleared when the form goes away, when the saved profile mode changes and on logout, and is never cached.
+
 ### Added
 
 - **Unmatch:** `DELETE /api/v1/matches/:matchId` (participants only, 404 otherwise, 400 for a malformed id) deletes that one Match, its Messages and the swipes the two people gave each other in that match's mode (left behind, the two right swipes made them re-match at once through "See Passed Profiles"). A match and swipes between the same two people in the other mode are untouched. The other person gets `matchRemoved { matchId }`. In the app, the chat list rows (ellipsis button or long press) and the chat room header (ellipsis button) open a menu with View Profile and Unmatch; Unmatch asks "Unmatch [Name]?", then removes the chat, returns to the list and shows "Unmatched". If the other person unmatches while you are in that chat or their profile, you get "This user has unmatched you." and are returned to the chat list; a match this device unmatched itself is never announced that way.

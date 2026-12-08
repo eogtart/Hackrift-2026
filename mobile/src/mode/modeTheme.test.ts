@@ -1,7 +1,15 @@
 import { emptyDeckTitle } from "./modeTheme";
 import { MODES } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
-import { AI_COPY, MODE_THEMES, otherMode, resolveMode, switchTitle, themeFor } from "./modeTheme";
+import {
+  AI_COPY,
+  MODE_THEMES,
+  otherMode,
+  resolveMode,
+  switchTitle,
+  tabBarColorsFor,
+  themeFor,
+} from "./modeTheme";
 
 describe("mode themes", () => {
   it("friends is Dodger Blue on a soft blue tint, dating is Rose Pink on a soft pink tint", () => {
@@ -84,5 +92,19 @@ describe("empty deck copy", () => {
   it("names the current mode", () => {
     expect(emptyDeckTitle("friends")).toBe("Out of profiles in Friends Mode");
     expect(emptyDeckTitle("dating")).toBe("Out of profiles in Dating Mode");
+  });
+});
+
+describe("tab bar colours", () => {
+  it("are Friends blue for friends and Dating pink for dating, with a grey inactive tint", () => {
+    expect(tabBarColorsFor(themeFor("friends"))).toEqual({
+      tabBarActiveTintColor: "#1E90FF",
+      tabBarInactiveTintColor: "#8a8a96",
+      tabBarActiveBackgroundColor: "#EBF5FF",
+    });
+    expect(tabBarColorsFor(themeFor("dating"))).toMatchObject({
+      tabBarActiveTintColor: "#FF4B6B",
+      tabBarActiveBackgroundColor: "#FFF0F3",
+    });
   });
 });

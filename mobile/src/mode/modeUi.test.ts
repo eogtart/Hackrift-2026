@@ -101,8 +101,18 @@ describe("default avatars stand in for missing photos", () => {
 
 describe("first-time setup previews the selected mode's theme", () => {
   const setup = read("screens/ProfileSetupScreen.tsx");
-  it("wraps the form in a ThemeContext driven by the mode chip, so chips and buttons recolour at once", () => {
-    expect(setup).toMatch(/<ThemeContext\.Provider value=\{themeFor\(form\.mode\[0\]\)\}>/);
+  it("tapping a mode previews it app-wide at once (tab bar included) and the preview is cleared when the form goes", () => {
+    expect(setup).toMatch(/useThemePreview\(\)/);
+    expect(setup).toMatch(/setPreviewMode\(v\[0\] \?\? null\)/);
+    expect(setup).toMatch(
+      /setPreviewMode\(pickedMode \?\? null\);\s*return \(\) => setPreviewMode\(null\)/,
+    );
+    expect(setup).not.toMatch(/ThemeContext\.Provider/); // one source of truth: the app theme
+  });
+  it("the bottom tab bar reads its colours from useTheme()", () => {
+    const nav = read("navigation/RootNavigator.tsx");
+    expect(nav).toMatch(/const theme = useTheme\(\);/);
+    expect(nav).toMatch(/tabBarColorsFor\(\{ primary: theme\.primary, tint: theme\.tint \}\)/);
   });
   it("the two themes it can pick are Friends blue and Dating pink", () => {
     expect(themeFor("friends")).toMatchObject({ primary: "#1E90FF", tint: "#EBF5FF" });
