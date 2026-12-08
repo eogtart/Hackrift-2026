@@ -7,6 +7,7 @@ import { Button, Centered } from "./src/components/ui";
 import { ChatStoreProvider } from "./src/chat/ChatStore";
 import { MatchProvider } from "./src/match/MatchContext";
 import { RootNavigator } from "./src/navigation/RootNavigator";
+import { ProfileProvider } from "./src/profile/ProfileContext";
 import { PushNotificationProvider } from "./src/push/PushNotificationProvider";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { SocketProvider } from "./src/socket/SocketContext";
@@ -33,15 +34,17 @@ function Root() {
   if (status !== "signedIn") return <AuthScreen />;
   // Mounted only while signed in: logging in connects the socket, logging out disconnects it.
   return (
-    <SocketProvider>
-      <ChatStoreProvider>
-        <PushNotificationProvider>
-          <MatchProvider>
-            <RootNavigator />
-          </MatchProvider>
-        </PushNotificationProvider>
-      </ChatStoreProvider>
-    </SocketProvider>
+    <ProfileProvider>
+      <SocketProvider>
+        <ChatStoreProvider>
+          <PushNotificationProvider>
+            <MatchProvider>
+              <RootNavigator />
+            </MatchProvider>
+          </PushNotificationProvider>
+        </ChatStoreProvider>
+      </SocketProvider>
+    </ProfileProvider>
   );
 }
 

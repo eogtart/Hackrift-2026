@@ -4,6 +4,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useChatStore } from "../chat/ChatStore";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
+import { ProfileEditScreen } from "../screens/ProfileEditScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 import { SwipeScreen } from "../screens/SwipeScreen";
 import { ValuesInterviewScreen } from "../screens/ValuesInterviewScreen";
@@ -30,6 +31,7 @@ const valuesInterviewOptions = {
   title: "Values Interview",
   presentation: "modal",
 } as const;
+const profileEditOptions = { title: "Edit Profile" } as const;
 const noHeader = { headerShown: false } as const;
 
 function Tabs() {
@@ -56,6 +58,11 @@ export function RootNavigator() {
       <RootStack.Navigator>
         <RootStack.Screen name="Tabs" component={Tabs} options={noHeader} />
         <RootStack.Screen name="DateIdeas" component={DateIdeasScreen} options={dateIdeasOptions} />
+        <RootStack.Screen
+          name="ProfileEdit"
+          component={ProfileEditScreen}
+          options={profileEditOptions}
+        />
         <RootStack.Screen
           name="ValuesInterview"
           component={ValuesInterviewScreen}

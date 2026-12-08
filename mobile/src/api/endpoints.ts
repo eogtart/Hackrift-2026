@@ -10,6 +10,7 @@ import type {
   LoginInput,
   ProfileDto,
   ProfileFormInput,
+  UpdateProfileInput,
   RecommendHistoryResponse,
   RecommendQuotaStatus,
   RecommendResponse,
@@ -46,6 +47,9 @@ export const profileApi = {
   /** Input type, not output: the form holds strings/optional fields that the server schema normalises. */
   save: async (input: ProfileFormInput) =>
     (await api.post<{ profile: ProfileDto }>("/profile", input)).profile,
+  /** Partial edit of bio / interests / photos (the only fields the server lets you change). */
+  update: async (patch: UpdateProfileInput) =>
+    (await api.put<{ profile: ProfileDto }>("/profile/me", patch)).profile,
 };
 
 export const swipeApi = {

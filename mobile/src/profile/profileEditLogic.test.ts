@@ -1,0 +1,148 @@
+import { MAX_INTERESTS, MAX_PHOTOS, type ProfileDto } from "@hackrift/shared";
+import { describe, expect, it } from "vitest";
+import {
+  BIO_MAX,
+  addPhotoUrl,
+  bioCounter,
+  buildPatch,
+  draftFromProfile,
+  dummyPhotoUrl,
+  hasChanges,
+  interestOptions,
+  limitInterests,
+  profileToCard,
+  removePhoto,
+  validatePatch,
+} from "./profileEditLogic";
+
+const saved: ProfileDto = {
+  userId: "6b16e1d2b57211d15f380770",
+  displayName: "Ann",
+  birthDate: "2003-05-01",
+  age: 23,
+  gender: "female",
+  interestedIn: ["male"],
+  university: "NUS",
+  course: "Computer Science",
+  yearOfStudy: 3,
+  bio: "Coffee and climbing.",
+  interests: ["Coffee", "Hiking"],
+  photos: ["https://picsum.photos/seed/ann/400"],
+  profileComplete: true,
+};
+
+describe("buildPatch", () => {
+  it("is empty when nothing changed (also after trimming the bio)", () => {
+    expect(buildPatch(saved, draftFromProfile(saved))).toEqual({});
+    expect(
+      buildPatch(saved, { ...draftFromProfile(saved), bio: "  Coffee and climbing.  " }),
+    ).toEqual({});
+    expect(hasChanges({})).toBe(false);
+  });
+  it("contains only the changed fields", () => {
+    const d = draftFromProfile(saved);
+    expect(buildPatch(saved, { ...d, bio: "New" })).toEqual({ bio: "New" });
+    expect(buildPatch(saved, { ...d, interests: ["Gaming"] })).toEqual({ interests: ["Gaming"] });
+    expect(buildPatch(saved, { ...d, photos: [...d.photos, "https://x.test/b.jpg"] })).toEqual({
+      photos: [...d.photos, "https://x.test/b.jpg"],
+    });
+  });
+  it("never includes a locked field", () => {
+    const patch = buildPatch(saved, { bio: "x", interests: [], photos: ["https://x.test/a.jpg"] });
+    expect(Object.keys(patch).sort()).toEqual(["bio", "interests", "photos"]);
+  });
+  it("sends an empty bio to clear it, and treats a missing bio as empty", () => {
+    expect(buildPatch(saved, { ...draftFromProfile(saved), bio: "" })).toEqual({ bio: "" });
+    const noBio = { ...saved, bio: undefined };
+    expect(buildPatch(noBio, draftFromProfile(noBio))).toEqual({});
+  });
+  it("a reordered interest list is a change", () => {
+    expect(
+      buildPatch(saved, { ...draftFromProfile(saved), interests: ["Hiking", "Coffee"] }),
+    ).toEqual({
+      interests: ["Hiking", "Coffee"],
+    });
+  });
+});
+
+describe("validatePatch uses the server's schema", () => {
+  it("accepts an empty patch (the caller reports 'no changes') and good edits", () => {
+    expect(validatePatch({})).toEqual({});
+    expect(
+      validatePatch({ bio: "hi", interests: ["a"], photos: ["https://x.test/a.jpg"] }),
+    ).toEqual({});
+  });
+  it("rejects no photos, a long bio and too many interests, by field", () => {
+    expect(validatePatch({ photos: [] }).photos).toMatch(/at least one photo/i);
+    expect(validatePatch({ bio: "x".repeat(BIO_MAX + 1) }).bio).toBeTruthy();
+    expect(
+      validatePatch({ interests: Array.from({ length: MAX_INTERESTS + 1 }, (_, i) => `i${i}`) })
+        .interests,
+    ).toBeTruthy();
+  });
+});
+
+describe("photos", () => {
+  const one = ["https://x.test/a.jpg"];
+  it("adds a valid http(s) url", () => {
+    expect(addPhotoUrl(one, " https://x.test/b.jpg ")).toEqual({
+      ok: true,
+      value: [...one, "https://x.test/b.jpg"],
+    });
+  });
+  it("rejects blank, malformed, non-http(s), duplicate and over-limit urls", () => {
+    for (const bad of [
+      "",
+      "   ",
+      "not a url",
+      "javascript:alert(1)",
+      "file:///etc/passwd",
+      one[0]!,
+    ])
+      expect(addPhotoUrl(one, bad).ok, bad).toBe(false);
+    const full = Array.from({ length: MAX_PHOTOS }, (_, i) => `https://x.test/${i}.jpg`);
+    expect(addPhotoUrl(full, "https://x.test/new.jpg")).toEqual({
+      ok: false,
+      error: expect.stringContaining(String(MAX_PHOTOS)),
+    });
+  });
+  it("cannot remove the last photo", () => {
+    expect(removePhoto(one, one[0]!)).toEqual({ ok: false, error: "Keep at least one photo." });
+    expect(removePhoto([...one, "https://x.test/b.jpg"], one[0]!)).toEqual({
+      ok: true,
+      value: ["https://x.test/b.jpg"],
+    });
+  });
+  it("dummy photos are stable per seed and url-safe", () => {
+    expect(dummyPhotoUrl("abc")).toBe("https://picsum.photos/seed/abc/400");
+    expect(dummyPhotoUrl("a b/c")).toBe("https://picsum.photos/seed/a%20b%2Fc/400");
+    expect(addPhotoUrl(one, dummyPhotoUrl("abc")).ok).toBe(true);
+  });
+});
+
+describe("misc", () => {
+  it("counts bio characters", () => {
+    expect(bioCounter("")).toBe(`0/${BIO_MAX}`);
+    expect(bioCounter("hello")).toBe(`5/${BIO_MAX}`);
+  });
+  it("limits interests", () => {
+    expect(limitInterests(["a"]).ok).toBe(true);
+    expect(limitInterests(Array.from({ length: MAX_INTERESTS + 1 }, (_, i) => `i${i}`)).ok).toBe(
+      false,
+    );
+  });
+  it("keeps custom interests selectable", () => {
+    expect(interestOptions(["A", "B"], ["B", "Custom"])).toEqual(["A", "B", "Custom"]);
+  });
+  it("renders the own profile as a deck card with no values score", () => {
+    const card = profileToCard(saved);
+    expect(card).toMatchObject({
+      displayName: "Ann",
+      age: 23,
+      university: "NUS",
+      compatibilityScore: null,
+    });
+    expect(card).not.toHaveProperty("birthDate");
+    expect(profileToCard({ ...saved, bio: undefined })).not.toHaveProperty("bio");
+  });
+});
