@@ -13,9 +13,11 @@ import { isOriginAllowed, isSameOrigin } from "../config/cors";
 import { logger } from "../config/logger";
 import { User } from "../models";
 import * as chat from "../services/chat.service";
+import { notifyChatMessage } from "../services/notify.service";
 import { AppError } from "../utils/errors";
 import { verifyAccessToken } from "../utils/jwt";
 import { setIo } from "./registry";
+import { matchRoom, userRoom } from "./rooms";
 
 export interface SocketData {
   userId: string;
@@ -33,8 +35,7 @@ type AppSocket = Socket<
   SocketData
 >;
 
-export const userRoom = (userId: string) => `user:${userId}`;
-export const matchRoom = (matchId: string) => `room:${matchId}`;
+export { matchRoom, userRoom };
 
 /** connect_error carries `data.code === "UNAUTHORIZED"` so clients know to refresh their token and retry. */
 function unauthorized(message: string): Error {
@@ -133,6 +134,10 @@ function registerHandlers(io: AppServer, socket: AppSocket) {
           .to(userRoom(message.receiverId))
           .to(userRoom(userId))
           .emit("newMessage", message);
+        // Only people outside the room get a push; never let it affect the send.
+        void notifyChatMessage(message).catch((err) =>
+          logger.error({ err }, "chat notification failed"),
+        );
         return { message };
       }),
   );

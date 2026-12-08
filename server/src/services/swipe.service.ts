@@ -6,8 +6,10 @@ import {
   type SwipeInput,
   type SwipeResponse,
 } from "@hackrift/shared";
+import { logger } from "../config/logger";
 import { Match, Profile, Swipe, User } from "../models";
 import { AppError } from "../utils/errors";
+import { notifyMatch } from "./notify.service";
 
 interface Preferences {
   gender: string;
@@ -76,20 +78,27 @@ export async function getDeck(userId: string, me: Preferences): Promise<DeckCard
   return rows.map(toCard);
 }
 
-/** Atomic upsert on the unique pairKey, so concurrent mutual swipes yield exactly one Match. */
-async function upsertMatch(a: Types.ObjectId, b: Types.ObjectId): Promise<string> {
+/**
+ * Atomic upsert on the unique pairKey, so concurrent mutual swipes yield exactly one Match. `created` is true only
+ * for the request that actually inserted it, so "It's a Match!" is pushed once, not once per simultaneous swipe.
+ */
+async function upsertMatch(
+  a: Types.ObjectId,
+  b: Types.ObjectId,
+): Promise<{ id: string; created: boolean }> {
   const [first, second] = [a, b].sort((x, y) => String(x).localeCompare(String(y)));
   const pairKey = `${first}_${second}`;
   try {
-    const match = await Match.findOneAndUpdate(
+    const res = await Match.findOneAndUpdate(
       { pairKey },
       { $setOnInsert: { userIds: [first, second], status: "active" } },
-      { upsert: true, new: true },
-    ).lean();
-    return String(match!._id);
+      { upsert: true, new: true, includeResultMetadata: true },
+    );
+    return { id: String(res.value!._id), created: res.lastErrorObject?.updatedExisting === false };
   } catch (err) {
     if ((err as { code?: number }).code !== 11000) throw err;
-    return String((await Match.findOne({ pairKey }).lean())!._id); // lost the upsert race: use the winner's
+    // lost the upsert race: use the winner's match (the winner sends the notification)
+    return { id: String((await Match.findOne({ pairKey }).lean())!._id), created: false };
   }
 }
 
@@ -128,7 +137,13 @@ export async function recordSwipe(
     input.direction === "right" &&
     (await Swipe.exists({ swiperId: target, targetId: uid, direction: "right" }))
   ) {
-    return { swipe, isMatch: true, matchId: await upsertMatch(uid, target) };
+    const match = await upsertMatch(uid, target);
+    if (match.created) {
+      void notifyMatch(match.id, userId, input.targetUserId).catch((err) =>
+        logger.error({ err }, "match notification failed"),
+      );
+    }
+    return { swipe, isMatch: true, matchId: match.id };
   }
   return { swipe, isMatch: false };
 }

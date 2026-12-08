@@ -37,6 +37,8 @@ export const envSchema = z.object({
   // AI date planner. Server-side only: never exposed to the mobile app. Required except in tests (see loadEnv).
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash"),
+  // Optional: only needed if Expo push 'enhanced security' is switched on for the project.
+  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
 });
 

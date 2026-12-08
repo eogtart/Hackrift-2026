@@ -69,7 +69,7 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
         "deletion.status": "completed",
         "deletion.completedAt": deletedAt,
       },
-      $unset: { emailVerifiedAt: "", lastLoginAt: "" },
+      $unset: { emailVerifiedAt: "", lastLoginAt: "", pushToken: "" }, // device identifier goes with the account
     },
   );
   getIo()?.in(`user:${userId}`).disconnectSockets(true); // end live chat connections immediately
