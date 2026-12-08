@@ -56,7 +56,8 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     if (!active) return;
     close();
     void refresh();
-    if (active.matchId) openChatRoom(chatTargetFromPartner(active.matchId, active.partner));
+    if (active.matchId)
+      openChatRoom(chatTargetFromPartner(active.matchId, active.partner, active.mode));
     else openChatList();
   }, [active, close, refresh]);
 
@@ -66,7 +67,12 @@ export function MatchProvider({ children }: { children: ReactNode }) {
       {/* A full-size container: the match overlay fills it and is drawn over the navigator. */}
       <View style={{ flex: 1 }}>
         {children}
-        <MatchModal partner={active?.partner ?? null} onClose={close} onSendMessage={sendMessage} />
+        <MatchModal
+          partner={active?.partner ?? null}
+          mode={active?.mode ?? null}
+          onClose={close}
+          onSendMessage={sendMessage}
+        />
       </View>
     </MatchContext.Provider>
   );

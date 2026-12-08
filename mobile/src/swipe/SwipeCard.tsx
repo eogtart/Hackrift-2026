@@ -10,13 +10,14 @@ import Animated, {
 } from "react-native-reanimated";
 import type { DeckCard } from "@hackrift/shared";
 import { DeckCardView } from "../components/DeckCardView";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 import {
   decideSwipe,
   exitTarget,
   rotationDeg,
   stampOpacity,
-  SWIPE_TINT_COLORS,
+  swipeTintColors,
   badgeScale,
   tintInputRange,
   type SwipeDirection,
@@ -54,6 +55,10 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   ref,
 ) {
   const { width: screenWidth } = useWindowDimensions();
+  const { mode, primary } = useTheme();
+  // Study mode: dragging right tints the card Study Blue; dating keeps the green like.
+  const tint = swipeTintColors(mode);
+  const likeColor = mode === "study" ? primary : colors.like;
   const cardWidth = screenWidth - spacing.md * 2;
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -111,10 +116,8 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   );
 
   const cardStyle = useAnimatedStyle(() => ({
-    // The whole card surface shifts: soft red dragging left, white at rest, soft green dragging right.
-    backgroundColor: interpolateColor(tx.value, tintInputRange(screenWidth), [
-      ...SWIPE_TINT_COLORS,
-    ]),
+    // The whole card surface shifts: soft red dragging left, white at rest, soft blue (study) or green (dating) dragging right.
+    backgroundColor: interpolateColor(tx.value, tintInputRange(screenWidth), [...tint]),
     transform: [
       { translateX: tx.value },
       { translateY: ty.value },
@@ -141,10 +144,10 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
           {active ? (
             <View style={styles.overlay} pointerEvents="none">
               <Animated.View
-                style={[styles.badge, styles.likeBadge, likeBadge]}
+                style={[styles.badge, styles.likeBadge, { borderColor: likeColor }, likeBadge]}
                 accessibilityElementsHidden
               >
-                <Text style={[styles.badgeIcon, { color: colors.like }]}>✓</Text>
+                <Text style={[styles.badgeIcon, { color: likeColor }]}>✓</Text>
               </Animated.View>
               <Animated.View
                 style={[styles.badge, styles.nopeBadge, nopeBadge]}

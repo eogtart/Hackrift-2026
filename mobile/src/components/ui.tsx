@@ -17,11 +17,13 @@ export function Button(props: {
   title: string;
   onPress: () => void;
   variant?: "primary" | "outline" | "danger";
+  /** Overrides the primary background, e.g. a match's own mode colour. */
+  color?: string;
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { title, onPress, variant = "primary", disabled, loading, style } = props;
+  const { title, onPress, variant = "primary", color, disabled, loading, style } = props;
   const off = disabled || loading;
   const theme = useTheme();
   return (
@@ -32,7 +34,7 @@ export function Button(props: {
       disabled={off}
       style={[
         styles.button,
-        variant === "primary" && { backgroundColor: theme.primary },
+        variant === "primary" && { backgroundColor: color ?? theme.primary },
         variant !== "primary" && styles.buttonOutline,
         variant === "danger" && { borderColor: colors.danger },
         off && styles.disabled,

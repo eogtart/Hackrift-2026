@@ -18,7 +18,7 @@ describe("match overlay", () => {
     expect(modal).not.toMatch(/\bModal,|\bModal\s*}/);
   });
   it("renders nothing without a match, and fills its parent above the navigator otherwise", () => {
-    expect(modal).toMatch(/if \(!partner\) return null;/);
+    expect(modal).toMatch(/if \(!partner \|\| !mode\) return null;/);
     expect(modal).toMatch(/\.\.\.StyleSheet\.absoluteFillObject/);
     expect(modal).toMatch(/zIndex: 1000/);
     expect(modal).toMatch(/elevation: 1000/);

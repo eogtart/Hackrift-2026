@@ -36,7 +36,8 @@ import { useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
 import { waitForConnect } from "../socket/connectivity";
 import { emitAck, useSocket } from "../socket/SocketContext";
-import { useTheme } from "../mode/themeContext";
+import { themeFor } from "../mode/modeTheme";
+import { useMatchMode } from "../mode/useMatchMode";
 import { colors, spacing } from "../theme";
 
 export type ChatStackParams = {
@@ -58,8 +59,9 @@ const EmptyChat = ({ style }: { style?: StyleProp<TextStyle> }) => (
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "ChatRoom"> }) {
-  const { primary } = useTheme(); // a string: stable, so it does not re-create renderItem on every render
   const { matchId, otherUserId } = route.params;
+  // Sent bubbles use the MATCH's colour (a string, so renderItem is stable), whatever mode the user is in now.
+  const primary = themeFor(useMatchMode(matchId, route.params.matchMode)).primary;
   const { user } = useAuth();
   const me = user!.id;
   const { socket, connected } = useSocket();

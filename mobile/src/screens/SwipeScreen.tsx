@@ -11,6 +11,7 @@ import { ValuesBanner } from "../components/ValuesBanner";
 import { Button, Centered } from "../components/ui";
 import { ModePill } from "../components/ModePill";
 import { useReloadOnModeChange } from "../mode/modeSwitch";
+import { positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
@@ -94,7 +95,11 @@ export function SwipeScreen() {
       setDeck(rest);
       // matchId is normalised: anything that is not a valid id falls back to opening the chat list instead of a broken room
       if (res.isMatch)
-        showMatch({ matchId: toMatchId(res.matchId), partner: partnerFromCard(top) });
+        showMatch({
+          matchId: toMatchId(res.matchId),
+          mode: res.swipe.mode ?? mode, // the mode the server recorded for this swipe
+          partner: partnerFromCard(top),
+        });
       if (rest.length === 0 && res.quota.remaining > 0) void load();
     } catch (e) {
       if (isApiError(e) && e.status === 429) {
@@ -193,7 +198,7 @@ export function SwipeScreen() {
               style={styles.actionBtn}
             />
             <Button
-              title="Like"
+              title={positiveActionLabel(mode)}
               disabled={busy}
               onPress={() => topCard.current?.swipe("right")}
               style={styles.actionBtn}

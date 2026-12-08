@@ -1,6 +1,7 @@
 import {
   messagePreview,
   type DeckCard,
+  type Mode,
   type MatchPartner,
   type MatchSummaryDto,
   type MessageDto,
@@ -108,6 +109,8 @@ export interface ChatRoomTarget {
   otherUserId: string;
   /** The other person's first photo, shown in the header. */
   photo?: string;
+  /** The mode the match was made in. Missing when opened some other way: see resolveMatchMode. */
+  matchMode?: Mode;
 }
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
@@ -135,14 +138,20 @@ export const chatTargetFromMatch = (m: MatchSummaryDto): ChatRoomTarget => ({
   name: m.user.displayName,
   otherUserId: m.user.userId,
   ...(m.user.photo ? { photo: m.user.photo } : {}),
+  matchMode: m.mode,
 });
 
 /** Same target from a freshly made match: the other person's card plus the matchId. */
-export const chatTargetFromPartner = (matchId: string, partner: MatchPartner): ChatRoomTarget => ({
+export const chatTargetFromPartner = (
+  matchId: string,
+  partner: MatchPartner,
+  mode?: Mode,
+): ChatRoomTarget => ({
   matchId,
   name: partner.displayName,
   otherUserId: partner.userId,
   ...(partner.photo ? { photo: partner.photo } : {}),
+  ...(mode ? { matchMode: mode } : {}),
 });
 
 /** The match modal's view of a swiped deck card. */

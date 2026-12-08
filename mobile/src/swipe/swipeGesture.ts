@@ -1,3 +1,4 @@
+import type { Mode } from "@hackrift/shared";
 // Pure maths for the drag-to-swipe card. Every function is a Reanimated worklet ('worklet' directive) so the same code
 // runs on the UI thread during a drag and in plain Node in unit tests.
 export type SwipeDirection = "left" | "right";
@@ -59,6 +60,11 @@ export function exitTarget(direction: SwipeDirection, width: number): number {
 
 /** Card background while dragging: pass (left) tint, neutral at rest, like (right) tint. */
 export const SWIPE_TINT_COLORS = ["#FCE8E8", "#FFFFFF", "#E6F7EC"] as const;
+
+/** Study mode tints a right drag Study Blue instead of green; dating keeps the like green. */
+export const STUDY_TINT_COLORS = ["#FCE8E8", "#FFFFFF", "#EBF5FF"] as const;
+export const swipeTintColors = (mode: Mode) =>
+  mode === "study" ? STUDY_TINT_COLORS : SWIPE_TINT_COLORS;
 
 /**
  * Input range for interpolateColor: [-threshold, 0, threshold]. Always strictly increasing (monotonic), which

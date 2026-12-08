@@ -5,14 +5,18 @@ const ID = "6b16e1d2b57211d15f380754";
 const UID = "6b16e1d2b57211d15f380770";
 const valid = {
   matchId: ID,
+  mode: "dating" as const,
   partner: { userId: UID, displayName: "Bea", photo: "https://x/b.jpg", university: "SMU" },
 };
 
 describe("parseNewMatch", () => {
   it("accepts the server payload, with or without the optional fields", () => {
     expect(parseNewMatch(valid)).toEqual(valid);
-    expect(parseNewMatch({ matchId: ID, partner: { userId: UID, displayName: "Bea" } })).toEqual({
+    expect(
+      parseNewMatch({ matchId: ID, mode: "study", partner: { userId: UID, displayName: "Bea" } }),
+    ).toEqual({
       matchId: ID,
+      mode: "study",
       partner: { userId: UID, displayName: "Bea" },
     });
   });
@@ -23,6 +27,8 @@ describe("parseNewMatch", () => {
       "match",
       {},
       { matchId: ID },
+      { matchId: ID, partner: valid.partner }, // no mode
+      { ...valid, mode: "friends" },
       { matchId: "../x", partner: valid.partner },
       { matchId: ID, partner: { userId: "nope", displayName: "Bea" } },
       { matchId: ID, partner: { userId: UID, displayName: "" } },

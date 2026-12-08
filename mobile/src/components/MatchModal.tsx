@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { BackHandler, Image, StyleSheet, Text, View } from "react-native";
-import type { MatchPartner } from "@hackrift/shared";
-import { useTheme } from "../mode/themeContext";
+import type { MatchPartner, Mode } from "@hackrift/shared";
+import { matchedInText, themeFor } from "../mode/modeTheme";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
@@ -13,15 +13,17 @@ import { Button } from "./ui";
  */
 export function MatchModal({
   partner,
+  mode,
   onClose,
   onSendMessage,
 }: {
   partner: MatchPartner | null;
+  /** The mode the match was made in. Its colour is used, not the user's current mode. */
+  mode: Mode | null;
   onClose: () => void;
   /** Closes the modal and opens the conversation. */
   onSendMessage: () => void;
 }) {
-  const theme = useTheme();
   // The Android back button dismisses the overlay instead of leaving the screen behind it.
   useEffect(() => {
     if (!partner) return;
@@ -32,14 +34,23 @@ export function MatchModal({
     return () => sub.remove();
   }, [partner, onClose]);
 
-  if (!partner) return null;
+  if (!partner || !mode) return null;
+  const theme = themeFor(mode);
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
       <View style={styles.sheet}>
         <Text style={[styles.title, { color: theme.primary }]}>It&apos;s a match!</Text>
         {partner.photo ? <Image source={{ uri: partner.photo }} style={styles.photo} /> : null}
         <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
-        <Button title="Send message" onPress={onSendMessage} style={{ alignSelf: "stretch" }} />
+        <View style={[styles.badge, { backgroundColor: theme.tint, borderColor: theme.primary }]}>
+          <Text style={[styles.badgeText, { color: theme.primary }]}>{matchedInText(mode)}</Text>
+        </View>
+        <Button
+          title="Send message"
+          color={theme.primary}
+          onPress={onSendMessage}
+          style={{ alignSelf: "stretch" }}
+        />
         <Button
           title="Keep swiping"
           variant="outline"
@@ -76,5 +87,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.chip,
     marginBottom: spacing.md,
   },
-  text: { fontSize: 16, color: colors.text, marginBottom: spacing.lg, textAlign: "center" },
+  text: { fontSize: 16, color: colors.text, marginBottom: spacing.sm, textAlign: "center" },
+  badge: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginBottom: spacing.lg,
+  },
+  badgeText: { fontSize: 14, fontWeight: "800" },
 });

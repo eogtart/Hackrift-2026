@@ -115,3 +115,25 @@ export const AI_COPY: Record<Mode, AiCopy> = {
     starters: DATING_STARTERS,
   },
 };
+
+/** Under the matched names in the match modal. */
+export const matchedInText = (mode: Mode) =>
+  mode === "study" ? "📚 Matched in Study Mode" : "❤️ Matched in Dating Mode";
+
+/** Compact badge next to a partner's name in the chat list. */
+export const shortBadgeText = (mode: Mode) => (mode === "study" ? "📚 Study" : "❤️ Dating");
+
+/** The main positive swipe button: Study Buddy for study, Like for dating. */
+export const positiveActionLabel = (mode: Mode) => (mode === "study" ? "Study Buddy" : "Like");
+
+/**
+ * Which mode a chat is shown in: the one passed to the screen, else the one the chat list knows for that match (a
+ * notification tap carries only the match id), else the user's current mode as a last resort.
+ */
+export function resolveMatchMode(
+  param: Mode | null | undefined,
+  known: Mode | null | undefined,
+  current: Mode,
+): Mode {
+  return param ?? known ?? current;
+}

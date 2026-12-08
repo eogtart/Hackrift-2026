@@ -22,6 +22,7 @@ import { ChatStoreProvider, useChatStore, useOpenMatch } from "./ChatStore";
 const match = (id: string, unreadCount = 0): MatchSummaryDto => ({
   id,
   createdAt: "2026-12-01T00:00:00.000Z",
+  mode: "study",
   unreadCount,
   user: { userId: `user-${id}`, displayName: id },
 });

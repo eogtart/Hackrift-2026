@@ -103,6 +103,7 @@ describe("chat list updates", () => {
   const match = (id: string, over: Partial<MatchSummaryDto> = {}): MatchSummaryDto => ({
     id,
     createdAt: "2026-11-30T00:00:00.000Z",
+    mode: "study",
     unreadCount: 0,
     user: { userId: `user-${id}`, displayName: id },
     ...over,
@@ -222,6 +223,7 @@ describe("removeMatch", () => {
   const m = (id: string) => ({
     id,
     createdAt: "2026-12-01T00:00:00.000Z",
+    mode: "study" as const,
     unreadCount: 0,
     user: { userId: `u${id}`, displayName: id },
   });
@@ -231,5 +233,31 @@ describe("removeMatch", () => {
   it("returns the same array when the match is not listed, so the store does not re-render", () => {
     const list = [m("a")];
     expect(removeMatch(list, "zzz")).toBe(list);
+  });
+});
+
+const OID = "6b16e1d2b57211d15f380754";
+
+describe("match mode in chat targets", () => {
+  const summary: MatchSummaryDto = {
+    id: OID,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    mode: "dating",
+    unreadCount: 0,
+    user: { userId: "6b16e1d2b57211d15f380770", displayName: "Bea" },
+  };
+  it("the chat list forwards the match's mode", () => {
+    expect(chatTargetFromMatch(summary).matchMode).toBe("dating");
+    expect(chatTargetFromMatch({ ...summary, mode: "study" }).matchMode).toBe("study");
+  });
+  it("the match modal forwards the mode it showed, and leaves it out when unknown", () => {
+    const partner = { userId: summary.user.userId, displayName: "Bea" };
+    expect(chatTargetFromPartner(OID, partner, "study").matchMode).toBe("study");
+    expect(chatTargetFromPartner(OID, partner, "dating")).toMatchObject({
+      matchId: OID,
+      name: "Bea",
+      matchMode: "dating",
+    });
+    expect("matchMode" in chatTargetFromPartner(OID, partner)).toBe(false);
   });
 });

@@ -1,8 +1,10 @@
-import { newMatchPayloadSchema, type MatchPartner } from "@hackrift/shared";
+import { newMatchPayloadSchema, type MatchPartner, type Mode } from "@hackrift/shared";
 
 export interface ActiveMatch {
   /** null only when the swipe response carried an id we could not trust: the modal then opens the chat list. */
   matchId: string | null;
+  /** The mode the match was made in: the modal and the chat use its colours, not the user's current mode. */
+  mode: Mode;
   partner: MatchPartner;
 }
 

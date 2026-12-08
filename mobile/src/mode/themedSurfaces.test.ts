@@ -14,10 +14,8 @@ const SURFACES: [string, string][] = [
   ["primary buttons and selected chips", "components/ui.tsx"],
   ["bottom tab active colours", "navigation/RootNavigator.tsx"],
   ["compatibility badge on the card", "components/DeckCardView.tsx"],
-  ["sent chat bubbles", "screens/ChatRoomScreen.tsx"],
   ["chat unread badge and mode pill", "screens/ChatListScreen.tsx"],
   ["values banner", "components/ValuesBanner.tsx"],
-  ["match modal title", "components/MatchModal.tsx"],
   ["values interview accents", "screens/ValuesInterviewScreen.tsx"],
 ];
 

@@ -17,6 +17,7 @@ import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { AiFab } from "../components/AiFab";
 import { Button, Centered } from "../components/ui";
+import { MatchModeBadge } from "../components/MatchModeBadge";
 import { ModePill } from "../components/ModePill";
 import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
@@ -75,9 +76,12 @@ export function ChatListScreen() {
         <Avatar match={item} />
         <View style={styles.body}>
           <View style={styles.line}>
-            <Text style={styles.name} numberOfLines={1}>
-              {item.user.displayName}
-            </Text>
+            <View style={styles.nameWrap}>
+              <Text style={styles.name} numberOfLines={1}>
+                {item.user.displayName}
+              </Text>
+              <MatchModeBadge mode={item.mode} />
+            </View>
             <Text style={styles.time}>{formatChatTime(item.lastMessageAt ?? item.createdAt)}</Text>
           </View>
           {item.user.university ? <Text style={styles.uni}>{item.user.university}</Text> : null}
@@ -136,6 +140,7 @@ export function ChatListScreen() {
 }
 
 const styles = StyleSheet.create({
+  nameWrap: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, flex: 1 },
   safe: { flex: 1, backgroundColor: colors.bg },
   title: {
     fontSize: 26,
@@ -161,7 +166,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  name: { flex: 1, fontSize: 17, fontWeight: "700", color: colors.text },
+  name: { flexShrink: 1, fontSize: 17, fontWeight: "700", color: colors.text },
   time: { fontSize: 12, color: colors.muted },
   uni: { fontSize: 12, color: colors.muted },
   preview: { flex: 1, fontSize: 14, color: colors.muted, marginTop: 2 },
