@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import type { DeckCard } from "@hackrift/shared";
+import { matchBadgeText } from "../interview/interviewLogic";
 import { colors, spacing } from "../theme";
 
 export function DeckCardView({ card }: { card: DeckCard }) {
@@ -42,6 +43,15 @@ export function DeckCardView({ card }: { card: DeckCard }) {
                 onPress={() => setPage((p) => Math.min(last, p + 1))}
               />
             </View>
+          </View>
+        ) : null}
+        {typeof card.compatibilityScore === "number" ? (
+          <View
+            style={styles.match}
+            pointerEvents="none"
+            accessibilityLabel={matchBadgeText(card.compatibilityScore)}
+          >
+            <Text style={styles.matchText}>{matchBadgeText(card.compatibilityScore)}</Text>
           </View>
         ) : null}
         {last > 0 ? (
@@ -85,6 +95,16 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: colors.chip,
   },
+  match: {
+    position: "absolute",
+    left: spacing.sm,
+    bottom: spacing.sm,
+    backgroundColor: "rgba(20,20,26,0.78)",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  matchText: { color: "#fff", fontWeight: "800", fontSize: 13 },
   tapRow: { flex: 1, flexDirection: "row" },
   tapZone: { flex: 1 },
   dots: {

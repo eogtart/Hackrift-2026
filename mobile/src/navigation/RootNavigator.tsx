@@ -6,6 +6,7 @@ import { useChatStore } from "../chat/ChatStore";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 import { SwipeScreen } from "../screens/SwipeScreen";
+import { ValuesInterviewScreen } from "../screens/ValuesInterviewScreen";
 import { colors } from "../theme";
 import { ChatStack } from "./ChatStack";
 import { flushPendingNavigation, navigationRef } from "./navigationRef";
@@ -23,6 +24,10 @@ const tabScreenOptions = { headerShown: false, tabBarActiveTintColor: colors.pri
 const dateIdeasOptions = {
   title: "Date Ideas",
   headerTintColor: colors.ai,
+  presentation: "modal",
+} as const;
+const valuesInterviewOptions = {
+  title: "Values Interview",
   presentation: "modal",
 } as const;
 const noHeader = { headerShown: false } as const;
@@ -51,6 +56,11 @@ export function RootNavigator() {
       <RootStack.Navigator>
         <RootStack.Screen name="Tabs" component={Tabs} options={noHeader} />
         <RootStack.Screen name="DateIdeas" component={DateIdeasScreen} options={dateIdeasOptions} />
+        <RootStack.Screen
+          name="ValuesInterview"
+          component={ValuesInterviewScreen}
+          options={valuesInterviewOptions}
+        />
       </RootStack.Navigator>
     </NavigationContainer>
   );

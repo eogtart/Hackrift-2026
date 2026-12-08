@@ -4,10 +4,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
 import { isApiError } from "../api/client";
-import { swipeApi } from "../api/endpoints";
+import { interviewApi, swipeApi } from "../api/endpoints";
 import { chatTargetFromCard, toMatchId } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { AiFab } from "../components/AiFab";
+import { ValuesBanner } from "../components/ValuesBanner";
 import { MatchModal } from "../components/MatchModal";
 import { Button, Centered } from "../components/ui";
 import { openChatRoom } from "../navigation/navigationRef";
@@ -32,8 +33,15 @@ export function SwipeScreen() {
   const [match, setMatch] = useState<{ card: DeckCard; matchId: string | null } | null>(null);
   const { refresh: refreshChats } = useChatStore();
   const topCard = useRef<SwipeCardHandle>(null);
+  const [valuesDone, setValuesDone] = useState(true); // assume done until we know, so the banner never flashes
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const load = useCallback(async () => {
+    // The banner is a nicety: a failure here must never block the deck.
+    interviewApi
+      .status()
+      .then((r) => setValuesDone(r.profile.status === "completed"))
+      .catch(() => undefined);
     try {
       const res = await swipeApi.deck();
       setDeck(res.deck);
@@ -132,6 +140,12 @@ export function SwipeScreen() {
       <Text style={styles.quota} accessibilityLiveRegion="polite">
         {quota ? `${quota.remaining} swipe${quota.remaining === 1 ? "" : "s"} left this week` : ""}
       </Text>
+      {!valuesDone && !bannerDismissed ? (
+        <ValuesBanner
+          onStart={() => navigation.navigate("ValuesInterview")}
+          onDismiss={() => setBannerDismissed(true)}
+        />
+      ) : null}
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
       {outOfSwipes ? (

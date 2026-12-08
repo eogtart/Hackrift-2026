@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 import {
   GENDERS,
   INTEREST_OPTIONS,
@@ -62,6 +63,7 @@ const randomPhoto = () =>
 
 export function ProfileScreen() {
   const { user, logout } = useAuth();
+  const navigation = useNavigation<{ navigate: (screen: string) => void }>();
   const [form, setForm] = useState<Form>(EMPTY);
   const [exists, setExists] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -270,6 +272,12 @@ export function ProfileScreen() {
           title={exists ? "Save changes" : "Create profile"}
           onPress={save}
           loading={saving}
+        />
+        <Button
+          title="Take or retake the Values Interview"
+          variant="outline"
+          onPress={() => navigation.navigate("ValuesInterview")}
+          style={{ marginTop: spacing.md }}
         />
         <Button
           title="Log out"

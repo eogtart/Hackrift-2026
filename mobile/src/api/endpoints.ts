@@ -1,6 +1,10 @@
 import type {
   AuthResponse,
   MatchesResponse,
+  InterviewQuestionsResponse,
+  InterviewStatusResponse,
+  InterviewSubmission,
+  InterviewSubmitResponse,
   MessagesPage,
   DeckResponse,
   LoginInput,
@@ -72,4 +76,12 @@ export const pushApi = {
       method: "DELETE",
       body: token ? { token } : undefined,
     }),
+};
+
+export const interviewApi = {
+  questions: () => api.get<InterviewQuestionsResponse>("/interview/questions"),
+  status: () => api.get<InterviewStatusResponse>("/interview/me"),
+  /** The AI call can take up to a minute. */
+  submit: (input: InterviewSubmission) =>
+    api.post<InterviewSubmitResponse>("/interview/submit", input),
 };
