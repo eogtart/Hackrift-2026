@@ -8,6 +8,7 @@ import { ProfileScreen } from "../screens/ProfileScreen";
 import { SwipeScreen } from "../screens/SwipeScreen";
 import { colors } from "../theme";
 import { ChatStack } from "./ChatStack";
+import { flushPendingNavigation, navigationRef } from "./navigationRef";
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -46,7 +47,7 @@ function Tabs() {
 
 export function RootNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation}>
       <RootStack.Navigator>
         <RootStack.Screen name="Tabs" component={Tabs} options={noHeader} />
         <RootStack.Screen name="DateIdeas" component={DateIdeasScreen} options={dateIdeasOptions} />

@@ -63,3 +63,13 @@ export const recommendApi = {
   quota: () => api.get<RecommendQuotaStatus>("/recommend/quota"),
   history: () => api.get<RecommendHistoryResponse>("/recommend/history"),
 };
+
+export const pushApi = {
+  register: (token: string) => api.post<void>("/users/push-token", { token }),
+  /** With a token, only that device's registration is removed. */
+  clear: (token?: string) =>
+    api.request<void>("/users/push-token", {
+      method: "DELETE",
+      body: token ? { token } : undefined,
+    }),
+};

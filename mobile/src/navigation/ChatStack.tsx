@@ -11,6 +11,8 @@ export function ChatStack() {
       <Stack.Screen
         name="ChatRoom"
         component={ChatRoomScreen}
+        // One entry per chat, so opening a different chat from a notification pushes instead of re-using the open one.
+        getId={({ params }) => params.matchId}
         options={({ route }) => ({ title: route.params.name })}
       />
     </Stack.Navigator>

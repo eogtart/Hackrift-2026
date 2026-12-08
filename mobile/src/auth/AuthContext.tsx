@@ -10,6 +10,7 @@ import {
 import type { AuthResponse, LoginInput, PublicUser, RegisterInput } from "@hackrift/shared";
 import { isApiError, onSessionExpired } from "../api/client";
 import { authApi } from "../api/endpoints";
+import { runLogoutHooks } from "./logoutHooks";
 import { clearTokens, loadTokens, saveTokens } from "./tokenStorage";
 
 type Status = "loading" | "signedOut" | "signedIn" | "error";
@@ -84,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login: async (input) => accept(await authApi.login(input)),
       register: async (input) => accept(await authApi.register(input)),
       logout: async () => {
+        await runLogoutHooks(); // e.g. unregister the push token while the session is still valid
         const tokens = await loadTokens();
         await clearTokens();
         setUser(null);

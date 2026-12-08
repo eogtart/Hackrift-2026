@@ -6,6 +6,9 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "hackrift",
-    "newArchEnabled": true
+    "newArchEnabled": true,
+    "plugins": [["expo-notifications", { "color": "#e8445a" }]],
+    "android": { "package": "com.hackrift.app" },
+    "ios": { "bundleIdentifier": "com.hackrift.app" }
   }
 }

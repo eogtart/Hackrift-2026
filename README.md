@@ -109,6 +109,23 @@ A request that fails (Gemini busy or unreachable, malformed answer) is refunded 
 Model output is re-validated against the shared Zod schema before anything is saved. Venues come from the model, not a places database, so details can be wrong (the app says so).
 In the app, tap **Ask AI** on the Swipe tab or the Chat list.
 
+## Swipe gestures and push notifications (Phase 5)
+
+The swipe deck is a drag-to-swipe card (`react-native-gesture-handler` + `react-native-reanimated`): drag past about a third of the screen, or flick, to like (right) or pass (left); release early and it springs back. The Pass / Like buttons run the same animation and the same `POST /swipes`.
+
+Push notifications use Expo's push service. The app registers its token with `POST /api/v1/users/push-token` after login and clears it with `DELETE /api/v1/users/push-token` on logout. The server pushes:
+
+- **"It's a Match!"** to both people when a mutual right swipe creates a match.
+- **A chat message** to the receiver, but only when none of their sockets is inside that chat's `room:<matchId>` (someone reading the chat already gets it live).
+
+Tapping a notification opens that chat, also when the app was closed.
+
+> **Android push needs an Expo development build, not Expo Go.** Remote push was removed from Expo Go on Android in SDK 53, so the supported way to test it is
+> `npx expo run:android` (a real device; emulators cannot receive remote push). A development build also needs (1) a Firebase project with `google-services.json`, referenced as
+> `android.googleServicesFile` in `mobile/app.json`, and (2) an EAS project id (`npx eas init`, which writes `extra.eas.projectId`). Without these the app logs a warning and runs normally without push.
+> This repo is on SDK 52, where Expo Go may still deliver pushes, but do not rely on it. The `android.package` / `ios.bundleIdentifier` (`com.hackrift.app`) in `app.json` exist for `expo run:android`; change them if your team picks a different id.
+> Swiping and chat do not need any of this.
+
 ## Deck and matching rules
 
 - **Eligible** = not you, not soft-deleted, not already swiped, active profile with a photo, and **mutual preference** (their gender is in your `interestedIn` and yours is in theirs). The deck is a random sample of 10.

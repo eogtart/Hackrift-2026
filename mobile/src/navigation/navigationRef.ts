@@ -1,0 +1,25 @@
+import { createNavigationContainerRef } from "@react-navigation/native";
+import { createNavQueue } from "../push/pushLogic";
+
+export interface ChatRoomTarget {
+  matchId: string;
+  name: string;
+  otherUserId: string;
+}
+
+export const navigationRef = createNavigationContainerRef();
+
+const queue = createNavQueue<ChatRoomTarget>(
+  () => navigationRef.isReady(),
+  (params) =>
+    // Tabs > Chat (stack) > ChatRoom. The chat list stays underneath, so Back returns to it.
+    (navigationRef.navigate as (name: string, params: object) => void)("Tabs", {
+      screen: "Chat",
+      params: { screen: "ChatRoom", params },
+    }),
+);
+
+/** Opens a chat room from anywhere (e.g. a tapped notification), waiting for the navigator if it is not mounted yet. */
+export const openChatRoom = queue.request;
+/** Call from NavigationContainer's onReady. */
+export const flushPendingNavigation = queue.flush;
