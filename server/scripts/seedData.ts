@@ -210,11 +210,22 @@ export const FEMALES: Persona[] = [
 
 /**
  * Portraits from randomuser.me: fixed, gender-matched JPEG files (no redirects, no API key, no rate-limited search),
- * https://randomuser.me/api/portraits/{men|women}/<10 + n>.jpg for the n-th man / woman. Raster only: React Native's
+ * https://randomuser.me/api/portraits/{men|women}/<10 + n>.jpg for the n-th man / woman (see PORTRAIT_OVERRIDES). Raster only: React Native's
  * <Image> on Android cannot draw SVGs. The files are 128x128, so they look soft on a full-width card.
  */
 export const portraitUrl = (gender: Student["gender"], n: number) =>
-  `https://randomuser.me/api/portraits/${gender === "male" ? "men" : "women"}/${10 + n}.jpg`;
+  `https://randomuser.me/api/portraits/${gender === "male" ? "men" : "women"}/${PORTRAIT_OVERRIDES[gender][n] ?? 10 + n}.jpg`;
+
+/**
+ * Personas whose default portrait (10 + n) looked wrong, so they use a hand-picked file instead (checked by eye):
+ *  - men/13 (male3) is an older man in a suit; men/15 (male5) and men/17 (male7) are the same photo;
+ *  - women/14 (female4) looks middle-aged.
+ * The replacements are young, clear single-person portraits that nobody else in the seed uses.
+ */
+export const PORTRAIT_OVERRIDES: Record<Student["gender"], Record<number, number>> = {
+  male: { 3: 4, 5: 45, 7: 42 },
+  female: { 4: 42 },
+};
 
 /** Small seeded PRNG (mulberry32): "random" scores that are the same on every run, so a screenshot is repeatable. */
 export function mulberry32(seed: number): () => number {
