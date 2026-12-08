@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SWIPE_DIRECTIONS } from "../constants";
+import { SWIPE_DIRECTIONS, type Mode } from "../constants";
 import { objectIdSchema } from "./common";
 import type { DeckCard } from "./profile";
 
@@ -22,8 +22,16 @@ export interface DeckResponse {
   quota: SwipeQuotaStatus;
 }
 
+/** A recorded swipe. `mode` is the swiper's mode at that moment and never changes afterwards. */
+export interface SwipeDto {
+  id: string;
+  targetUserId: string;
+  direction: SwipeInput["direction"];
+  mode: Mode;
+}
+
 export interface SwipeResponse {
-  swipe: { id: string; targetUserId: string; direction: SwipeInput["direction"] };
+  swipe: SwipeDto;
   isMatch: boolean;
   matchId?: string;
   quota: SwipeQuotaStatus;

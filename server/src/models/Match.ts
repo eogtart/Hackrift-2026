@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { MATCH_STATUSES } from "@hackrift/shared";
+import { MATCH_STATUSES, MODES } from "@hackrift/shared";
 
 const matchSchema = new Schema(
   {
@@ -11,6 +11,8 @@ const matchSchema = new Schema(
     /** Sorted "<idA>_<idB>" so a pair can match only once. */
     pairKey: { type: String, required: true, unique: true },
     status: { type: String, enum: MATCH_STATUSES, default: "active" },
+    /** The mode both people were in when they matched. Immutable: switching mode later never changes it. */
+    mode: { type: String, enum: MODES, required: true, default: "study", immutable: true },
     compatibilityScore: { type: Number, min: 0, max: 1 },
     unmatchedBy: { type: Schema.Types.ObjectId, ref: "User" },
     lastMessageAt: Date,

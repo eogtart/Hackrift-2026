@@ -9,9 +9,10 @@ import {
 } from "@hackrift/shared";
 import { Match, Message, Profile } from "../models";
 import { AppError } from "../utils/errors";
+import { modeOf } from "../utils/mode";
 import { now } from "../utils/clock";
 
-type MatchDoc = { _id: Types.ObjectId; userIds: Types.ObjectId[] };
+type MatchDoc = { _id: Types.ObjectId; userIds: Types.ObjectId[]; mode?: string | null };
 
 const otherParticipant = (match: MatchDoc, userId: string): Types.ObjectId =>
   match.userIds.find((id) => String(id) !== userId)!;
@@ -80,6 +81,7 @@ export async function listMatches(userId: string): Promise<MatchSummaryDto[]> {
     const p = profileByUser.get(otherId);
     return {
       id: String(m._id),
+      mode: modeOf(m),
       createdAt: m.createdAt.toISOString(),
       ...(m.lastMessageAt ? { lastMessageAt: m.lastMessageAt.toISOString() } : {}),
       ...(m.lastMessagePreview ? { lastMessagePreview: m.lastMessagePreview } : {}),

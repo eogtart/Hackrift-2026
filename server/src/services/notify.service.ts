@@ -1,5 +1,6 @@
-import type { MatchPartner, MessageDto } from "@hackrift/shared";
-import { Profile } from "../models";
+import type { MatchPartner, MessageDto, Mode } from "@hackrift/shared";
+import { Match, Profile } from "../models";
+import { modeOf } from "../utils/mode";
 import { getIo } from "../realtime/registry";
 import { matchRoom, userRoom } from "../realtime/rooms";
 import { sendPush } from "./pushService";
@@ -24,7 +25,12 @@ async function displayNames(userIds: string[]): Promise<Map<string, string>> {
  * not looking at the app. Each person gets the OTHER person's card. Call only for a match that was just created.
  * Never throws: it runs after the swipe has already succeeded.
  */
-export async function announceMatch(matchId: string, userA: string, userB: string): Promise<void> {
+export async function announceMatch(
+  matchId: string,
+  userA: string,
+  userB: string,
+  mode: Mode,
+): Promise<void> {
   const rows = await Profile.find({ userId: { $in: [userA, userB] } })
     .select("userId displayName photos university")
     .lean();
@@ -40,15 +46,16 @@ export async function announceMatch(matchId: string, userA: string, userB: strin
   };
 
   const io = getIo();
-  io?.to(userRoom(userA)).emit("newMatch", { matchId, partner: partnerOf(userB) });
-  io?.to(userRoom(userB)).emit("newMatch", { matchId, partner: partnerOf(userA) });
+  io?.to(userRoom(userA)).emit("newMatch", { matchId, mode, partner: partnerOf(userB) });
+  io?.to(userRoom(userB)).emit("newMatch", { matchId, mode, partner: partnerOf(userA) });
 
-  const data = { type: "match", matchId } as const;
+  const data = { type: "match", matchId, mode } as const;
+  const modeName = mode === "study" ? "Study" : "Dating";
   const make = (to: string, other: string) => ({
     userId: to,
     payload: {
       title: "It's a Match!",
-      body: `You and ${partnerOf(other).displayName} liked each other.`,
+      body: `You matched with ${partnerOf(other).displayName} in ${modeName} Mode!`,
       data,
     },
   });
@@ -65,14 +72,17 @@ export async function notifyChatMessage(message: MessageDto): Promise<void> {
     .fetchSockets()
     .then((sockets) => sockets.some((s) => s.data.userId === message.receiverId));
   if (inRoom) return;
-  const names = await displayNames([message.senderId]);
+  const [names, match] = await Promise.all([
+    displayNames([message.senderId]),
+    Match.findById(message.matchId).select("mode").lean(),
+  ]);
   await sendPush([
     {
       userId: message.receiverId,
       payload: {
         title: names.get(message.senderId) ?? "New message",
         body: messagePreview(message.text),
-        data: { type: "chat", matchId: message.matchId },
+        data: { type: "chat", matchId: message.matchId, mode: modeOf(match) },
       },
     },
   ]);

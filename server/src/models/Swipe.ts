@@ -1,11 +1,13 @@
 import { Schema, model } from "mongoose";
-import { SWIPE_DIRECTIONS } from "@hackrift/shared";
+import { MODES, SWIPE_DIRECTIONS } from "@hackrift/shared";
 
 const swipeSchema = new Schema(
   {
     swiperId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     targetId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     direction: { type: String, enum: SWIPE_DIRECTIONS, required: true },
+    /** The swiper's mode when they swiped. A swipe only counts towards a match made in the same mode. */
+    mode: { type: String, enum: MODES, required: true, default: "study" },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

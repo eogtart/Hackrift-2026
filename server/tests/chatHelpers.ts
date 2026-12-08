@@ -100,9 +100,15 @@ export async function makeMatch(
   x: Types.ObjectId,
   y: Types.ObjectId,
   status: "active" | "unmatched" = "active",
+  mode: "study" | "dating" = "study",
 ) {
   const [first, second] = [x, y].sort((p, q) => String(p).localeCompare(String(q)));
-  const m = await Match.create({ userIds: [first, second], pairKey: `${first}_${second}`, status });
+  const m = await Match.create({
+    userIds: [first, second],
+    pairKey: `${first}_${second}`,
+    status,
+    mode,
+  });
   return { _id: m._id, id: String(m._id) };
 }
 

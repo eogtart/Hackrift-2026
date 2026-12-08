@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODES } from "../constants";
 
 /** Expo push tokens look like ExponentPushToken[xxxx]; the server also checks Expo.isExpoPushToken. */
 const token = z.string().trim().min(1).max(200);
@@ -16,5 +17,7 @@ export type PushType = (typeof PUSH_TYPES)[number];
 export const pushDataSchema = z.object({
   type: z.enum(PUSH_TYPES),
   matchId: z.string().regex(/^[a-f0-9]{24}$/i),
+  /** The match's mode, so a tap can open the chat in the right colours. Absent on notifications sent before modes. */
+  mode: z.enum(MODES).optional(),
 });
 export type PushData = z.infer<typeof pushDataSchema>;

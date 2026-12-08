@@ -4,6 +4,7 @@ import {
   ageFromBirthDate,
   compatibilityScore,
   type DeckCard,
+  type Mode,
   type SwipeInput,
   type SwipeResponse,
 } from "@hackrift/shared";
@@ -127,13 +128,14 @@ export async function getDeck(userId: string, me: Preferences): Promise<DeckCard
 async function upsertMatch(
   a: Types.ObjectId,
   b: Types.ObjectId,
+  mode: Mode,
 ): Promise<{ id: string; created: boolean }> {
   const [first, second] = [a, b].sort((x, y) => String(x).localeCompare(String(y)));
   const pairKey = `${first}_${second}`;
   try {
     const res = await Match.findOneAndUpdate(
       { pairKey },
-      { $setOnInsert: { userIds: [first, second], status: "active" } },
+      { $setOnInsert: { userIds: [first, second], status: "active", mode } },
       { upsert: true, new: true, includeResultMetadata: true },
     );
     return { id: String(res.value!._id), created: res.lastErrorObject?.updatedExisting === false };
@@ -163,10 +165,13 @@ export async function recordSwipe(
   ]);
   if (!eligible || !owner) throw AppError.notFound("User not found");
 
+  // The swiper's mode, saved with the swipe and never changed: the mode of the deck they swiped from.
+  const mode = modeOf(me);
   let swipeId: string;
   try {
     swipeId = String(
-      (await Swipe.create({ swiperId: uid, targetId: target, direction: input.direction }))._id,
+      (await Swipe.create({ swiperId: uid, targetId: target, direction: input.direction, mode }))
+        ._id,
     );
   } catch (err) {
     if ((err as { code?: number }).code === 11000)
@@ -174,22 +179,29 @@ export async function recordSwipe(
     throw err;
   }
 
-  const swipe = { id: swipeId, targetUserId: input.targetUserId, direction: input.direction };
+  const swipe = { id: swipeId, targetUserId: input.targetUserId, direction: input.direction, mode };
+  // A match needs the other person's right swipe to have been given in THIS mode (swipes from before modes count as
+  // study), so a like from another mode can never turn into a match here.
   if (
     input.direction === "right" &&
-    (await Swipe.exists({ swiperId: target, targetId: uid, direction: "right" }))
+    (await Swipe.exists({
+      swiperId: target,
+      targetId: uid,
+      direction: "right",
+      mode: modeFilter(mode),
+    }))
   ) {
-    // Re-check the two modes NOW, from the database: either person may have switched since the deck was built (or since
-    // `me` was loaded), and a match must never join a study profile to a dating one. The swipe itself stays recorded.
-    const modes = await Profile.find({ userId: { $in: [uid, target] } })
+    // Re-check both people's modes NOW, from the database: either may have switched since the deck was built (or since
+    // `me` was loaded), and a match must be made in one mode that both are still in. The swipe stays recorded.
+    const current = await Profile.find({ userId: { $in: [uid, target] } })
       .select("mode")
       .lean();
-    if (modes.length !== 2 || modeOf(modes[0]) !== modeOf(modes[1])) {
+    if (current.length !== 2 || current.some((p) => modeOf(p) !== mode)) {
       return { swipe, isMatch: false };
     }
-    const match = await upsertMatch(uid, target);
+    const match = await upsertMatch(uid, target, mode);
     if (match.created) {
-      void announceMatch(match.id, userId, input.targetUserId).catch((err) =>
+      void announceMatch(match.id, userId, input.targetUserId, mode).catch((err) =>
         logger.error({ err }, "match announcement failed"),
       );
     }

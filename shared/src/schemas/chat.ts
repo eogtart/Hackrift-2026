@@ -4,7 +4,9 @@ import {
   MESSAGE_PAGE_DEFAULT,
   MESSAGE_PAGE_MAX,
   MESSAGE_PREVIEW_LENGTH,
+  MODES,
   UNIVERSITIES,
+  type Mode,
   type University,
 } from "../constants";
 import { objectIdSchema } from "./common";
@@ -57,6 +59,8 @@ export interface MatchSummaryDto {
   id: string;
   /** ISO timestamp of the match. */
   createdAt: string;
+  /** The mode the match was made in (immutable). Matches from before modes existed read as study. */
+  mode: Mode;
   lastMessageAt?: string;
   lastMessagePreview?: string;
   /** Messages sent to the caller in this match that are still unread. */
@@ -118,6 +122,8 @@ export type MatchPartner = z.infer<typeof matchPartnerSchema>;
 /** Pushed to BOTH people the moment a mutual right swipe creates a match; each gets the OTHER person as `partner`. */
 export const newMatchPayloadSchema = z.object({
   matchId: objectIdSchema,
+  /** The mode the match was made in. It never changes, even if either person switches mode later. */
+  mode: z.enum(MODES),
   partner: matchPartnerSchema,
 });
 export type NewMatchPayload = z.infer<typeof newMatchPayloadSchema>;
