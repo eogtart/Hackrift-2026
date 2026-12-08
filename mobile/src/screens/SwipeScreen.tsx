@@ -9,6 +9,7 @@ import { partnerFromCard, toMatchId } from "../chat/chatLogic";
 import { AiFab } from "../components/AiFab";
 import { ValuesBanner } from "../components/ValuesBanner";
 import { Button, Centered } from "../components/ui";
+import { ModePill } from "../components/ModePill";
 import { useMatch } from "../match/MatchContext";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
@@ -129,6 +130,7 @@ export function SwipeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ModePill />
       <Text style={styles.quota} accessibilityLiveRegion="polite">
         {quota ? quotaLabel(quota) : ""}
       </Text>

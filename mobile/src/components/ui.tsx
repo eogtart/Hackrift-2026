@@ -10,6 +10,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 
 export function Button(props: {
@@ -22,6 +23,7 @@ export function Button(props: {
 }) {
   const { title, onPress, variant = "primary", disabled, loading, style } = props;
   const off = disabled || loading;
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,7 +32,7 @@ export function Button(props: {
       disabled={off}
       style={[
         styles.button,
-        variant === "primary" && styles.buttonPrimary,
+        variant === "primary" && { backgroundColor: theme.primary },
         variant !== "primary" && styles.buttonOutline,
         variant === "danger" && { borderColor: colors.danger },
         off && styles.disabled,
@@ -38,12 +40,12 @@ export function Button(props: {
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "primary" ? colors.primaryText : colors.text} />
+        <ActivityIndicator color={variant === "primary" ? theme.onPrimary : colors.text} />
       ) : (
         <Text
           style={[
             styles.buttonText,
-            variant === "primary" && { color: colors.primaryText },
+            variant === "primary" && { color: theme.onPrimary },
             variant === "danger" && { color: colors.danger },
           ]}
         >
@@ -78,14 +80,15 @@ export function Chip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={[styles.chip, selected && { backgroundColor: theme.primary }]}
     >
-      <Text style={[styles.chipText, selected && { color: colors.primaryText }]}>{label}</Text>
+      <Text style={[styles.chipText, selected && { color: theme.onPrimary }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -137,7 +140,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.md,
   },
-  buttonPrimary: { backgroundColor: colors.primary },
   buttonOutline: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
   buttonText: { fontSize: 16, fontWeight: "600", color: colors.text },
   disabled: { opacity: 0.45 },
@@ -160,7 +162,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.chip,
   },
-  chipSelected: { backgroundColor: colors.primary },
   chipText: { fontSize: 14, color: colors.text },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
 });

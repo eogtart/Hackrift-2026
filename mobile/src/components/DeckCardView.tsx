@@ -10,10 +10,12 @@ import {
 } from "react-native";
 import type { DeckCard } from "@hackrift/shared";
 import { matchBadgeText } from "../interview/interviewLogic";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 
 export function DeckCardView({ card }: { card: DeckCard }) {
   const { width } = useWindowDimensions();
+  const theme = useTheme();
   // card width minus the card border and the photo's inset on both sides
   const photoWidth = width - spacing.md * 2 - 2 - spacing.sm * 2;
   const [page, setPage] = useState(0);
@@ -47,7 +49,7 @@ export function DeckCardView({ card }: { card: DeckCard }) {
         ) : null}
         {typeof card.compatibilityScore === "number" ? (
           <View
-            style={styles.match}
+            style={[styles.match, { backgroundColor: theme.primary }]}
             pointerEvents="none"
             accessibilityLabel={matchBadgeText(card.compatibilityScore)}
           >
@@ -57,7 +59,10 @@ export function DeckCardView({ card }: { card: DeckCard }) {
         {last > 0 ? (
           <View style={styles.dots} pointerEvents="none">
             {card.photos.map((uri, i) => (
-              <View key={uri} style={[styles.dot, i === page && styles.dotActive]} />
+              <View
+                key={uri}
+                style={[styles.dot, i === page && { backgroundColor: theme.primary }]}
+              />
             ))}
           </View>
         ) : null}

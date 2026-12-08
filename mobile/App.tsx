@@ -8,6 +8,7 @@ import { ChatStoreProvider } from "./src/chat/ChatStore";
 import { MatchProvider } from "./src/match/MatchContext";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { ProfileProvider } from "./src/profile/ProfileContext";
+import { ThemeProvider } from "./src/mode/ThemeProvider";
 import { PushNotificationProvider } from "./src/push/PushNotificationProvider";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { SocketProvider } from "./src/socket/SocketContext";
@@ -35,15 +36,17 @@ function Root() {
   // Mounted only while signed in: logging in connects the socket, logging out disconnects it.
   return (
     <ProfileProvider>
-      <SocketProvider>
-        <ChatStoreProvider>
-          <PushNotificationProvider>
-            <MatchProvider>
-              <RootNavigator />
-            </MatchProvider>
-          </PushNotificationProvider>
-        </ChatStoreProvider>
-      </SocketProvider>
+      <ThemeProvider>
+        <SocketProvider>
+          <ChatStoreProvider>
+            <PushNotificationProvider>
+              <MatchProvider>
+                <RootNavigator />
+              </MatchProvider>
+            </PushNotificationProvider>
+          </ChatStoreProvider>
+        </SocketProvider>
+      </ThemeProvider>
     </ProfileProvider>
   );
 }

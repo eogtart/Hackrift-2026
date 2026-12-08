@@ -17,6 +17,8 @@ import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { AiFab } from "../components/AiFab";
 import { Button, Centered } from "../components/ui";
+import { ModePill } from "../components/ModePill";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 
 type Nav = {
@@ -38,6 +40,7 @@ const keyExtractor = (m: MatchSummaryDto) => m.id;
 const EMPTY_CONTENT = { flex: 1 } as const;
 
 export function ChatListScreen() {
+  const { primary } = useTheme();
   const navigation = useNavigation<Nav>();
   const { matches, loading, error, refresh } = useChatStore();
 
@@ -86,7 +89,7 @@ export function ChatListScreen() {
               {item.lastMessagePreview ?? "You matched! Say hi."}
             </Text>
             {item.unreadCount > 0 ? (
-              <View style={styles.badge}>
+              <View style={[styles.badge, { backgroundColor: primary }]}>
                 <Text style={styles.badgeText}>
                   {item.unreadCount > 99 ? "99+" : item.unreadCount}
                 </Text>
@@ -96,7 +99,7 @@ export function ChatListScreen() {
         </View>
       </Pressable>
     ),
-    [openRoom],
+    [openRoom, primary],
   );
 
   if (loading && matches.length === 0) {
@@ -117,6 +120,7 @@ export function ChatListScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ModePill />
       <Text style={styles.title}>Chats</Text>
       <FlatList
         data={matches}
@@ -166,7 +170,6 @@ const styles = StyleSheet.create({
     minWidth: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 6,

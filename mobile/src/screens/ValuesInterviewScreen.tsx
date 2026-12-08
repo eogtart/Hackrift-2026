@@ -29,6 +29,7 @@ import {
   topTraits,
   type Answers,
 } from "../interview/interviewLogic";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 
 type Phase =
@@ -39,6 +40,7 @@ type Phase =
   | { kind: "result"; profile: ValuesProfileDTO };
 
 export function ValuesInterviewScreen() {
+  const { primary } = useTheme();
   const navigation = useNavigation<{ goBack: () => void }>();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
@@ -84,7 +86,7 @@ export function ValuesInterviewScreen() {
   if (phase.kind === "loading") {
     return (
       <Centered>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={primary} />
       </Centered>
     );
   }
@@ -99,7 +101,7 @@ export function ValuesInterviewScreen() {
   if (phase.kind === "analyzing") {
     return (
       <Centered>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={primary} />
         <Text style={styles.analyzing} accessibilityLiveRegion="polite">
           Analyzing your values...
         </Text>
@@ -123,10 +125,15 @@ export function ValuesInterviewScreen() {
               <View key={t.key} style={styles.traitRow}>
                 <View style={styles.traitHead}>
                   <Text style={styles.traitLabel}>{t.label}</Text>
-                  <Text style={styles.traitScore}>{t.score}</Text>
+                  <Text style={[styles.traitScore, { color: primary }]}>{t.score}</Text>
                 </View>
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, { width: `${barPercent(t.score)}%` }]} />
+                  <View
+                    style={[
+                      styles.barFill,
+                      { width: `${barPercent(t.score)}%`, backgroundColor: primary },
+                    ]}
+                  />
                 </View>
               </View>
             ))
@@ -163,7 +170,12 @@ export function ValuesInterviewScreen() {
             accessibilityRole="progressbar"
             accessibilityValue={{ min: 1, max: total, now: i + 1 }}
           >
-            <View style={[styles.barFill, { width: `${progressFraction(i, total) * 100}%` }]} />
+            <View
+              style={[
+                styles.barFill,
+                { width: `${progressFraction(i, total) * 100}%`, backgroundColor: primary },
+              ]}
+            />
           </View>
           <Text style={styles.progressText}>{progressLabel(i, total)}</Text>
         </View>
@@ -234,7 +246,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.chip,
     overflow: "hidden",
   },
-  barFill: { height: "100%", borderRadius: 5, backgroundColor: colors.primary },
+  barFill: { height: "100%", borderRadius: 5 },
   scenario: { fontSize: 17, lineHeight: 24, color: colors.text, fontWeight: "600" },
   input: {
     borderWidth: 1,
@@ -255,5 +267,5 @@ const styles = StyleSheet.create({
   traitRow: { gap: 6 },
   traitHead: { flexDirection: "row", justifyContent: "space-between" },
   traitLabel: { fontWeight: "700", color: colors.text },
-  traitScore: { fontWeight: "700", color: colors.primary },
+  traitScore: { fontWeight: "700" },
 });

@@ -2,7 +2,9 @@ import { Text } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useMemo } from "react";
 import { useChatStore } from "../chat/ChatStore";
+import { useTheme } from "../mode/themeContext";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
 import { LegalScreen } from "../screens/LegalScreen";
 import { ProfileEditScreen } from "../screens/ProfileEditScreen";
@@ -23,7 +25,6 @@ const swipeIcon = icon("🔥");
 const chatIcon = icon("💬");
 const profileIcon = icon("👤");
 const settingsIcon = icon("⚙️");
-const tabScreenOptions = { headerShown: false, tabBarActiveTintColor: colors.primary } as const;
 
 const dateIdeasOptions = {
   title: "Date Ideas",
@@ -40,8 +41,18 @@ const noHeader = { headerShown: false } as const;
 
 function Tabs() {
   const { totalUnread } = useChatStore();
+  const theme = useTheme();
+  // Active tab label and background follow the mode; memoised so the navigator is not handed new options every render.
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      tabBarActiveTintColor: theme.primary,
+      tabBarActiveBackgroundColor: theme.tint,
+    }),
+    [theme.primary, theme.tint],
+  );
   return (
-    <Tab.Navigator screenOptions={tabScreenOptions}>
+    <Tab.Navigator screenOptions={screenOptions}>
       <Tab.Screen name="Swipe" component={SwipeScreen} options={{ tabBarIcon: swipeIcon }} />
       <Tab.Screen
         name="Chat"

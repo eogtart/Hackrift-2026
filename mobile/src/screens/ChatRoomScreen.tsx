@@ -36,6 +36,7 @@ import { useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
 import { waitForConnect } from "../socket/connectivity";
 import { emitAck, useSocket } from "../socket/SocketContext";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 
 export type ChatStackParams = {
@@ -57,6 +58,7 @@ const EmptyChat = ({ style }: { style?: StyleProp<TextStyle> }) => (
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "ChatRoom"> }) {
+  const { primary } = useTheme(); // a string: stable, so it does not re-create renderItem on every render
   const { matchId, otherUserId } = route.params;
   const { user } = useAuth();
   const me = user!.id;
@@ -218,7 +220,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
             onPress={() => retry(item)}
             style={[
               styles.bubble,
-              mine ? styles.bubbleMine : styles.bubbleTheirs,
+              mine ? { backgroundColor: primary } : styles.bubbleTheirs,
               item.status === "sending" && { opacity: 0.6 },
             ]}
           >
@@ -231,7 +233,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
         </View>
       );
     },
-    [me, readId, retry],
+    [me, readId, retry, primary],
   );
 
   if (loading) {
@@ -299,7 +301,6 @@ const styles = StyleSheet.create({
   rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
   bubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
-  bubbleMine: { backgroundColor: colors.primary },
   bubbleTheirs: { backgroundColor: colors.chip },
   textMine: { color: colors.primaryText, fontSize: 16 },
   textTheirs: { color: colors.text, fontSize: 16 },

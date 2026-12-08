@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 
 /** Prompt to take the values interview. Dismissible; the Profile screen always offers the interview as well. */
@@ -9,8 +10,9 @@ export function ValuesBanner({
   onStart: () => void;
   onDismiss: () => void;
 }) {
+  const theme = useTheme();
   return (
-    <View style={styles.banner}>
+    <View style={[styles.banner, { backgroundColor: theme.primary }]}>
       <Pressable style={styles.main} onPress={onStart} accessibilityRole="button">
         <Text style={styles.title}>Take the Values Interview</Text>
         <Text style={styles.sub}>
@@ -37,7 +39,6 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.md,
     marginBottom: spacing.sm,
     borderRadius: 14,
-    backgroundColor: colors.primary,
     paddingVertical: spacing.sm,
     paddingLeft: spacing.md,
   },

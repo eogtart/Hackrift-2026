@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BackHandler, Image, StyleSheet, Text, View } from "react-native";
 import type { MatchPartner } from "@hackrift/shared";
+import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
@@ -20,6 +21,7 @@ export function MatchModal({
   /** Closes the modal and opens the conversation. */
   onSendMessage: () => void;
 }) {
+  const theme = useTheme();
   // The Android back button dismisses the overlay instead of leaving the screen behind it.
   useEffect(() => {
     if (!partner) return;
@@ -34,7 +36,7 @@ export function MatchModal({
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
       <View style={styles.sheet}>
-        <Text style={styles.title}>It&apos;s a match!</Text>
+        <Text style={[styles.title, { color: theme.primary }]}>It&apos;s a match!</Text>
         {partner.photo ? <Image source={{ uri: partner.photo }} style={styles.photo} /> : null}
         <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
         <Button title="Send message" onPress={onSendMessage} style={{ alignSelf: "stretch" }} />
@@ -66,7 +68,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "stretch",
   },
-  title: { fontSize: 28, fontWeight: "800", color: colors.primary, marginBottom: spacing.md },
+  title: { fontSize: 28, fontWeight: "800", marginBottom: spacing.md },
   photo: {
     width: 160,
     height: 160,
