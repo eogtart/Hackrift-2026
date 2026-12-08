@@ -1,3 +1,4 @@
+import { EMPTY_FILTERS, deckQueryString, type SwipeFilters } from "../swipe/filterLogic";
 import type {
   AuthResponse,
   MatchesResponse,
@@ -57,8 +58,9 @@ export const profileApi = {
 };
 
 export const swipeApi = {
-  deck: (reset = false) =>
-    api.get<DeckResponse>(reset ? "/swipes/deck?reset=true" : "/swipes/deck"),
+  /** The deck for my current mode, narrowed by the Swipe filters when any are on. */
+  deck: (reset = false, filters: SwipeFilters = EMPTY_FILTERS) =>
+    api.get<DeckResponse>(`/swipes/deck${deckQueryString(filters, reset)}`),
   swipe: (input: SwipeInput) => api.post<SwipeResponse>("/swipes", input),
   quota: () => api.get<SwipeQuotaStatus>("/swipes/quota"),
 };

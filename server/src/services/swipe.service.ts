@@ -5,6 +5,7 @@ import {
   compatibilityScore,
   defaultLabelFor,
   type DeckCard,
+  type DeckFilters,
   type Mode,
   type SwipeInput,
   type SwipeResponse,
@@ -28,6 +29,23 @@ interface Preferences {
  * Dating mode also requires mutual preference: they are who I am interested in AND I am who they are interested in.
  * Friends mode skips that gender filter: any friends partner is fine.
  */
+/** Escapes regex metacharacters, so user text such as "C++" or "(CS" is matched literally and cannot break the query. */
+export const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The extra conditions of the swipe filters. Each active filter narrows the pool: university and year are exact,
+ * course is a case-insensitive partial match, interests match when the profile has at least one of them (any case).
+ */
+export function filterConditions(f: DeckFilters = {}): Record<string, unknown> {
+  const q: Record<string, unknown> = {};
+  if (f.university) q.university = f.university;
+  if (f.yearOfStudy !== undefined) q.yearOfStudy = f.yearOfStudy;
+  if (f.course?.trim()) q.course = { $regex: escapeRegex(f.course.trim()), $options: "i" };
+  if (f.interests?.length)
+    q.interests = { $in: f.interests.map((t) => new RegExp(`^${escapeRegex(t)}$`, "i")) };
+  return q;
+}
+
 const eligibility = (me: Preferences) => {
   const mode = modeOf(me);
   return {
@@ -85,18 +103,36 @@ export const DECK_POOL_SIZE = 200;
 export async function getDeck(
   userId: string,
   me: Preferences,
-  opts: { reset?: boolean } = {},
+  opts: { reset?: boolean; filters?: DeckFilters } = {},
 ): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
   const mode = modeOf(me);
-  const first = await buildDeck(userId, me);
+  const filters = opts.filters ?? {};
+  const first = await buildDeck(userId, me, { filters });
   if (first.length > 0 || !opts.reset) return first;
   // Exhausted and the user asked to see passed profiles again: delete only THIS user's passes (left) in THIS mode.
   // Pending one-sided likes are kept and come back flagged alreadyLiked so they can be re-evaluated (see
   // reevaluateSwipe). Matches, messages, the weekly quota and the other mode's swipes are never touched, and
   // active chat partners stay excluded.
-  await Swipe.deleteMany({ swiperId: uid, mode: modeFilter(mode), direction: "left" });
-  const cards = await buildDeck(userId, me, { includePendingLikes: true });
+  // With filters on, only the passes that match them are recycled: an empty filtered deck must not wipe the rest.
+  const filtered = Object.keys(filterConditions(filters)).length > 0;
+  const recyclable = filtered
+    ? {
+        targetId: {
+          $in: await Profile.distinct("userId", {
+            ...eligibility(me),
+            ...filterConditions(filters),
+          }),
+        },
+      }
+    : {};
+  await Swipe.deleteMany({
+    swiperId: uid,
+    mode: modeFilter(mode),
+    direction: "left",
+    ...recyclable,
+  });
+  const cards = await buildDeck(userId, me, { includePendingLikes: true, filters });
   const liked = new Set(
     (
       await Swipe.distinct("targetId", {
@@ -171,7 +207,7 @@ async function activePartners(uid: Types.ObjectId, mode: Mode): Promise<Types.Ob
 async function buildDeck(
   userId: string,
   me: Preferences,
-  opts: { includePendingLikes?: boolean } = {},
+  opts: { includePendingLikes?: boolean; filters?: DeckFilters } = {},
 ): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
   const mode = modeOf(me);
@@ -189,7 +225,13 @@ async function buildDeck(
   const excluded = [uid, ...swiped, ...partners];
   const myTraits = readTraits(mine);
   const rows = await Profile.aggregate<DeckRow>([
-    { $match: { ...eligibility(me), userId: { $nin: excluded } } },
+    {
+      $match: {
+        ...eligibility(me),
+        ...filterConditions(opts.filters),
+        userId: { $nin: excluded },
+      },
+    },
     {
       $lookup: {
         from: User.collection.name,

@@ -12,6 +12,7 @@ import { ProfileProvider } from "./src/profile/ProfileContext";
 import { ThemeProvider } from "./src/mode/ThemeProvider";
 import { PushNotificationProvider } from "./src/push/PushNotificationProvider";
 import { AuthScreen } from "./src/screens/AuthScreen";
+import { SwipeFiltersProvider } from "./src/swipe/SwipeFiltersContext";
 import { SocketProvider } from "./src/socket/SocketContext";
 
 function Root() {
@@ -37,19 +38,21 @@ function Root() {
   // Mounted only while signed in: logging in connects the socket, logging out disconnects it.
   return (
     <ProfileProvider onModeSwitchFailed={(title, message) => Alert.alert(title, message)}>
-      <ThemeProvider>
-        <SocketProvider>
-          <ChatStoreProvider>
-            <PushNotificationProvider>
-              <MatchProvider>
-                <MatchActionsProvider>
-                  <RootNavigator />
-                </MatchActionsProvider>
-              </MatchProvider>
-            </PushNotificationProvider>
-          </ChatStoreProvider>
-        </SocketProvider>
-      </ThemeProvider>
+      <SwipeFiltersProvider>
+        <ThemeProvider>
+          <SocketProvider>
+            <ChatStoreProvider>
+              <PushNotificationProvider>
+                <MatchProvider>
+                  <MatchActionsProvider>
+                    <RootNavigator />
+                  </MatchActionsProvider>
+                </MatchProvider>
+              </PushNotificationProvider>
+            </ChatStoreProvider>
+          </SocketProvider>
+        </ThemeProvider>
+      </SwipeFiltersProvider>
     </ProfileProvider>
   );
 }

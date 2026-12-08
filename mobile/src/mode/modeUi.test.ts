@@ -36,8 +36,10 @@ describe("Ask AI button on the Swipe screen", () => {
   it("lives in the header row next to the mode pill, in the deck, loading and empty states", () => {
     expect(swipe).not.toContain("AiFab");
     expect(swipe).not.toMatch(/position: "absolute"/);
-    expect(swipe.match(/<AiHeaderButton \/>/g)).toHaveLength(2); // loading skeleton + main view (deck and empty state)
-    expect(swipe).toMatch(/<ModePill \/>\s*<AiHeaderButton \/>/);
+    // one shared header element, used by the loading skeleton and the main view (deck and empty state)
+    expect(swipe.match(/<AiHeaderButton \/>/g)).toHaveLength(1);
+    expect(swipe.match(/\{header\}/g)).toHaveLength(2);
+    expect(swipe).toMatch(/<ModePill \/>[\s\S]*<FiltersButton[\s\S]*<AiHeaderButton \/>/);
   });
   it("is an accessible sparkles button tinted by mode that opens the AI screen", () => {
     expect(button).toContain('testID="ask-ai-button"');

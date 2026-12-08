@@ -10,12 +10,15 @@ import { AiHeaderButton } from "../components/AiHeaderButton";
 import { ValuesBanner } from "../components/ValuesBanner";
 import { SwipeDeckSkeleton } from "../components/Skeleton";
 import { Button, Centered } from "../components/ui";
+import { FiltersButton } from "../components/FiltersButton";
 import { ModePill } from "../components/ModePill";
+import { SwipeFilterModal } from "../components/SwipeFilterModal";
 import { useDeckForModeSwitch } from "../mode/modeSwitch";
 import { emptyDeckTitle, positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
 import { useProfile } from "../profile/ProfileContext";
+import { useSwipeFilters } from "../swipe/SwipeFiltersContext";
 import { cardSwipeAction, removeLikeDialog } from "../swipe/likedCard";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
@@ -46,27 +49,35 @@ export function SwipeScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
 
+  // Filters live above the tabs, so they are still on when you come back to this tab.
+  const { filters, active: filtersActive, setFilters, resetFilters } = useSwipeFilters();
+  const { profile } = useProfile();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
   // `reset` asks the server to recycle this mode's past swipes when nothing is left (matches/quota are untouched).
-  const load = useCallback(async (reset = false) => {
-    // The banner is a nicety: a failure here must never block the deck.
-    interviewApi
-      .status()
-      .then((r) => setValuesDone(r.profile.status === "completed"))
-      .catch(() => undefined);
-    try {
-      const res = await swipeApi.deck(reset);
-      setDeck(res.deck);
-      setQuota(res.quota);
-      setView({ kind: "ready" });
-    } catch (e) {
-      if (isApiError(e) && e.code === "PROFILE_INCOMPLETE") setView({ kind: "incomplete" });
-      else
-        setView({
-          kind: "error",
-          message: isApiError(e) ? e.message : "Could not reach the server.",
-        });
-    }
-  }, []);
+  const load = useCallback(
+    async (reset = false) => {
+      // The banner is a nicety: a failure here must never block the deck.
+      interviewApi
+        .status()
+        .then((r) => setValuesDone(r.profile.status === "completed"))
+        .catch(() => undefined);
+      try {
+        const res = await swipeApi.deck(reset, filters);
+        setDeck(res.deck);
+        setQuota(res.quota);
+        setView({ kind: "ready" });
+      } catch (e) {
+        if (isApiError(e) && e.code === "PROFILE_INCOMPLETE") setView({ kind: "incomplete" });
+        else
+          setView({
+            kind: "error",
+            message: isApiError(e) ? e.message : "Could not reach the server.",
+          });
+      }
+    },
+    [filters],
+  );
 
   const refreshDeck = useCallback(async () => {
     setRefreshing(true);
@@ -94,6 +105,38 @@ export function SwipeScreen() {
   }, []);
   const reload = useCallback(() => void load(), [load]);
   useDeckForModeSwitch(mode, modeSettledCount, reload, clearDeck);
+
+  // Applying or resetting starts the deck over from its first card: the old cards go and the new ones are fetched
+  // (load() changes with the filters, so the focus effect above fetches).
+  const applyFilters = (next: Parameters<typeof setFilters>[0]) => {
+    setFiltersOpen(false);
+    clearDeck();
+    setFilters(next);
+  };
+  const clearFilters = () => {
+    setFiltersOpen(false);
+    clearDeck();
+    resetFilters();
+  };
+  const header = (
+    <View style={styles.header}>
+      <ModePill />
+      <View style={styles.headerRight}>
+        <FiltersButton active={filtersActive} onPress={() => setFiltersOpen(true)} />
+        <AiHeaderButton />
+      </View>
+    </View>
+  );
+  const filterModal = (
+    <SwipeFilterModal
+      visible={filtersOpen}
+      filters={filters}
+      ownInterests={profile?.interests ?? []}
+      onApply={applyFilters}
+      onReset={clearFilters}
+      onClose={() => setFiltersOpen(false)}
+    />
+  );
 
   const outOfSwipes = quota !== null && quota.remaining <= 0;
   const top = deck[0];
@@ -163,12 +206,10 @@ export function SwipeScreen() {
   if (view.kind === "loading") {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <View style={styles.header}>
-          <ModePill />
-          <AiHeaderButton />
-        </View>
+        {header}
         <Text style={styles.quota}> </Text>
         <SwipeDeckSkeleton />
+        {filterModal}
       </SafeAreaView>
     );
   }
@@ -194,10 +235,7 @@ export function SwipeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.header}>
-        <ModePill />
-        <AiHeaderButton />
-      </View>
+      {header}
       <Text style={styles.quota} accessibilityLiveRegion="polite">
         {quota ? quotaLabel(quota) : ""}
       </Text>
@@ -262,20 +300,31 @@ export function SwipeScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={() => void refreshDeck()} />
           }
         >
-          <Centered>
-            <Text style={styles.heading}>{emptyDeckTitle(mode)}</Text>
-            <Text style={styles.body}>
-              Pull down or tap Refresh to see people you passed on in this mode.
-            </Text>
-            <Text style={styles.body}>Your matches and chats are kept.</Text>
-            <Button
-              title={refreshing ? "Refreshing..." : "See Passed Profiles"}
-              loading={refreshing}
-              onPress={() => void refreshDeck()}
-            />
-          </Centered>
+          {filtersActive ? (
+            <Centered>
+              <Text style={styles.heading} testID="no-filter-matches">
+                No profiles match your filters
+              </Text>
+              <Text style={styles.body}>Try fewer filters to see more people.</Text>
+              <Button title="Clear Filters" onPress={clearFilters} />
+            </Centered>
+          ) : (
+            <Centered>
+              <Text style={styles.heading}>{emptyDeckTitle(mode)}</Text>
+              <Text style={styles.body}>
+                Pull down or tap Refresh to see people you passed on in this mode.
+              </Text>
+              <Text style={styles.body}>Your matches and chats are kept.</Text>
+              <Button
+                title={refreshing ? "Refreshing..." : "See Passed Profiles"}
+                loading={refreshing}
+                onPress={() => void refreshDeck()}
+              />
+            </Centered>
+          )}
         </ScrollView>
       )}
+      {filterModal}
     </SafeAreaView>
   );
 }
@@ -288,6 +337,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: spacing.md,
   },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   deck: { flex: 1 },
   emptyScroll: { flexGrow: 1 },
   safe: { flex: 1, backgroundColor: colors.bg },

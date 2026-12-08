@@ -26,5 +26,7 @@ profileSchema.index({ isActive: 1, gender: 1, interestedIn: 1 }); // deck: mutua
 profileSchema.index({ university: 1 });
 // The deck only ever looks inside one mode's active pool. (`isActive` is this app's "discoverable" flag.)
 profileSchema.index({ mode: 1, isActive: 1 });
+// Filtered decks (university / year of study) inside one mode.
+profileSchema.index({ mode: 1, university: 1, yearOfStudy: 1 });
 
 export const Profile = model("Profile", profileSchema);

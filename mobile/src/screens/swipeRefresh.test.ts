@@ -1,3 +1,4 @@
+import { EMPTY_FILTERS, deckQueryString } from "../swipe/filterLogic";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,7 +21,9 @@ describe("SwipeScreen refresh wiring (source-level)", () => {
 
   it("the endpoint adds ?reset=true only when asked", () => {
     const api = src("../api/endpoints.ts");
-    expect(api).toContain('reset ? "/swipes/deck?reset=true" : "/swipes/deck"');
+    expect(api).toContain("deckQueryString(filters, reset)");
+    expect(deckQueryString(EMPTY_FILTERS, false)).toBe("");
+    expect(deckQueryString(EMPTY_FILTERS, true)).toBe("?reset=true");
   });
 
   it("re-evaluation feedback: retracted like, active-match protection, and the already-liked pill", () => {

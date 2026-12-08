@@ -25,9 +25,16 @@ swipesRouter.get(
   validate({ query: deckQuerySchema }),
   requireCompleteProfile,
   asyncHandler(async (req, res) => {
+    const query = req.query as unknown as DeckQuery;
     const [deck, quota] = await Promise.all([
       getDeck(req.userId!, res.locals.profile, {
-        reset: (req.query as unknown as DeckQuery).reset,
+        reset: query.reset,
+        filters: {
+          university: query.university,
+          yearOfStudy: query.yearOfStudy,
+          course: query.course,
+          interests: query.interests,
+        },
       }),
       getSwipeQuota(req.userId!),
     ]);
