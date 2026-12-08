@@ -40,7 +40,7 @@ export function rotationDeg(translationX: number, width: number): number {
   return clamp(translationX / (width / 2), -1, 1) * MAX_ROTATION_DEG;
 }
 
-/** Opacity (0..1) of the LIKE / NOPE stamp. It fades in as the drag approaches the commit threshold. */
+/** Opacity (0..1) of the like (check) / pass (X) badge. It fades in as the drag approaches the commit threshold. */
 export function stampOpacity(
   translationX: number,
   width: number,
@@ -55,4 +55,17 @@ export function stampOpacity(
 export function exitTarget(direction: SwipeDirection, width: number): number {
   "worklet";
   return (direction === "right" ? 1 : -1) * width * 1.4;
+}
+
+/** Card background while dragging: pass (left) tint, neutral at rest, like (right) tint. */
+export const SWIPE_TINT_COLORS = ["#FCE8E8", "#FFFFFF", "#E6F7EC"] as const;
+
+/**
+ * Input range for interpolateColor: [-threshold, 0, threshold]. Always strictly increasing (monotonic), which
+ * interpolateColor requires. The tint is fully reached exactly where the swipe commits.
+ */
+export function tintInputRange(width: number): [number, number, number] {
+  "worklet";
+  const t = Math.max(1, swipeThreshold(width)); // never 0, so the range cannot collapse on a zero-width layout
+  return [-t, 0, t];
 }

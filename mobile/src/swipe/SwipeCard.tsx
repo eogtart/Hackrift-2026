@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  interpolateColor,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -9,12 +10,14 @@ import Animated, {
 } from "react-native-reanimated";
 import type { DeckCard } from "@hackrift/shared";
 import { DeckCardView } from "../components/DeckCardView";
-import { colors } from "../theme";
+import { colors, spacing } from "../theme";
 import {
   decideSwipe,
   exitTarget,
   rotationDeg,
   stampOpacity,
+  SWIPE_TINT_COLORS,
+  tintInputRange,
   type SwipeDirection,
 } from "./swipeGesture";
 
@@ -50,6 +53,7 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   ref,
 ) {
   const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = screenWidth - spacing.md * 2;
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   const exiting = useSharedValue(false);
@@ -106,6 +110,10 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   );
 
   const cardStyle = useAnimatedStyle(() => ({
+    // The whole card surface shifts: soft red dragging left, white at rest, soft green dragging right.
+    backgroundColor: interpolateColor(tx.value, tintInputRange(screenWidth), [
+      ...SWIPE_TINT_COLORS,
+    ]),
     transform: [
       { translateX: tx.value },
       { translateY: ty.value },
@@ -113,23 +121,32 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       { scale: 0.94 + 0.06 * lift.value },
     ],
   }));
-  const likeStyle = useAnimatedStyle(() => ({
+  // Icon badges (no text): fade in with the drag, fully visible at the commit threshold.
+  const likeBadge = useAnimatedStyle(() => ({
     opacity: stampOpacity(tx.value, screenWidth, "right"),
   }));
-  const nopeStyle = useAnimatedStyle(() => ({
+  const nopeBadge = useAnimatedStyle(() => ({
     opacity: stampOpacity(tx.value, screenWidth, "left"),
   }));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={active ? "box-none" : "none"}>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.card, cardStyle]}>
+        <Animated.View style={[styles.card, { width: cardWidth }, cardStyle]}>
           <DeckCardView card={card} />
-          <Animated.View style={[styles.stamp, styles.like, likeStyle]} pointerEvents="none">
-            <Text style={[styles.stampText, { color: colors.like }]}>LIKE</Text>
+          <Animated.View
+            style={[styles.badge, styles.likeBadge, likeBadge]}
+            pointerEvents="none"
+            accessibilityElementsHidden
+          >
+            <Text style={[styles.badgeIcon, { color: colors.like }]}>✓</Text>
           </Animated.View>
-          <Animated.View style={[styles.stamp, styles.nope, nopeStyle]} pointerEvents="none">
-            <Text style={[styles.stampText, { color: colors.nope }]}>NOPE</Text>
+          <Animated.View
+            style={[styles.badge, styles.nopeBadge, nopeBadge]}
+            pointerEvents="none"
+            accessibilityElementsHidden
+          >
+            <Text style={[styles.badgeIcon, { color: colors.nope }]}>✕</Text>
           </Animated.View>
         </Animated.View>
       </GestureDetector>
@@ -138,17 +155,26 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
 });
 
 const styles = StyleSheet.create({
-  card: { flex: 1, alignItems: "center" },
-  stamp: {
-    position: "absolute",
-    top: 36,
-    borderWidth: 4,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    backgroundColor: "rgba(255,255,255,0.8)",
+  card: {
+    flex: 1,
+    alignSelf: "center",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
   },
-  like: { left: 28, borderColor: colors.like, transform: [{ rotate: "-14deg" }] },
-  nope: { right: 28, borderColor: colors.nope, transform: [{ rotate: "14deg" }] },
-  stampText: { fontSize: 32, fontWeight: "900", letterSpacing: 2 },
+  badge: {
+    position: "absolute",
+    top: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.92)",
+    elevation: 3,
+  },
+  likeBadge: { left: 22 },
+  nopeBadge: { right: 22 },
+  badgeIcon: { fontSize: 24, fontWeight: "900" },
 });

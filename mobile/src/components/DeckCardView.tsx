@@ -13,17 +13,19 @@ import { colors, spacing } from "../theme";
 
 export function DeckCardView({ card }: { card: DeckCard }) {
   const { width } = useWindowDimensions();
-  const cardWidth = width - spacing.md * 2;
+  // card width minus the card border and the photo's inset on both sides
+  const photoWidth = width - spacing.md * 2 - 2 - spacing.sm * 2;
   const [page, setPage] = useState(0);
   const last = card.photos.length - 1;
 
   return (
-    <ScrollView style={[styles.card, { width: cardWidth }]} showsVerticalScrollIndicator={false}>
-      <View>
+    <ScrollView style={styles.card} showsVerticalScrollIndicator={false}>
+      {/* The photo sits in its own rounded, clipped wrapper above the card surface, which is tinted by SwipeCard. */}
+      <View style={styles.photoWrap}>
         {/* Photos change by tapping the right/left half. A horizontal ScrollView here would compete with the drag-to-swipe gesture. */}
         <Image
           source={{ uri: card.photos[page] }}
-          style={{ width: cardWidth, height: cardWidth * 1.15 }}
+          style={{ width: photoWidth, height: photoWidth * 1.1 }}
           resizeMode="cover"
         />
         {last > 0 ? (
@@ -75,13 +77,13 @@ export function DeckCardView({ card }: { card: DeckCard }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    alignSelf: "center",
-    borderRadius: 18,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.border,
+  // No background, border or radius here: the animated card surface in SwipeCard provides them.
+  card: { flex: 1 },
+  photoWrap: {
+    margin: spacing.sm,
+    borderRadius: 14,
     overflow: "hidden",
+    backgroundColor: colors.chip,
   },
   tapRow: { flex: 1, flexDirection: "row" },
   tapZone: { flex: 1 },

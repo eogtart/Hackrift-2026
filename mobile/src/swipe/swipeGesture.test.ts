@@ -5,7 +5,9 @@ import {
   exitTarget,
   rotationDeg,
   stampOpacity,
+  SWIPE_TINT_COLORS,
   swipeThreshold,
+  tintInputRange,
 } from "./swipeGesture";
 
 const W = 400; // threshold = 120
@@ -67,5 +69,19 @@ describe("exitTarget", () => {
   it("is fully off screen on the chosen side", () => {
     expect(exitTarget("right", W)).toBeGreaterThan(W);
     expect(exitTarget("left", W)).toBeLessThan(-W);
+  });
+});
+
+describe("card tint", () => {
+  it("input range is [-threshold, 0, threshold] and strictly increasing for any layout width", () => {
+    expect(tintInputRange(W)).toEqual([-120, 0, 120]);
+    for (const w of [0, 1, 50, 360, 412, 1080]) {
+      const [a, b, c] = tintInputRange(w);
+      expect(a).toBeLessThan(b);
+      expect(b).toBeLessThan(c);
+    }
+  });
+  it("maps left to the soft red, rest to white and right to the soft green", () => {
+    expect(SWIPE_TINT_COLORS).toEqual(["#FCE8E8", "#FFFFFF", "#E6F7EC"]);
   });
 });
