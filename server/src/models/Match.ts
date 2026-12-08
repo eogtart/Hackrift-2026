@@ -8,8 +8,8 @@ const matchSchema = new Schema(
       validate: (v: unknown[]) => v.length === 2,
       required: true,
     },
-    /** Sorted "<idA>_<idB>" so a pair can match only once. */
-    pairKey: { type: String, required: true, unique: true },
+    /** Sorted "<idA>_<idB>". Unique together with `mode`: a pair has at most one match per mode. */
+    pairKey: { type: String, required: true },
     status: { type: String, enum: MATCH_STATUSES, default: "active" },
     /** The mode both people were in when they matched. Immutable: switching mode later never changes it. */
     mode: { type: String, enum: MODES, required: true, default: "study", immutable: true },
@@ -21,6 +21,7 @@ const matchSchema = new Schema(
   },
   { timestamps: true },
 );
+matchSchema.index({ pairKey: 1, mode: 1 }, { unique: true }); // one match per pair PER MODE
 matchSchema.index({ userIds: 1, status: 1, lastMessageAt: -1 });
 
 export const Match = model("Match", matchSchema);
