@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { View } from "react-native";
 import { chatTargetFromPartner } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { MatchModal } from "../components/MatchModal";
@@ -62,8 +63,11 @@ export function MatchProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ showMatch }), [showMatch]);
   return (
     <MatchContext.Provider value={value}>
-      {children}
-      <MatchModal partner={active?.partner ?? null} onClose={close} onSendMessage={sendMessage} />
+      {/* A full-size container: the match overlay fills it and is drawn over the navigator. */}
+      <View style={{ flex: 1 }}>
+        {children}
+        <MatchModal partner={active?.partner ?? null} onClose={close} onSendMessage={sendMessage} />
+      </View>
     </MatchContext.Provider>
   );
 }

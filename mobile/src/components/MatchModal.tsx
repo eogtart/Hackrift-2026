@@ -1,8 +1,15 @@
-import { Image, Modal, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { BackHandler, Image, StyleSheet, Text, View } from "react-native";
 import type { MatchPartner } from "@hackrift/shared";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
+/**
+ * "It's a match!" as a plain full-screen overlay, NOT react-native's <Modal>. Rendered at the app root, the native
+ * Modal on Android (new architecture) mounted its content in the main window at a squeezed size, leaving a 160px photo
+ * and two stacked buttons floating over the swipe card. An overlay is ordinary layout: it fills its parent and sits
+ * above the navigator through zIndex/elevation. The parent must be a full-size View (see MatchProvider).
+ */
 export function MatchModal({
   partner,
   onClose,
@@ -13,35 +20,40 @@ export function MatchModal({
   /** Closes the modal and opens the conversation. */
   onSendMessage: () => void;
 }) {
+  // The Android back button dismisses the overlay instead of leaving the screen behind it.
+  useEffect(() => {
+    if (!partner) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [partner, onClose]);
+
+  if (!partner) return null;
   return (
-    <Modal visible={partner !== null} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <Text style={styles.title}>It&apos;s a match!</Text>
-          {partner ? (
-            <>
-              {partner.photo ? (
-                <Image source={{ uri: partner.photo }} style={styles.photo} />
-              ) : null}
-              <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
-            </>
-          ) : null}
-          <Button title="Send message" onPress={onSendMessage} style={{ alignSelf: "stretch" }} />
-          <Button
-            title="Keep swiping"
-            variant="outline"
-            onPress={onClose}
-            style={{ alignSelf: "stretch", marginTop: spacing.sm }}
-          />
-        </View>
+    <View style={styles.backdrop} accessibilityViewIsModal>
+      <View style={styles.sheet}>
+        <Text style={styles.title}>It&apos;s a match!</Text>
+        {partner.photo ? <Image source={{ uri: partner.photo }} style={styles.photo} /> : null}
+        <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
+        <Button title="Send message" onPress={onSendMessage} style={{ alignSelf: "stretch" }} />
+        <Button
+          title="Keep swiping"
+          variant="outline"
+          onPress={onClose}
+          style={{ alignSelf: "stretch", marginTop: spacing.sm }}
+        />
       </View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 1000, // above the navigator
+    elevation: 1000,
     backgroundColor: "rgba(0,0,0,0.6)",
     alignItems: "center",
     justifyContent: "center",
