@@ -17,7 +17,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "KakiCampus needs access to your photos so you can add pictures to your profile."
+          "photosPermission": "KakiCampus needs access to your photos so you can add pictures to your profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],
@@ -26,7 +28,11 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1E90FF"
-      }
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.hackrift.app"
@@ -39,6 +45,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9bae59c9-c5f2-4122-a0c0-1538f820e882"
+      }
     }
   }
 }
