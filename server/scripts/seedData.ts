@@ -119,7 +119,7 @@ export const MALES: Persona[] = [
 
 export const FEMALES: Persona[] = [
   {
-    name: "Sarah Tan",
+    name: "Tan Wei Ling",
     born: "2003-03-19",
     university: "NUS",
     course: "Pharmacy",
@@ -128,7 +128,7 @@ export const FEMALES: Persona[] = [
     interests: ["Baking", "Yoga", "Dramas", "Picnics"],
   },
   {
-    name: "Chloe Ng",
+    name: "Chloe Teo",
     born: "2004-10-02",
     university: "NTU",
     course: "Communication Studies",
@@ -137,7 +137,7 @@ export const FEMALES: Persona[] = [
     interests: ["Photography", "Travel", "Concerts", "Thrifting"],
   },
   {
-    name: "Rachel Lim",
+    name: "Rachel Chua",
     born: "2002-05-11",
     university: "SMU",
     course: "Law",
@@ -146,7 +146,7 @@ export const FEMALES: Persona[] = [
     interests: ["Mooting", "Desserts", "Pilates", "Reading"],
   },
   {
-    name: "Jia Hui",
+    name: "Lim Jia Min",
     born: "2003-09-27",
     university: "SIT",
     course: "Nursing",
@@ -155,16 +155,16 @@ export const FEMALES: Persona[] = [
     interests: ["Cooking", "Walks", "K-dramas", "Volunteering"],
   },
   {
-    name: "Priya Nair",
+    name: "Nicole Ong",
     born: "2004-02-23",
     university: "NUS",
     course: "Data Science",
     year: 2,
-    bio: "Numbers, chai and climbing walls. Competitive about board games, I admit it.",
-    interests: ["Bouldering", "Data viz", "Board games", "Chai"],
+    bio: "Numbers, bubble tea and climbing walls. Competitive about board games, I admit it.",
+    interests: ["Bouldering", "Data viz", "Board games", "Bubble tea"],
   },
   {
-    name: "Amanda Chan",
+    name: "Sarah Ng",
     born: "2002-11-15",
     university: "NTU",
     course: "Biomedical Sciences",
@@ -173,7 +173,7 @@ export const FEMALES: Persona[] = [
     interests: ["Iced latte", "Hiking", "Piano", "Museums"],
   },
   {
-    name: "Aisyah Rahman",
+    name: "Chan Xin Yi",
     born: "2005-01-18",
     university: "SUTD",
     course: "Engineering Systems and Design",
@@ -182,7 +182,7 @@ export const FEMALES: Persona[] = [
     interests: ["Robotics", "Road trips", "Music", "Baking"],
   },
   {
-    name: "Mei Ling",
+    name: "Goh Shu Hui",
     born: "2003-06-30",
     university: "SUSS",
     course: "Psychology",
@@ -191,7 +191,7 @@ export const FEMALES: Persona[] = [
     interests: ["Tea", "Journaling", "Therapy podcasts", "Gardening"],
   },
   {
-    name: "Hannah Teo",
+    name: "Valerie Yeo",
     born: "2004-08-12",
     university: "SMU",
     course: "Business Management",
@@ -200,7 +200,7 @@ export const FEMALES: Persona[] = [
     interests: ["Entrepreneurship", "Nightlife", "Fashion", "Travel"],
   },
   {
-    name: "Grace Lee",
+    name: "Amanda Seah",
     born: "2003-12-04",
     university: "NUS",
     course: "Arts and Social Sciences",
@@ -210,23 +210,37 @@ export const FEMALES: Persona[] = [
   },
 ];
 
-/**
- * Portraits from randomuser.me: fixed, gender-matched JPEG files (no redirects, no API key, no rate-limited search),
- * https://randomuser.me/api/portraits/{men|women}/<10 + n>.jpg for the n-th man / woman (see PORTRAIT_OVERRIDES). Raster only: React Native's
- * <Image> on Android cannot draw SVGs. The files are 128x128, so they look soft on a full-width card.
- */
-export const portraitUrl = (gender: Student["gender"], n: number) =>
-  `https://randomuser.me/api/portraits/${gender === "male" ? "men" : "women"}/${PORTRAIT_OVERRIDES[gender][n] ?? 10 + n}.jpg`;
+/** Unsplash photo ids (free licence) of young East/Southeast Asian women, checked by eye. One per woman, in order. */
+export const FEMALE_PORTRAIT_IDS = [
+  "photo-1513097633097-329a3a64e0d4",
+  "photo-1695757002354-8bca71d087c7",
+  "photo-1758600587839-56ba05596c69",
+  "photo-1758600587815-b654d1405e83",
+  "photo-1773899337978-b8d83bd9b783",
+  "photo-1589525231707-f2de2428f59c",
+  "photo-1657830582172-b1eb2880f497",
+  "photo-1616325629936-99a9013c29c6",
+  "photo-1784807924445-3a0500abba1d",
+  "photo-1534751516642-a1af1ef26a56",
+] as const;
 
 /**
- * Personas whose default portrait (10 + n) looked wrong, so they use a hand-picked file instead (checked by eye):
- *  - men/13 (male3) is an older man in a suit; men/15 (male5) and men/17 (male7) are the same photo;
- *  - women/14 (female4) looks middle-aged.
- * The replacements are young, clear single-person portraits that nobody else in the seed uses.
+ * Portraits. Men: randomuser.me, fixed JPEG files, https://randomuser.me/api/portraits/men/<10 + n>.jpg for the n-th
+ * man (see PORTRAIT_OVERRIDES). Women: 600x600 face-cropped JPEGs from images.unsplash.com (FEMALE_PORTRAIT_IDS), so the
+ * seed looks like a Singapore campus. Raster only: React Native's <Image> on Android cannot draw SVGs.
+ */
+export const portraitUrl = (gender: Student["gender"], n: number) =>
+  gender === "male"
+    ? `https://randomuser.me/api/portraits/men/${PORTRAIT_OVERRIDES.male[n] ?? 10 + n}.jpg`
+    : `https://images.unsplash.com/${FEMALE_PORTRAIT_IDS[n - 1]}?w=600&h=600&fit=crop&crop=faces&auto=format&q=80`;
+
+/**
+ * Men whose default portrait (10 + n) looked wrong, so they use a hand-picked file instead (checked by eye):
+ * men/13 (male3) is an older man in a suit; men/15 (male5) and men/17 (male7) are the same photo.
  */
 export const PORTRAIT_OVERRIDES: Record<Student["gender"], Record<number, number>> = {
   male: { 3: 4, 5: 45, 7: 42 },
-  female: { 4: 42 },
+  female: {},
 };
 
 /** Small seeded PRNG (mulberry32): "random" scores that are the same on every run, so a screenshot is repeatable. */

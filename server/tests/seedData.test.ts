@@ -1,6 +1,7 @@
 import { profileSchema, TRAIT_KEYS, valuesTraitsSchema } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
 import {
+  FEMALE_PORTRAIT_IDS,
   MOCK_EMAIL,
   PORTRAIT_OVERRIDES,
   STUDENTS,
@@ -50,23 +51,48 @@ describe("seed students", () => {
     );
   });
 
-  it("each has a deterministic gender-matched randomuser.me JPEG, 10 + n unless hand-picked", () => {
+  it("men keep their deterministic randomuser.me JPEG (10 + n unless hand-picked)", () => {
     expect(portraitUrl("male", 1)).toBe("https://randomuser.me/api/portraits/men/11.jpg");
-    expect(portraitUrl("female", 10)).toBe("https://randomuser.me/api/portraits/women/20.jpg");
-    for (const s of STUDENTS) {
-      const id = PORTRAIT_OVERRIDES[s.gender][s.n] ?? 10 + s.n;
-      expect(s.avatar).toBe(
-        `https://randomuser.me/api/portraits/${s.gender === "male" ? "men" : "women"}/${id}.jpg`,
-      );
-      expect(s.avatar).toMatch(/\.jpg$/);
-      expect(s.avatar).not.toMatch(/svg|unsplash|thispersondoesnotexist/i);
+    for (const s of STUDENTS.filter((x) => x.gender === "male")) {
+      const id = PORTRAIT_OVERRIDES.male[s.n] ?? 10 + s.n;
+      expect(s.avatar).toBe(`https://randomuser.me/api/portraits/men/${id}.jpg`);
     }
+  });
+
+  it("women have a unique 600x600 face-cropped Unsplash portrait each", () => {
+    const women = STUDENTS.filter((s) => s.gender === "female");
+    expect(FEMALE_PORTRAIT_IDS).toHaveLength(10);
+    expect(new Set(FEMALE_PORTRAIT_IDS).size).toBe(10);
+    for (const s of women) {
+      expect(s.avatar).toBe(portraitUrl("female", s.n));
+      expect(s.avatar).toMatch(
+        /^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?w=600&h=600&fit=crop&crop=faces/,
+      );
+      expect(s.avatar).not.toMatch(/svg|source\.unsplash|randomuser|thispersondoesnotexist/i);
+    }
+    expect(new Set(women.map((s) => s.avatar)).size).toBe(10);
     expect(new Set(STUDENTS.map((s) => s.avatar)).size).toBe(20);
   });
 
-  it("the four unrealistic photos are replaced: no duplicate face, no suit-and-tie, no middle-aged portrait", () => {
+  it("the women have Singaporean Chinese names", () => {
+    const names = STUDENTS.filter((s) => s.gender === "female").map((s) => s.name);
+    expect(names).toEqual([
+      "Tan Wei Ling",
+      "Chloe Teo",
+      "Rachel Chua",
+      "Lim Jia Min",
+      "Nicole Ong",
+      "Sarah Ng",
+      "Chan Xin Yi",
+      "Goh Shu Hui",
+      "Valerie Yeo",
+      "Amanda Seah",
+    ]);
+  });
+
+  it("the unrealistic male photos are replaced: no duplicate face, no suit-and-tie", () => {
     const urls = STUDENTS.map((s) => s.avatar);
-    for (const bad of ["men/13", "men/15", "men/17", "women/14"]) {
+    for (const bad of ["men/13", "men/15", "men/17"]) {
       expect(
         urls.some((u) => u.includes(`/${bad}.jpg`)),
         bad,
@@ -76,7 +102,6 @@ describe("seed students", () => {
     expect(byEmail["male3@test.com"]).toContain("/men/4.jpg");
     expect(byEmail["male5@test.com"]).toContain("/men/45.jpg");
     expect(byEmail["male7@test.com"]).toContain("/men/42.jpg");
-    expect(byEmail["female4@test.com"]).toContain("/women/42.jpg");
     // men/15 and men/17 are the same photo: a replaced id must not bring one back
     expect(urls.filter((u) => /\/men\/(15|17)\.jpg$/.test(u))).toHaveLength(0);
   });
