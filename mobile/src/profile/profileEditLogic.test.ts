@@ -6,7 +6,10 @@ import {
   bioCounter,
   buildPatch,
   draftFromProfile,
-  dummyPhotoUrl,
+  DUMMY_AVATAR_IDS,
+  avatarUrl,
+  limitInterestedIn,
+  pickDummyPhoto,
   hasChanges,
   interestOptions,
   limitInterests,
@@ -47,9 +50,39 @@ describe("buildPatch", () => {
       photos: [...d.photos, "https://x.test/b.jpg"],
     });
   });
+  it("includes displayName (trimmed) and interestedIn when they change", () => {
+    const d = draftFromProfile(saved);
+    expect(buildPatch(saved, { ...d, displayName: "  Annabel  " })).toEqual({
+      displayName: "Annabel",
+    });
+    expect(buildPatch(saved, { ...d, displayName: "  Ann " })).toEqual({});
+    expect(buildPatch(saved, { ...d, interestedIn: ["male", "female"] })).toEqual({
+      interestedIn: ["male", "female"],
+    });
+  });
+  it("treats interestedIn as a set: the same genders in another order is not a change", () => {
+    const two = { ...saved, interestedIn: ["male", "female"] as ProfileDto["interestedIn"] };
+    expect(buildPatch(two, { ...draftFromProfile(two), interestedIn: ["female", "male"] })).toEqual(
+      {},
+    );
+  });
   it("never includes a locked field", () => {
-    const patch = buildPatch(saved, { bio: "x", interests: [], photos: ["https://x.test/a.jpg"] });
-    expect(Object.keys(patch).sort()).toEqual(["bio", "interests", "photos"]);
+    const patch = buildPatch(saved, {
+      displayName: "New",
+      interestedIn: ["female"],
+      bio: "x",
+      interests: [],
+      photos: ["https://x.test/a.jpg"],
+    });
+    expect(Object.keys(patch).sort()).toEqual([
+      "bio",
+      "displayName",
+      "interestedIn",
+      "interests",
+      "photos",
+    ]);
+    for (const locked of ["gender", "birthDate", "university", "course", "yearOfStudy"])
+      expect(patch).not.toHaveProperty(locked);
   });
   it("sends an empty bio to clear it, and treats a missing bio as empty", () => {
     expect(buildPatch(saved, { ...draftFromProfile(saved), bio: "" })).toEqual({ bio: "" });
@@ -74,6 +107,8 @@ describe("validatePatch uses the server's schema", () => {
   });
   it("rejects no photos, a long bio and too many interests, by field", () => {
     expect(validatePatch({ photos: [] }).photos).toMatch(/at least one photo/i);
+    expect(validatePatch({ interestedIn: [] }).interestedIn).toBeTruthy();
+    expect(validatePatch({ displayName: "  " }).displayName).toBeTruthy();
     expect(validatePatch({ bio: "x".repeat(BIO_MAX + 1) }).bio).toBeTruthy();
     expect(
       validatePatch({ interests: Array.from({ length: MAX_INTERESTS + 1 }, (_, i) => `i${i}`) })
@@ -113,10 +148,25 @@ describe("photos", () => {
       value: ["https://x.test/b.jpg"],
     });
   });
-  it("dummy photos are stable per seed and url-safe", () => {
-    expect(dummyPhotoUrl("abc")).toBe("https://picsum.photos/seed/abc/400");
-    expect(dummyPhotoUrl("a b/c")).toBe("https://picsum.photos/seed/a%20b%2Fc/400");
-    expect(addPhotoUrl(one, dummyPhotoUrl("abc")).ok).toBe(true);
+  it("dummy photos are pravatar JPEG portraits from the vetted adult list, never one already used", () => {
+    expect(avatarUrl(12)).toBe("https://i.pravatar.cc/400?img=12");
+    const all = DUMMY_AVATAR_IDS.map(avatarUrl);
+    expect(new Set(DUMMY_AVATAR_IDS).size).toBe(DUMMY_AVATAR_IDS.length);
+    for (const id of DUMMY_AVATAR_IDS) expect(id >= 1 && id <= 70).toBe(true);
+    for (const id of [2, 4, 17, 37, 42, 46, 63, 65, 66, 69, 70])
+      expect(DUMMY_AVATAR_IDS).not.toContain(id); // children / elderly
+    for (let i = 0; i < 50; i++) {
+      const url = pickDummyPhoto(one)!;
+      expect(all).toContain(url);
+      expect(addPhotoUrl(one, url).ok).toBe(true);
+    }
+    expect(pickDummyPhoto([], () => 0)).toBe(avatarUrl(DUMMY_AVATAR_IDS[0]!));
+    expect(pickDummyPhoto([], () => 0.9999999)).toBe(avatarUrl(DUMMY_AVATAR_IDS.at(-1)!));
+    // skips ids already in the profile, and gives up (null) only when every one is used
+    expect(pickDummyPhoto([avatarUrl(DUMMY_AVATAR_IDS[0]!)], () => 0)).toBe(
+      avatarUrl(DUMMY_AVATAR_IDS[1]!),
+    );
+    expect(pickDummyPhoto(all)).toBeNull();
   });
 });
 
@@ -124,6 +174,10 @@ describe("misc", () => {
   it("counts bio characters", () => {
     expect(bioCounter("")).toBe(`0/${BIO_MAX}`);
     expect(bioCounter("hello")).toBe(`5/${BIO_MAX}`);
+  });
+  it("keeps at least one interestedIn gender", () => {
+    expect(limitInterestedIn([]).ok).toBe(false);
+    expect(limitInterestedIn(["male"])).toEqual({ ok: true, value: ["male"] });
   });
   it("limits interests", () => {
     expect(limitInterests(["a"]).ok).toBe(true);

@@ -11,7 +11,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import { INTEREST_OPTIONS, MAX_INTERESTS, MAX_PHOTOS, type ProfileDto } from "@hackrift/shared";
+import {
+  GENDERS,
+  INTEREST_OPTIONS,
+  MAX_INTERESTS,
+  MAX_PHOTOS,
+  type Gender,
+  type ProfileDto,
+} from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
@@ -22,7 +29,8 @@ import {
   bioCounter,
   buildPatch,
   draftFromProfile,
-  dummyPhotoUrl,
+  limitInterestedIn,
+  pickDummyPhoto,
   hasChanges,
   interestOptions,
   limitInterests,
@@ -79,6 +87,16 @@ function Editor({ profile }: { profile: ProfileDto }) {
     if (!res.ok) return fail("interests", res.error);
     clear("interests");
     setDraft((d) => ({ ...d, interests: res.value }));
+  };
+  const setInterestedIn = (next: Gender[]) => {
+    const res = limitInterestedIn(next);
+    if (!res.ok) return fail("interestedIn", res.error);
+    clear("interestedIn");
+    setDraft((d) => ({ ...d, interestedIn: res.value }));
+  };
+  const addDummyPhoto = () => {
+    const url = pickDummyPhoto(draft.photos);
+    if (url) addPhoto(addPhotoUrl(draft.photos, url));
   };
   const addPhoto = (res: ReturnType<typeof addPhotoUrl>) => {
     if (!res.ok) return fail("photos", res.error);
@@ -162,16 +180,28 @@ function Editor({ profile }: { profile: ProfileDto }) {
               title="Generate dummy photo"
               variant="outline"
               disabled={draft.photos.length >= MAX_PHOTOS}
-              onPress={() =>
-                addPhoto(
-                  addPhotoUrl(draft.photos, dummyPhotoUrl(Math.random().toString(36).slice(2, 10))),
-                )
-              }
+              onPress={addDummyPhoto}
               style={styles.half}
             />
           </View>
 
           <Text style={[styles.section, { marginTop: spacing.lg }]}>About you</Text>
+          <Field
+            label="Display name"
+            value={draft.displayName}
+            onChangeText={(displayName) => setDraft((d) => ({ ...d, displayName }))}
+            error={errors.displayName}
+            maxLength={50}
+          />
+          <ChipGroup
+            label="Interested in"
+            options={GENDERS}
+            selected={draft.interestedIn}
+            onChange={setInterestedIn}
+            multi
+            format={labelize}
+            error={errors.interestedIn}
+          />
           <Field
             label={`Bio  ${bioCounter(draft.bio)}`}
             value={draft.bio}
@@ -192,13 +222,8 @@ function Editor({ profile }: { profile: ProfileDto }) {
 
           <Text style={[styles.section, { marginTop: spacing.lg }]}>Locked</Text>
           <Text style={styles.note}>Contact support to change these.</Text>
-          <LockedField label="Display name" value={profile.displayName} />
           <LockedField label="Age" value={`${profile.age} (born ${profile.birthDate})`} />
           <LockedField label="Gender" value={labelize(profile.gender)} />
-          <LockedField
-            label="Interested in"
-            value={profile.interestedIn.map(labelize).join(", ")}
-          />
           <LockedField label="University" value={profile.university} />
 
           {message ? (

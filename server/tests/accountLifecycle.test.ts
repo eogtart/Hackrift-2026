@@ -67,10 +67,57 @@ describe("PUT /profile/me: partial edits", () => {
     expect((await get(tokens.accessToken)).body.profile).toEqual(res.body.profile); // persisted, not just echoed
   });
 
-  it("edits all four editable fields at once", async () => {
+  it("edits displayName and interestedIn, and they persist", async () => {
+    const { tokens } = await registerWithProfile();
+    const res = await put(tokens.accessToken, {
+      displayName: "  Annabel Tan  ",
+      interestedIn: ["male", "female"],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.profile).toMatchObject({
+      displayName: "Annabel Tan", // trimmed by the schema
+      interestedIn: ["male", "female"],
+      bio: "Coffee and climbing.", // untouched
+      gender: "female",
+    });
+    const stored = await Profile.findOne({ userId: res.body.profile.userId }).lean();
+    expect(stored).toMatchObject({ displayName: "Annabel Tan", interestedIn: ["male", "female"] });
+    expect((await get(tokens.accessToken)).body.profile).toEqual(res.body.profile);
+  });
+
+  it("changing interestedIn changes who is on the deck", async () => {
+    const { tokens } = await registerWithProfile({ gender: "male", interestedIn: ["female"] });
+    await seedProfiledUser({ gender: "female", interestedIn: ["male"], displayName: "Bea" });
+    const deck = () => request(app).get("/api/v1/swipes/deck").set(bearer(tokens.accessToken));
+    expect((await deck()).body.deck.map((c: { displayName: string }) => c.displayName)).toEqual([
+      "Bea",
+    ]);
+    await put(tokens.accessToken, { interestedIn: ["male"] });
+    expect((await deck()).body.deck).toEqual([]);
+  });
+
+  it("requires a valid, non-empty interestedIn and a non-blank displayName", async () => {
+    const { tokens } = await registerWithProfile();
+    for (const bad of [
+      { interestedIn: [] },
+      { interestedIn: ["robot"] },
+      { interestedIn: "male" },
+      { displayName: "" },
+      { displayName: "   " },
+    ]) {
+      expect((await put(tokens.accessToken, bad)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await get(tokens.accessToken)).body.profile).toMatchObject({
+      displayName: "Ann",
+      interestedIn: ["male"],
+    });
+  });
+
+  it("edits all five editable fields at once", async () => {
     const { tokens } = await registerWithProfile();
     const body = {
       displayName: "Annabel",
+      interestedIn: ["female"],
       bio: "Hi",
       interests: ["Gaming", "Music"],
       photos: ["https://picsum.photos/seed/a/400", "https://picsum.photos/seed/b/400"],
@@ -124,12 +171,13 @@ describe("PUT /profile/me: partial edits", () => {
     const before = (await get(tokens.accessToken)).body.profile;
     for (const locked of [
       { gender: "male" },
-      { interestedIn: ["male", "female"] },
       { birthDate: "2001-01-01" },
       { university: "NTU" },
       { course: "Law" },
       { yearOfStudy: 3 },
       { bio: "ok", gender: "male" }, // a locked field next to a valid one must not slip through
+      { displayName: "New", university: "NTU" },
+      { interestedIn: ["female"], birthDate: "2001-01-01" },
     ]) {
       const res = await put(tokens.accessToken, locked);
       expect(res.status, JSON.stringify(locked)).toBe(400);

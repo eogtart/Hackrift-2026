@@ -3,6 +3,7 @@ import {
   MAX_PHOTOS,
   updateProfileSchema,
   type DeckCard,
+  type Gender,
   type ProfileDto,
   type UpdateProfileInput,
 } from "@hackrift/shared";
@@ -11,12 +12,16 @@ export const BIO_MAX = 500;
 
 /** What the editor lets the user change. Everything else on the profile is shown locked. */
 export interface EditDraft {
+  displayName: string;
+  interestedIn: Gender[];
   bio: string;
   interests: string[];
   photos: string[];
 }
 
 export const draftFromProfile = (p: ProfileDto): EditDraft => ({
+  displayName: p.displayName,
+  interestedIn: [...p.interestedIn],
   bio: p.bio ?? "",
   interests: [...p.interests],
   photos: [...p.photos],
@@ -27,9 +32,15 @@ export const bioCounter = (bio: string) => `${bio.length}/${BIO_MAX}`;
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
+/** Order does not matter for a selection of chips. */
+const sameSet = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((v) => b.includes(v));
+
 /** Only the fields that differ from the saved profile, so a save never rewrites (or can fail on) untouched data. */
 export function buildPatch(saved: ProfileDto, draft: EditDraft): UpdateProfileInput {
   const patch: UpdateProfileInput = {};
+  if (draft.displayName.trim() !== saved.displayName) patch.displayName = draft.displayName.trim();
+  if (!sameSet(draft.interestedIn, saved.interestedIn)) patch.interestedIn = draft.interestedIn;
   if (draft.bio.trim() !== (saved.bio ?? "")) patch.bio = draft.bio.trim();
   if (!sameList(draft.interests, saved.interests)) patch.interests = draft.interests;
   if (!sameList(draft.photos, saved.photos)) patch.photos = draft.photos;
@@ -75,9 +86,33 @@ export function removePhoto(photos: readonly string[], url: string): ListResult<
   return { ok: true, value: photos.filter((p) => p !== url) };
 }
 
-/** Stable per seed, so a saved dummy photo keeps looking the same. */
-export const dummyPhotoUrl = (seed: string) =>
-  `https://picsum.photos/seed/${encodeURIComponent(seed)}/400`;
+/**
+ * pravatar.cc serves 70 JPEG portraits (img=1..70). Not every one suits a student dating profile: some are children,
+ * very elderly, costume shots, or have a second person or a camera hiding the face. These are the single-person adult
+ * portraits, checked by eye, and the only ones the dummy-photo button picks from.
+ */
+export const DUMMY_AVATAR_IDS: readonly number[] = [
+  5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 23, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36, 38,
+  44, 45, 47, 48, 49, 52, 54, 55, 57, 59, 60, 68,
+];
+
+/** A JPEG portrait URL (raster, so Android's <Image> can draw it). */
+export const avatarUrl = (img: number) => `https://i.pravatar.cc/400?img=${img}`;
+
+/** A random portrait that this profile does not already use. `rand` is injectable for tests. */
+export function pickDummyPhoto(
+  used: readonly string[],
+  rand: () => number = Math.random,
+): string | null {
+  const free = DUMMY_AVATAR_IDS.filter((id) => !used.includes(avatarUrl(id)));
+  if (free.length === 0) return null;
+  return avatarUrl(free[Math.min(free.length - 1, Math.floor(rand() * free.length))]!);
+}
+
+/** At least one gender must stay selected: the deck is built from it. */
+export function limitInterestedIn(next: Gender[]): ListResult<Gender[]> {
+  return next.length === 0 ? { ok: false, error: "Pick at least one." } : { ok: true, value: next };
+}
 
 export function limitInterests(next: string[]): ListResult<string[]> {
   return next.length > MAX_INTERESTS
