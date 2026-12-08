@@ -12,17 +12,23 @@ import {
   type ProfileDto,
   type Mode,
   type University,
+  YEAR_OF_STUDY_OPTIONS,
+  formatYearOfStudy,
 } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { InterestTagsEditor } from "../components/InterestTagsEditor";
+import { BirthdatePickerField } from "../components/BirthdatePickerField";
 import { PhotoListEditor } from "../components/PhotoListEditor";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
 import { MODE_CHOICE_LABEL, MODE_DESCRIPTION } from "../mode/modeTheme";
 import { useThemePreview } from "../mode/themeContext";
 import { useProfile } from "../profile/ProfileContext";
+import { validateBirthdate } from "../profile/birthdate";
 import { colors, spacing } from "../theme";
+
+const YEAR_CHOICES = YEAR_OF_STUDY_OPTIONS.map(String);
 
 interface Form {
   displayName: string;
@@ -111,7 +117,8 @@ export function ProfileSetupScreen() {
   const save = async () => {
     setMessage(null);
     const errs: Record<string, string> = {};
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.birthDate)) errs.birthDate = "Use YYYY-MM-DD";
+    const birthError = validateBirthdate(form.birthDate); // chosen, a real date and 18 or older
+    if (birthError) errs.birthDate = birthError;
     const year = form.yearOfStudy.trim() ? Number(form.yearOfStudy) : undefined;
     const parsed = profileSchema.safeParse({
       displayName: form.displayName,
@@ -190,14 +197,10 @@ export function ProfileSetupScreen() {
           error={errors.displayName}
           maxLength={50}
         />
-        <Field
-          label="Birth date (YYYY-MM-DD, must be 18+)"
+        <BirthdatePickerField
           value={form.birthDate}
-          onChangeText={(v) => set("birthDate", v)}
+          onChange={(v) => set("birthDate", v)}
           error={errors.birthDate}
-          placeholder="2004-05-31"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
         />
         <ChipGroup
           label="Gender"
@@ -230,13 +233,14 @@ export function ProfileSetupScreen() {
           error={errors.course}
           maxLength={100}
         />
-        <Field
-          label="Year of study"
-          value={form.yearOfStudy}
-          onChangeText={(v) => set("yearOfStudy", v.replace(/\D/g, ""))}
+        <ChipGroup
+          label="Year of study (optional)"
+          options={YEAR_CHOICES}
+          selected={form.yearOfStudy ? [form.yearOfStudy] : []}
+          format={(v) => formatYearOfStudy(Number(v))}
+          // tapping the chosen year again clears it
+          onChange={([v]) => set("yearOfStudy", v === form.yearOfStudy ? "" : (v ?? ""))}
           error={errors.yearOfStudy}
-          keyboardType="number-pad"
-          maxLength={1}
         />
         <Field
           label="Bio"

@@ -52,6 +52,18 @@ export const SGT_UTC_OFFSET_HOURS = 8;
 
 export const MIN_AGE = 18;
 export const MAX_PHOTOS = 6;
+export const MIN_YEAR_OF_STUDY = 1;
+/** Years 1 to 4 are undergraduate years; 5 stands for "Graduate". */
+export const MAX_YEAR_OF_STUDY = 5;
+/** The year-of-study values a profile can hold (and the deck can be filtered by). */
+export const YEAR_OF_STUDY_OPTIONS: readonly number[] = Array.from(
+  { length: MAX_YEAR_OF_STUDY - MIN_YEAR_OF_STUDY + 1 },
+  (_, i) => MIN_YEAR_OF_STUDY + i,
+);
+/** "Year 1" to "Year 4", and "Graduate" for 5: the one wording used across the app. */
+export const formatYearOfStudy = (year: number): string =>
+  year === MAX_YEAR_OF_STUDY ? "Graduate" : `Year ${year}`;
+
 export const MAX_INTERESTS = 15;
 /** Longest single interest tag, in characters. */
 export const MAX_INTEREST_LENGTH = 25;

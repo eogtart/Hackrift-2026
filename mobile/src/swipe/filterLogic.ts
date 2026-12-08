@@ -1,4 +1,10 @@
-import { FILTER_ANY, UNIVERSITIES, type DeckFilters, type University } from "@hackrift/shared";
+import {
+  FILTER_ANY,
+  UNIVERSITIES,
+  formatYearOfStudy,
+  type DeckFilters,
+  type University,
+} from "@hackrift/shared";
 
 /** The university choices of the filter (everything but "OTHER"). */
 export const FILTER_UNIVERSITIES: readonly University[] = UNIVERSITIES.filter((u) => u !== "OTHER");
@@ -68,7 +74,8 @@ export function filterInterestOptions(
 export const universityChoice = (f: SwipeFilters): string => f.university ?? FILTER_ANY;
 export const yearChoice = (f: SwipeFilters): string =>
   f.yearOfStudy === undefined ? FILTER_ANY : String(f.yearOfStudy);
-export const yearLabel = (v: string): string => (v === FILTER_ANY ? FILTER_ANY : `Year ${v}`);
+export const yearLabel = (v: string): string =>
+  v === FILTER_ANY ? FILTER_ANY : formatYearOfStudy(Number(v));
 
 export function withUniversity(f: SwipeFilters, choice: string): SwipeFilters {
   const { university: _drop, ...rest } = f;

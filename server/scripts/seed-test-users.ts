@@ -16,6 +16,7 @@ import "./silence-logs"; // import first: keeps request logs out of the output
 import mongoose from "mongoose";
 import { connectDb } from "../src/config/db";
 import { env } from "../src/config/env";
+import { MAX_YEAR_OF_STUDY, MIN_YEAR_OF_STUDY } from "@hackrift/shared";
 import {
   InterviewQuota,
   Match,
@@ -90,7 +91,8 @@ async function run() {
       university: s.university,
       mode: s.mode,
       course: s.course,
-      yearOfStudy: s.year,
+      // 1 to 4 are years, 5 is Graduate: older data with a bigger number is clamped to 5
+      yearOfStudy: Math.min(MAX_YEAR_OF_STUDY, Math.max(MIN_YEAR_OF_STUDY, s.year)),
       bio: s.bio,
       interests: s.interests,
       photos: [s.avatar],

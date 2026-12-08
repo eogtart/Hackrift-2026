@@ -1,5 +1,12 @@
 import { Schema, model } from "mongoose";
-import { DEFAULT_MODE, GENDERS, MODES, UNIVERSITIES } from "@hackrift/shared";
+import {
+  DEFAULT_MODE,
+  GENDERS,
+  MAX_YEAR_OF_STUDY,
+  MIN_YEAR_OF_STUDY,
+  MODES,
+  UNIVERSITIES,
+} from "@hackrift/shared";
 
 const profileSchema = new Schema(
   {
@@ -11,7 +18,7 @@ const profileSchema = new Schema(
     university: { type: String, enum: UNIVERSITIES, required: true },
     mode: { type: String, enum: MODES, default: DEFAULT_MODE },
     course: { type: String, trim: true, maxlength: 100 },
-    yearOfStudy: { type: Number, min: 1, max: 8 },
+    yearOfStudy: { type: Number, min: MIN_YEAR_OF_STUDY, max: MAX_YEAR_OF_STUDY },
     bio: { type: String, trim: true, maxlength: 500 },
     interests: { type: [String], default: [] },
     photos: { type: [String], default: [] },

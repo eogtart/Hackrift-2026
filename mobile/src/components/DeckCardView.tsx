@@ -9,7 +9,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import type { DeckCard } from "@hackrift/shared";
+import { formatYearOfStudy, type DeckCard } from "@hackrift/shared";
 import { DefaultAvatar } from "./DefaultAvatar";
 import { matchBadgeText } from "../interview/interviewLogic";
 import { useTheme } from "../mode/themeContext";
@@ -55,7 +55,7 @@ export function DeckCardView({ card }: { card: DeckCard }) {
           <Text style={styles.meta} numberOfLines={2}>
             {card.university}
             {card.course ? ` · ${card.course}` : ""}
-            {card.yearOfStudy ? ` · Year ${card.yearOfStudy}` : ""}
+            {card.yearOfStudy ? ` · ${formatYearOfStudy(card.yearOfStudy)}` : ""}
           </Text>
         </View>
         {last > 0 ? (

@@ -5,7 +5,9 @@ import {
   MAX_INTEREST_LENGTH,
   MAX_INTERESTS,
   MAX_PHOTOS,
+  MAX_YEAR_OF_STUDY,
   MIN_AGE,
+  MIN_YEAR_OF_STUDY,
   MODES,
   UNIVERSITIES,
 } from "../constants";
@@ -84,7 +86,8 @@ export const profileSchema = z.object({
   /** Friends (default) or dating. Chosen at setup and switchable later; decides whose profiles you see. */
   mode: z.enum(MODES).default(DEFAULT_MODE),
   course: z.string().trim().max(100).optional(),
-  yearOfStudy: z.number().int().min(1).max(8).optional(),
+  /** 1 to 4 = Year 1 to Year 4, 5 = Graduate. */
+  yearOfStudy: z.number().int().min(MIN_YEAR_OF_STUDY).max(MAX_YEAR_OF_STUDY).optional(),
   bio: z.string().trim().max(500).optional(),
   interests: interestsSchema.default([]),
   /** URLs only: real uploads are a later phase. */

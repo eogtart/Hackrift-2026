@@ -10,7 +10,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
-import { GENDERS, INTEREST_OPTIONS, type Gender, type ProfileDto } from "@hackrift/shared";
+import {
+  GENDERS,
+  INTEREST_OPTIONS,
+  formatYearOfStudy,
+  type Gender,
+  type ProfileDto,
+} from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
 import { InterestTagsEditor } from "../components/InterestTagsEditor";
@@ -28,6 +34,7 @@ import {
   validatePatch,
   type EditDraft,
 } from "../profile/profileEditLogic";
+import { displayBirthdate } from "../profile/birthdate";
 import { colors, spacing } from "../theme";
 
 function LockedField({ label, value }: { label: string; value: string }) {
@@ -161,9 +168,15 @@ function Editor({ profile }: { profile: ProfileDto }) {
 
           <Text style={[styles.section, { marginTop: spacing.lg }]}>Locked</Text>
           <Text style={styles.note}>Contact support to change these.</Text>
-          <LockedField label="Age" value={`${profile.age} (born ${profile.birthDate})`} />
+          <LockedField
+            label="Age"
+            value={`${profile.age} (born ${displayBirthdate(profile.birthDate)})`}
+          />
           <LockedField label="Gender" value={labelize(profile.gender)} />
           <LockedField label="University" value={profile.university} />
+          {profile.yearOfStudy ? (
+            <LockedField label="Year of study" value={formatYearOfStudy(profile.yearOfStudy)} />
+          ) : null}
 
           {message ? (
             <Text style={[styles.message, { color: message.ok ? "#1f8a4c" : colors.danger }]}>

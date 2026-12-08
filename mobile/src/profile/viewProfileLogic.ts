@@ -1,4 +1,4 @@
-import type { MatchProfileResponse, Mode } from "@hackrift/shared";
+import { formatYearOfStudy, type MatchProfileResponse, type Mode } from "@hackrift/shared";
 import type { ChatRoomTarget } from "../chat/chatLogic";
 
 /** Params of the ViewProfile route (a stack screen above ChatRoom, so Back returns to the chat). */
@@ -20,7 +20,7 @@ export const viewProfileParams = (
 export const profileSubtitle = (
   p: Pick<MatchProfileResponse["profile"], "university" | "course" | "yearOfStudy">,
 ) =>
-  [p.university, p.course, p.yearOfStudy ? `Year ${p.yearOfStudy}` : null]
+  [p.university, p.course, p.yearOfStudy ? formatYearOfStudy(p.yearOfStudy) : null]
     .filter(Boolean)
     .join(" · ");
 

@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { MAX_INTERESTS, SWIPE_DIRECTIONS, UNIVERSITIES, type Mode } from "../constants";
+import {
+  MAX_INTERESTS,
+  MAX_YEAR_OF_STUDY,
+  MIN_YEAR_OF_STUDY,
+  SWIPE_DIRECTIONS,
+  UNIVERSITIES,
+  type Mode,
+} from "../constants";
 import { objectIdSchema } from "./common";
 import type { DeckCard } from "./profile";
 
@@ -11,13 +18,6 @@ export type SwipeInput = z.infer<typeof swipeSchema>;
 
 /** What "no filter" is called in the pickers; the API treats it like leaving the parameter out. */
 export const FILTER_ANY = "Any";
-export const MIN_YEAR_OF_STUDY = 1;
-export const MAX_YEAR_OF_STUDY = 8;
-/** The year-of-study choices (the same 1 to 8 the profile accepts). */
-export const YEAR_OF_STUDY_OPTIONS = Array.from(
-  { length: MAX_YEAR_OF_STUDY - MIN_YEAR_OF_STUDY + 1 },
-  (_, i) => MIN_YEAR_OF_STUDY + i,
-);
 
 const blankToAny = (v: unknown) =>
   typeof v === "string" && (v.trim() === "" || v.trim().toLowerCase() === FILTER_ANY.toLowerCase())
@@ -27,7 +27,7 @@ const blankToAny = (v: unknown) =>
 /**
  * GET /swipes/deck query: optional filters plus `reset`. A missing, empty or "Any" value means no filter on that field.
  *  - university: one of UNIVERSITIES, exact.
- *  - yearOfStudy: 1 to 8, exact.
+ *  - yearOfStudy: 1 to 5 (5 is Graduate), exact.
  *  - course: partial, case-insensitive text (the server escapes it, so "C++" is just text).
  *  - interests: comma-separated (`interests=Gym,Art`) or repeated (`interests=Gym&interests=Art`); a profile matches
  *    when it has AT LEAST ONE of them, ignoring case. Use the repeated form for a tag that contains a comma.
