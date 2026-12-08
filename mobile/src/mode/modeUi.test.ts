@@ -118,6 +118,31 @@ describe("first-time setup previews the selected mode's theme", () => {
   });
 });
 
+describe("unmatch entry points", () => {
+  it("each chat list row has an ellipsis-vertical button and a long press that open the menu", () => {
+    const list = read("screens/ChatListScreen.tsx");
+    expect(list).toMatch(/name="ellipsis-vertical"/);
+    expect(list).toMatch(/onLongPress=\{\(\) => openOptions\(item\)\}/);
+    expect(list).toMatch(/useMatchActions\(\)/);
+  });
+  it("the chat room header has an ellipsis-vertical button on the right that returns to the list after unmatching", () => {
+    const stack = read("navigation/ChatStack.tsx");
+    expect(stack).toMatch(/headerRight: \(\) =>/);
+    expect(stack).toMatch(/name="ellipsis-vertical"/);
+    expect(stack).toMatch(/navigation\.navigate\("ChatList"\)/);
+  });
+  it("the root navigator watches for removals by the other person", () => {
+    const root = read("navigation/RootNavigator.tsx");
+    expect(root).toMatch(/<RemovedMatchWatcher \/>/);
+    expect(root).toMatch(/handleMatchRemoved\(/);
+  });
+  it("the API client calls DELETE /matches/:matchId", () => {
+    expect(read("api/endpoints.ts")).toMatch(
+      /api\.delete<UnmatchResponse>\(`\/matches\/\$\{matchId\}`\)/,
+    );
+  });
+});
+
 describe("mode selector and switcher", () => {
   it("first-time setup offers Friends (selected by default) and Dating, and sends the choice", () => {
     const setup = read("screens/ProfileSetupScreen.tsx");

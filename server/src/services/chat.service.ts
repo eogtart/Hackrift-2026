@@ -4,6 +4,7 @@ import {
   compatibilityScore,
   messagePreview,
   type MatchProfileResponse,
+  type UnmatchResponse,
   type MatchSummaryDto,
   type MessageDto,
   type MessagesPage,
@@ -217,5 +218,25 @@ export async function getMatchProfile(
       interests: p.interests ?? [],
       photos: p.photos ?? [],
     },
+  };
+}
+
+/**
+ * DELETE /matches/:matchId. Removes exactly this Match and its Messages. Swipes stay (neither person reappears in the
+ * other's deck without "See Passed Profiles"), and a match between the same two people in the other mode is untouched.
+ * Non-participants and unknown ids are 404, so ids cannot be probed.
+ */
+export async function unmatch(
+  userId: string,
+  matchId: string,
+): Promise<UnmatchResponse & { otherUserId: string }> {
+  const match = await Match.findOne({ _id: matchId, userIds: new Types.ObjectId(userId) }).lean();
+  if (!match) throw AppError.notFound("Match not found");
+  await Message.deleteMany({ matchId: match._id });
+  await Match.deleteOne({ _id: match._id });
+  return {
+    ok: true,
+    matchId: String(match._id),
+    otherUserId: String(otherParticipant(match, userId)),
   };
 }

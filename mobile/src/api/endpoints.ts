@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   MatchesResponse,
   MatchProfileResponse,
+  UnmatchResponse,
   InterviewQuestionsResponse,
   InterviewStatusResponse,
   InterviewSubmission,
@@ -66,6 +67,7 @@ export const matchApi = {
     api.get<MessagesPage>(
       `/matches/${matchId}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     ),
+  unmatch: (matchId: string) => api.delete<UnmatchResponse>(`/matches/${matchId}`),
   profile: (matchId: string) => api.get<MatchProfileResponse>(`/matches/${matchId}/profile`),
 };
 

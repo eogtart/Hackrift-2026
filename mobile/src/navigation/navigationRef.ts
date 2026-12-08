@@ -25,3 +25,13 @@ export function openChatList(): void {
     (navigationRef.navigate as (name: string, params: object) => void)("Tabs", { screen: "Chat" });
   }
 }
+
+/** Goes back to the chat list (Tabs > Chat > ChatList), e.g. when the chat being viewed was removed. */
+export function goToChatList(): void {
+  if (navigationRef.isReady()) {
+    (navigationRef.navigate as (name: string, params: object) => void)("Tabs", {
+      screen: "Chat",
+      params: { screen: "ChatList" },
+    });
+  }
+}

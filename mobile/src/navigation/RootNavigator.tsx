@@ -2,8 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { Alert } from "react-native";
 import { useChatStore } from "../chat/ChatStore";
+import { handleMatchRemoved } from "../chat/unmatch";
 import { AI_COPY } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
@@ -15,7 +17,7 @@ import { SwipeScreen } from "../screens/SwipeScreen";
 import { ValuesInterviewScreen } from "../screens/ValuesInterviewScreen";
 import { colors } from "../theme";
 import { ChatStack } from "./ChatStack";
-import { flushPendingNavigation, navigationRef } from "./navigationRef";
+import { flushPendingNavigation, goToChatList, navigationRef } from "./navigationRef";
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -74,6 +76,23 @@ function Tabs() {
   );
 }
 
+/**
+ * When the other person unmatches while you are in that chat (or looking at their profile), say so and go back to the
+ * chat list. The list itself is already updated by the chat store.
+ */
+function RemovedMatchWatcher() {
+  const { removal } = useChatStore();
+  useEffect(() => {
+    handleMatchRemoved({
+      event: removal,
+      currentRoute: navigationRef.isReady() ? navigationRef.getCurrentRoute() : null,
+      alert: (title, message, buttons) => Alert.alert(title, message, buttons),
+      goToChatList,
+    });
+  }, [removal]);
+  return null;
+}
+
 export function RootNavigator() {
   const { mode } = useTheme();
   // The AI screen is called what it does in this mode. Memoised so the stack is not handed new options every render.
@@ -87,6 +106,7 @@ export function RootNavigator() {
   );
   return (
     <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation}>
+      <RemovedMatchWatcher />
       <RootStack.Navigator>
         <RootStack.Screen name="Tabs" component={Tabs} options={noHeader} />
         <RootStack.Screen name="DateIdeas" component={DateIdeasScreen} options={dateIdeasOptions} />

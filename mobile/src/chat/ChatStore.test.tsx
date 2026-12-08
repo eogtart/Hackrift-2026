@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // ChatStore only needs these four collaborators; mocking them keeps react-native/expo out of the test.
 const h = vi.hoisted(() => ({
   list: vi.fn(),
+  unmatch: vi.fn(),
   socket: { on: vi.fn(), off: vi.fn() }, // one stable instance, like the real provider's socket
 }));
 vi.mock("../api/client", () => ({ isApiError: () => false }));
-vi.mock("../api/endpoints", () => ({ matchApi: { list: h.list } }));
+vi.mock("../api/endpoints", () => ({ matchApi: { list: h.list, unmatch: h.unmatch } }));
 vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
 vi.mock("../socket/SocketContext", () => ({
   useSocket: () => ({ socket: h.socket, connected: true }),
@@ -62,6 +63,7 @@ beforeEach(() => {
   h.socket.on.mockReset();
   h.socket.off.mockReset();
   h.list.mockReset();
+  h.unmatch.mockReset().mockResolvedValue({ ok: true, matchId: "x" });
   h.list.mockResolvedValue([match("m1", 2), match("m2", 3)]);
 });
 
@@ -191,5 +193,46 @@ describe("matchRemoved (the other person deleted their account)", () => {
     await act(async () => r.unmount());
     mounted.splice(mounted.indexOf(r), 1);
     expect(h.socket.off).toHaveBeenCalledWith("matchRemoved", call[1]);
+  });
+});
+
+describe("unmatching", () => {
+  const removedHandler = () =>
+    h.socket.on.mock.calls.find((c) => c[0] === "matchRemoved")![1] as (p: {
+      matchId: string;
+    }) => void;
+
+  it("the other person's unmatch drops the match and publishes a removal event for the screens", async () => {
+    await mount(<Spy />);
+    expect(latest.removal).toBeNull();
+    await act(async () => removedHandler()({ matchId: "m1" }));
+    expect(latest.matches.map((m) => m.id)).toEqual(["m2"]);
+    expect(latest.removal).toMatchObject({ matchId: "m1" });
+    const first = latest.removal;
+    await act(async () => removedHandler()({ matchId: "m2" }));
+    expect(latest.removal!.seq).toBeGreaterThan(first!.seq);
+  });
+
+  it("unmatch() calls DELETE, removes the match locally and does not announce it as 'unmatched you'", async () => {
+    await mount(<Spy />);
+    await act(async () => latest.unmatch("m1"));
+    expect(h.unmatch).toHaveBeenCalledWith("m1");
+    expect(latest.matches.map((m) => m.id)).toEqual(["m2"]);
+    expect(latest.totalUnread).toBe(3);
+    // an event for the same match (e.g. from another device) is swallowed once: no passive alert on this device
+    await act(async () => removedHandler()({ matchId: "m1" }));
+    expect(latest.removal).toBeNull();
+  });
+
+  it("keeps the match, and does not mark it as locally unmatched, when the server refuses", async () => {
+    h.unmatch.mockRejectedValueOnce(new Error("nope"));
+    await mount(<Spy />);
+    await act(async () => {
+      await expect(latest.unmatch("m1")).rejects.toThrow("nope");
+    });
+    expect(latest.matches.map((m) => m.id)).toEqual(["m1", "m2"]);
+    // so a later removal by the other person is announced as normal
+    await act(async () => removedHandler()({ matchId: "m1" }));
+    expect(latest.removal).toMatchObject({ matchId: "m1" });
   });
 });

@@ -1,5 +1,7 @@
 import { Image, Pressable, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { useMatchActions } from "../chat/useMatchActions";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Gender, Mode } from "@hackrift/shared";
 import { useMatchMode } from "../mode/useMatchMode";
@@ -11,6 +13,35 @@ import { ViewProfileScreen } from "../screens/ViewProfileScreen";
 import { viewProfileParams } from "../profile/viewProfileLogic";
 
 const Stack = createNativeStackNavigator<ChatStackParams>();
+
+/** The "..." button at the right of the chat header: View Profile / Unmatch. After an unmatch it returns to the list. */
+function ChatOptionsButton({
+  matchId,
+  name,
+  matchMode,
+}: {
+  matchId: string;
+  name: string;
+  matchMode?: Mode;
+}) {
+  const navigation = useNavigation<{ navigate: (s: string) => void }>();
+  const mode = useMatchMode(matchId, matchMode);
+  const { openMenu } = useMatchActions();
+  return (
+    <Pressable
+      testID="chat-options"
+      accessibilityRole="button"
+      accessibilityLabel="Chat options"
+      hitSlop={10}
+      onPress={() =>
+        openMenu({ matchId, name, matchMode: mode }, () => navigation.navigate("ChatList"))
+      }
+      style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name="ellipsis-vertical" size={22} color="#14141a" />
+    </Pressable>
+  );
+}
 
 function PartnerHeader({
   matchId,
@@ -87,6 +118,13 @@ export function ChatStack() {
         getId={({ params }) => params.matchId}
         options={({ route }) => ({
           title: route.params.name,
+          headerRight: () => (
+            <ChatOptionsButton
+              matchId={route.params.matchId}
+              name={route.params.name}
+              matchMode={route.params.matchMode}
+            />
+          ),
           headerTitle: () => (
             <PartnerHeader
               matchId={route.params.matchId}

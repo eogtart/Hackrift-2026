@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useMemo } from "react";
 import {
   FlatList,
@@ -14,6 +15,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { MatchSummaryDto } from "@hackrift/shared";
 import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
+import { useMatchActions } from "../chat/useMatchActions";
 import { AiFab } from "../components/AiFab";
 import { ChatListSkeleton } from "../components/Skeleton";
 import { DefaultAvatar } from "../components/DefaultAvatar";
@@ -43,6 +45,7 @@ export function ChatListScreen() {
   const { primary } = useTheme();
   const navigation = useNavigation<Nav>();
   const { matches, loading, error, refresh } = useChatStore();
+  const { openMenu } = useMatchActions();
 
   // New matches have no live event, so refetch whenever the list comes into view.
   useFocusEffect(
@@ -54,6 +57,11 @@ export function ChatListScreen() {
   const openRoom = useCallback(
     (item: MatchSummaryDto) => navigation.navigate("ChatRoom", chatTargetFromMatch(item)),
     [navigation],
+  );
+  const openOptions = useCallback(
+    (item: MatchSummaryDto) =>
+      openMenu({ matchId: item.id, name: item.user.displayName, matchMode: item.mode }),
+    [openMenu],
   );
   const onRefresh = useCallback(() => void refresh(), [refresh]);
   const refreshControl = useMemo(
@@ -71,7 +79,12 @@ export function ChatListScreen() {
   );
   const renderItem = useCallback<ListRenderItem<MatchSummaryDto>>(
     ({ item }) => (
-      <Pressable accessibilityRole="button" style={styles.row} onPress={() => openRoom(item)}>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.row}
+        onPress={() => openRoom(item)}
+        onLongPress={() => openOptions(item)}
+      >
         <Avatar match={item} />
         <View style={styles.body}>
           <View style={styles.line}>
@@ -100,9 +113,19 @@ export function ChatListScreen() {
             ) : null}
           </View>
         </View>
+        <Pressable
+          testID={`match-options-${item.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`More options for ${item.user.displayName}`}
+          hitSlop={8}
+          onPress={() => openOptions(item)}
+          style={styles.more}
+        >
+          <Ionicons name="ellipsis-vertical" size={20} color={colors.muted} />
+        </Pressable>
       </Pressable>
     ),
-    [openRoom, primary],
+    [openRoom, openOptions, primary],
   );
 
   if (loading && matches.length === 0) {
@@ -159,6 +182,7 @@ const styles = StyleSheet.create({
   },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.chip },
   body: { flex: 1 },
+  more: { padding: 6, marginRight: -6 },
   line: {
     flexDirection: "row",
     alignItems: "center",

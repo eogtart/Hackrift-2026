@@ -159,7 +159,13 @@ export const newMatchPayloadSchema = z.object({
 });
 export type NewMatchPayload = z.infer<typeof newMatchPayloadSchema>;
 
-/** A match ended because the other person deleted their account. */
+/** DELETE /matches/:matchId: the match and its messages are gone. */
+export interface UnmatchResponse {
+  ok: true;
+  matchId: string;
+}
+
+/** The other person unmatched you or deleted their account: drop this match (and its chat) from the list. */
 export const matchRemovedPayloadSchema = z.object({ matchId: objectIdSchema });
 export type MatchRemovedPayload = z.infer<typeof matchRemovedPayloadSchema>;
 
