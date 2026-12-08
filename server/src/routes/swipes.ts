@@ -36,7 +36,7 @@ swipesRouter.get(
   }),
 );
 
-// Swiping again on a pending like (retract / turn into a pass) or on an active match (400) is decided BEFORE the weekly
+// Swiping again on a pending like (left removes the like, right keeps it) or on an active match (400) is decided BEFORE the weekly
 // quota is consumed, and never spends any.
 const reevaluate = asyncHandler(async (req, res, next) => {
   const result = await reevaluateSwipe(req.userId!, req.body, res.locals.profile);

@@ -115,8 +115,8 @@ export async function getDeck(
  * mode. Runs BEFORE the weekly quota is consumed, and neither outcome spends quota. Returns null when the swipe is
  * an ordinary new one (the caller continues with the quota check and recordSwipe).
  *  - active match in this mode: 400 (unmatch from chat instead)
- *  - existing right + incoming right: the like is retracted (Swipe deleted), unliked: true
- *  - existing right + incoming left: the like becomes a pass, unliked: false
+ *  - existing right + incoming left: the like is removed (Swipe deleted), unliked: true
+ *  - existing right + incoming right: no-op, the like is kept, unliked: false
  */
 export async function reevaluateSwipe(
   userId: string,
@@ -153,13 +153,11 @@ export async function reevaluateSwipe(
     direction,
     mode,
   });
-  if (input.direction === "right") {
+  if (input.direction === "left") {
     await existing.deleteOne();
-    return { swipe: dto("right"), isMatch: false, unliked: true };
+    return { swipe: dto("left"), isMatch: false, unliked: true };
   }
-  existing.direction = "left";
-  await existing.save();
-  return { swipe: dto("left"), isMatch: false, unliked: false };
+  return { swipe: dto("right"), isMatch: false, unliked: false };
 }
 
 /** The other person in each of my active matches in this mode. */

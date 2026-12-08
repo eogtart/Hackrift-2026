@@ -46,19 +46,15 @@ describe("re-evaluating pending likes", () => {
     expect((await deck(me._id)).every((c) => !c.alreadyLiked)).toBe(true);
   });
 
-  it("swiping right on a pending like retracts it (200, unliked) without spending quota", async () => {
+  it("swiping left on a pending like removes it (200, unliked) without spending quota", async () => {
     const me = await person("male");
     const her = await person("female");
     await swipe(me._id, her._id, "right");
     expect(await used(me._id)).toBe(1);
 
-    const res = await swipe(me._id, her._id, "right");
+    const res = await swipe(me._id, her._id, "left");
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      isMatch: false,
-      unliked: true,
-      swipe: { direction: "right" },
-    });
+    expect(res.body).toMatchObject({ isMatch: false, unliked: true, swipe: { direction: "left" } });
     expect(res.body.quota).toMatchObject({ used: 1, remaining: 2 });
     expect(await Swipe.countDocuments()).toBe(0);
     expect(await used(me._id)).toBe(1);
@@ -66,21 +62,23 @@ describe("re-evaluating pending likes", () => {
     expect((await deck(me._id)).map((c) => c.userId)).toEqual([String(her._id)]);
   });
 
-  it("swiping left on a pending like turns it into a pass (200, unliked false) without spending quota", async () => {
+  it("swiping right on a pending like is a safe no-op (200, unliked false) without spending quota", async () => {
     const me = await person("male");
     const her = await person("female");
-    await swipe(me._id, her._id, "right");
-    const res = await swipe(me._id, her._id, "left");
+    const first = await swipe(me._id, her._id, "right");
+    const res = await swipe(me._id, her._id, "right");
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       isMatch: false,
       unliked: false,
-      swipe: { direction: "left" },
+      swipe: { direction: "right" },
     });
+    expect(res.body.quota).toMatchObject({ used: 1, remaining: 2 });
     expect(await used(me._id)).toBe(1);
     const docs = await Swipe.find().lean();
     expect(docs).toHaveLength(1);
-    expect(docs[0].direction).toBe("left");
+    expect(docs[0].direction).toBe("right");
+    expect(String(docs[0]._id)).toBe(first.body.swipe.id);
   });
 
   it("a normal swipe still creates (201) and a pass is still a 409 on repeat", async () => {

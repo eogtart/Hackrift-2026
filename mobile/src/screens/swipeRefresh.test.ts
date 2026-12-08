@@ -25,6 +25,12 @@ describe("SwipeScreen refresh wiring (source-level)", () => {
 
   it("re-evaluation feedback: retracted like, active-match protection, and the already-liked pill", () => {
     expect(screen).toContain('Alert.alert("Like removed")');
+    // liked cards: right is local only, left springs back and confirms before sending 'left'
+    expect(screen).toContain('action === "keep-like"');
+    expect(screen).toContain("topCard.current?.reset()");
+    expect(screen).toContain('{ text: "Cancel", style: "cancel" }');
+    expect(screen).toContain('{ text: "Remove", style: "destructive"');
+    expect(screen).toContain('submit(top, "left")');
     expect(screen).toContain('e.code === "ALREADY_MATCHED"');
     expect(screen).toContain("You are already matched with this user.");
     expect(src("../swipe/SwipeCard.tsx")).toContain("You already liked them");

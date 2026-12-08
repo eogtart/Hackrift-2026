@@ -22,6 +22,7 @@ import { useReloadOnModeChange } from "../mode/modeSwitch";
 import { emptyDeckTitle, positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
+import { cardSwipeAction, removeLikeDialog } from "../swipe/likedCard";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
 
@@ -105,21 +106,43 @@ export function SwipeScreen() {
 
   // Runs after the card has finished flying off screen (drag or button).
   const act = async (direction: SwipeInput["direction"]) => {
-    if (!top || busy || outOfSwipes) return;
+    if (!top || busy) return;
+    const action = cardSwipeAction(top, direction);
+    if (action === "keep-like") {
+      // Keep the pending like: just move on locally. No request, no quota, no feedback needed.
+      setNotice(null);
+      setDeck((d) => d.slice(1));
+      return;
+    }
+    if (action === "confirm-remove-like") {
+      topCard.current?.reset(); // the card springs back and stays visible behind the dialog
+      const { title, message } = removeLikeDialog(top.displayName);
+      Alert.alert(title, message, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Remove", style: "destructive", onPress: () => void submit(top, "left") },
+      ]);
+      return;
+    }
+    if (outOfSwipes) return;
+    await submit(top, direction);
+  };
+
+  const submit = async (card: DeckCard, direction: SwipeInput["direction"]) => {
     setBusy(true);
     setNotice(null);
+    const drop = (d: DeckCard[]) => d.filter((c) => c.userId !== card.userId);
     try {
-      const res = await swipeApi.swipe({ targetUserId: top.userId, direction });
+      const res = await swipeApi.swipe({ targetUserId: card.userId, direction });
       setQuota(res.quota);
-      const rest = deck.slice(1);
-      setDeck(rest);
-      if (res.unliked === true) Alert.alert("Like removed"); // re-evaluated a pending like: nothing else to do
+      const rest = drop(deck);
+      setDeck(drop);
+      if (res.unliked === true) Alert.alert("Like removed");
       // matchId is normalised: anything that is not a valid id falls back to opening the chat list instead of a broken room
       if (res.isMatch)
         showMatch({
           matchId: toMatchId(res.matchId),
           mode: res.swipe.mode ?? mode, // the mode the server recorded for this swipe
-          partner: partnerFromCard(top),
+          partner: partnerFromCard(card),
         });
       if (rest.length === 0 && res.quota.remaining > 0) void load();
     } catch (e) {
@@ -128,10 +151,10 @@ export function SwipeScreen() {
       } else if (isApiError(e) && e.code === "PROFILE_INCOMPLETE") {
         setView({ kind: "incomplete" });
       } else if (isApiError(e) && e.code === "ALREADY_MATCHED") {
-        setDeck((d) => d.slice(1)); // active match: unmatching happens in chat
+        setDeck(drop); // active match: unmatching happens in chat
         Alert.alert("You are already matched with this user.");
       } else if (isApiError(e) && (e.status === 404 || e.status === 409)) {
-        setDeck((d) => d.slice(1));
+        setDeck(drop);
         setNotice("That profile is no longer available.");
       } else {
         setNotice(isApiError(e) ? e.message : "Could not reach the server.");
