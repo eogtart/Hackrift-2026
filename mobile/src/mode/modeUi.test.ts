@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { themeFor } from "./modeTheme";
 
 // Guards the wiring of screens that cannot be rendered in Node (react-native).
 const read = (rel: string) =>
@@ -95,6 +96,25 @@ describe("default avatars stand in for missing photos", () => {
   it("the profile forms no longer require a photo", () => {
     expect(read("screens/ProfileSetupScreen.tsx")).not.toMatch(/at least one photo/i);
     expect(read("screens/ProfileEditScreen.tsx")).not.toMatch(/minPhotos/);
+  });
+});
+
+describe("first-time setup previews the selected mode's theme", () => {
+  const setup = read("screens/ProfileSetupScreen.tsx");
+  it("wraps the form in a ThemeContext driven by the mode chip, so chips and buttons recolour at once", () => {
+    expect(setup).toMatch(/<ThemeContext\.Provider value=\{themeFor\(form\.mode\[0\]\)\}>/);
+  });
+  it("the two themes it can pick are Friends blue and Dating pink", () => {
+    expect(themeFor("friends")).toMatchObject({ primary: "#1E90FF", tint: "#EBF5FF" });
+    expect(themeFor("dating")).toMatchObject({ primary: "#FF4B6B", tint: "#FFF0F3" });
+    // friends is the form's default and is also what an unset mode resolves to
+    expect(setup).toMatch(/mode: \["friends"\]/);
+    expect(themeFor(undefined).primary).toBe("#1E90FF");
+  });
+  it("the chips and the submit button read their colour from that context", () => {
+    const ui = read("components/ui.tsx");
+    expect(ui).toMatch(/selected && \{ backgroundColor: theme\.primary \}/);
+    expect(ui).toMatch(/backgroundColor: color \?\? theme\.primary/);
   });
 });
 
