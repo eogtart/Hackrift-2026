@@ -28,6 +28,7 @@ import {
   mergeMessages,
   readIndicatorId,
   type ChatMessage,
+  type ChatRoomTarget,
 } from "../chat/chatLogic";
 import { useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
@@ -37,7 +38,7 @@ import { colors, spacing } from "../theme";
 
 export type ChatStackParams = {
   ChatList: undefined;
-  ChatRoom: { matchId: string; name: string; otherUserId: string };
+  ChatRoom: ChatRoomTarget;
 };
 
 const keyExtractor = (m: ChatMessage) => m.clientId ?? m.id;

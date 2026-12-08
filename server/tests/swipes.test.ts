@@ -287,3 +287,31 @@ describe("POST /swipes and matching", () => {
     }
   });
 });
+
+describe("the matchId in the swipe response is usable immediately (Match Modal -> chat)", () => {
+  it("is a plain 24-hex string, and both users can list the match and open its history with it right away", async () => {
+    const a = await registerWithProfile({ ...MALE, displayName: "Alex" });
+    const b = await registerWithProfile({ ...FEMALE, displayName: "Bea" });
+    await swipe(bearer(a.tokens.accessToken), b.userId, "right");
+    const res = await swipe(bearer(b.tokens.accessToken), a.userId, "right"); // no waiting between the two calls
+    expect(res.body.isMatch).toBe(true);
+    expect(typeof res.body.matchId).toBe("string");
+    expect(res.body.matchId).toMatch(/^[a-f0-9]{24}$/);
+    expect(res.body.match).toBeUndefined(); // no nested { _id } shape to confuse a client
+
+    for (const [me, other, name] of [
+      [b, a, "Alex"],
+      [a, b, "Bea"],
+    ] as const) {
+      const list = await request(app).get("/api/v1/matches").set(bearer(me.tokens.accessToken));
+      expect(list.body.matches.map((m: { id: string }) => m.id)).toContain(res.body.matchId);
+      const entry = list.body.matches.find((m: { id: string }) => m.id === res.body.matchId);
+      expect(entry.user).toMatchObject({ userId: other.userId, displayName: name });
+      const history = await request(app)
+        .get(`/api/v1/matches/${res.body.matchId}/messages`)
+        .set(bearer(me.tokens.accessToken));
+      expect(history.status).toBe(200);
+      expect(history.body.messages).toEqual([]);
+    }
+  });
+});

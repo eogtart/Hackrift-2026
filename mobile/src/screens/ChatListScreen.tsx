@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { MatchSummaryDto } from "@hackrift/shared";
-import { formatChatTime } from "../chat/chatLogic";
+import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { AiFab } from "../components/AiFab";
 import { Button, Centered } from "../components/ui";
@@ -49,12 +49,7 @@ export function ChatListScreen() {
   );
 
   const openRoom = useCallback(
-    (item: MatchSummaryDto) =>
-      navigation.navigate("ChatRoom", {
-        matchId: item.id,
-        name: item.user.displayName,
-        otherUserId: item.user.userId,
-      }),
+    (item: MatchSummaryDto) => navigation.navigate("ChatRoom", chatTargetFromMatch(item)),
     [navigation],
   );
   const onRefresh = useCallback(() => void refresh(), [refresh]);

@@ -3,7 +3,16 @@ import type { DeckCard } from "@hackrift/shared";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
-export function MatchModal({ card, onClose }: { card: DeckCard | null; onClose: () => void }) {
+export function MatchModal({
+  card,
+  onClose,
+  onSendMessage,
+}: {
+  card: DeckCard | null;
+  onClose: () => void;
+  /** Closes the modal and opens the conversation. */
+  onSendMessage: () => void;
+}) {
   return (
     <Modal visible={card !== null} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -15,12 +24,11 @@ export function MatchModal({ card, onClose }: { card: DeckCard | null; onClose: 
               <Text style={styles.text}>You and {card.displayName} liked each other.</Text>
             </>
           ) : null}
-          <Button title="Keep swiping" onPress={onClose} style={{ alignSelf: "stretch" }} />
+          <Button title="Send message" onPress={onSendMessage} style={{ alignSelf: "stretch" }} />
           <Button
-            title="Say hi (chat coming soon)"
+            title="Keep swiping"
             variant="outline"
-            disabled
-            onPress={() => undefined}
+            onPress={onClose}
             style={{ alignSelf: "stretch", marginTop: spacing.sm }}
           />
         </View>

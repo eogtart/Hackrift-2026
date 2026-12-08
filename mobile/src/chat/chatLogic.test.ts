@@ -1,13 +1,16 @@
-import type { MatchSummaryDto, MessageDto } from "@hackrift/shared";
+import type { DeckCard, MatchSummaryDto, MessageDto } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
 import {
   applyNewMessage,
+  chatTargetFromCard,
+  chatTargetFromMatch,
   clearUnread,
   formatChatTime,
   markSentRead,
   mergeMessage,
   mergeMessages,
   readIndicatorId,
+  toMatchId,
   totalUnread,
   type ChatMessage,
 } from "./chatLogic";
@@ -158,5 +161,57 @@ describe("formatChatTime", () => {
     expect(formatChatTime(new Date(2026, 11, 6, 23, 59).toISOString(), now)).toBe("Sun");
     expect(formatChatTime(new Date(2026, 11, 1, 10, 0).toISOString(), now)).toBe("1/12");
     expect(formatChatTime(new Date(2026, 10, 20, 10, 0).toISOString(), now)).toBe("20/11");
+  });
+});
+
+describe("chat route params", () => {
+  const OID = "6b16e1d2b57211d15f380754";
+  const card = {
+    userId: "u1",
+    displayName: "Bea",
+    photos: ["https://x/1.jpg", "https://x/2.jpg"],
+  } as unknown as DeckCard;
+  const summary = {
+    id: OID,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    unreadCount: 0,
+    user: { userId: "u1", displayName: "Bea", photo: "https://x/1.jpg" },
+  } as MatchSummaryDto;
+
+  it("the match modal and the chat list build IDENTICAL params for the same match", () => {
+    expect(chatTargetFromCard(OID, card)).toEqual(chatTargetFromMatch(summary));
+    expect(chatTargetFromMatch(summary)).toEqual({
+      matchId: OID,
+      name: "Bea",
+      otherUserId: "u1",
+      photo: "https://x/1.jpg",
+    });
+  });
+  it("omits photo when there is none instead of passing undefined", () => {
+    const bare = { ...card, photos: [] } as unknown as DeckCard;
+    expect("photo" in chatTargetFromCard(OID, bare)).toBe(false);
+  });
+  it("toMatchId accepts a string or any of the id shapes an API might nest it in", () => {
+    expect(toMatchId(OID)).toBe(OID);
+    expect(toMatchId({ matchId: OID })).toBe(OID);
+    expect(toMatchId({ id: OID })).toBe(OID);
+    expect(toMatchId({ _id: OID })).toBe(OID);
+    expect(toMatchId({ _id: { $oid: OID } })).toBe(OID);
+    expect(toMatchId({ match: { _id: OID } })).toBeNull(); // not a shape we know: do not guess
+  });
+  it("toMatchId rejects everything that is not a 24-hex id", () => {
+    for (const bad of [
+      undefined,
+      null,
+      5,
+      "",
+      "abc",
+      OID + "0",
+      "../x",
+      {},
+      { _id: {} },
+      { _id: { _id: { _id: { _id: OID } } } },
+    ])
+      expect(toMatchId(bad), JSON.stringify(bad)).toBeNull();
   });
 });

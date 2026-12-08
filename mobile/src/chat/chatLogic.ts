@@ -1,5 +1,6 @@
 import {
   messagePreview,
+  type DeckCard,
   type MatchSummaryDto,
   type MessageDto,
   type MessagesReadPayload,
@@ -97,3 +98,48 @@ export function formatChatTime(iso: string, now: Date = new Date()): string {
   if (dayDiff < 7) return DAYS[d.getDay()]!;
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
+
+/** Params of the ChatRoom route. Every way into a chat (match modal, chat list, notification) builds exactly this. */
+export interface ChatRoomTarget {
+  matchId: string;
+  /** The other person's display name (screen title). */
+  name: string;
+  otherUserId: string;
+  /** The other person's first photo, shown in the header. */
+  photo?: string;
+}
+
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+/**
+ * Reads a match id out of whatever the API handed us: a plain string, or an object that carries it as `matchId`,
+ * `id` or `_id` (optionally Mongo's `{ $oid }`). Returns null unless the result is a 24-hex ObjectId string, so a
+ * malformed value can never become a route param.
+ */
+export function toMatchId(value: unknown, depth = 0): string | null {
+  if (typeof value === "string") return OBJECT_ID.test(value) ? value : null;
+  if (value === null || typeof value !== "object" || depth > 2) return null;
+  const o = value as Record<string, unknown>;
+  for (const key of ["matchId", "id", "_id", "$oid"]) {
+    if (key in o) {
+      const id = toMatchId(o[key], depth + 1);
+      if (id) return id;
+    }
+  }
+  return null;
+}
+
+export const chatTargetFromMatch = (m: MatchSummaryDto): ChatRoomTarget => ({
+  matchId: m.id,
+  name: m.user.displayName,
+  otherUserId: m.user.userId,
+  ...(m.user.photo ? { photo: m.user.photo } : {}),
+});
+
+/** Same target from a freshly made match (the swiped card + the matchId from POST /swipes). */
+export const chatTargetFromCard = (matchId: string, card: DeckCard): ChatRoomTarget => ({
+  matchId,
+  name: card.displayName,
+  otherUserId: card.userId,
+  ...(card.photos[0] ? { photo: card.photos[0] } : {}),
+});

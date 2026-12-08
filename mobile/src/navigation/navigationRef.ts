@@ -1,11 +1,6 @@
 import { createNavigationContainerRef } from "@react-navigation/native";
+import type { ChatRoomTarget } from "../chat/chatLogic";
 import { createNavQueue } from "../push/pushLogic";
-
-export interface ChatRoomTarget {
-  matchId: string;
-  name: string;
-  otherUserId: string;
-}
 
 export const navigationRef = createNavigationContainerRef();
 

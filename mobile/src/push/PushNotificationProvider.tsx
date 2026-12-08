@@ -5,6 +5,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { matchApi, pushApi } from "../api/endpoints";
 import { registerLogoutHook } from "../auth/logoutHooks";
+import { chatTargetFromMatch } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { openChatRoom } from "../navigation/navigationRef";
 import { createSeenSet, parsePushData, resolveProjectId } from "./pushLogic";
@@ -89,11 +90,7 @@ export function PushNotificationProvider({ children }: { children: ReactNode }) 
       if (!match)
         match = (await matchApi.list().catch(() => [])).find((m) => m.id === parsed.matchId);
       if (!match || cancelled) return;
-      openChatRoom({
-        matchId: match.id,
-        name: match.user.displayName,
-        otherUserId: match.user.userId,
-      });
+      openChatRoom(chatTargetFromMatch(match));
     };
     const onResponse = (r: Notifications.NotificationResponse) => {
       if (alreadyHandled(r.notification.request.identifier)) return;
