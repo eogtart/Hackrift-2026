@@ -109,6 +109,15 @@ A request that fails (Gemini busy or unreachable, malformed answer) is refunded 
 Model output is re-validated against the shared Zod schema before anything is saved. Venues come from the model, not a places database, so details can be wrong (the app says so).
 In the app, tap **Ask AI** on the Swipe tab or the Chat list.
 
+## Values interview and compatibility (Phase 6)
+
+Users answer 5 scenario questions (`GET /api/v1/interview/questions`); `POST /api/v1/interview/submit` has Gemini score five traits (family, ambition, openness, adventurousness, stability; integers 1-100) and write a 1-2 sentence summary.
+**2 submissions per user per SGT day** (429 on the 3rd, a failed AI call is refunded); `GET /api/v1/interview/me` returns the profile (pending until completed) and the remaining attempts.
+
+`GET /api/v1/swipes/deck` ranks candidates by `compatibilityScore = round(mean over the 5 traits of (100 - |u_k - c_k|))` when you have completed the interview: it scores a random pool of up to 200 eligible candidates and returns the best 10,
+scored first (highest to lowest), then people without a completed interview (`compatibilityScore: null`). Without a completed profile the deck is a random sample, as before. Only the number is shared, never anyone's traits or answers.
+In the app, a banner on the Swipe tab (and the Profile screen) opens the interview, and cards show a "NN% Values Match" badge.
+
 ## Swipe gestures and push notifications (Phase 5)
 
 The swipe deck is a drag-to-swipe card (`react-native-gesture-handler` + `react-native-reanimated`): drag past about a third of the screen, or flick, to like (right) or pass (left); release early and it springs back. The Pass / Like buttons run the same animation and the same `POST /swipes`.
