@@ -1,14 +1,38 @@
 {
   "expo": {
-    "name": "Hackrift",
-    "slug": "hackrift",
+    "name": "KakiCampus",
+    "slug": "kakicampus",
     "version": "1.5.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "scheme": "hackrift",
+    "scheme": "kakicampus",
     "newArchEnabled": true,
-    "plugins": [["expo-notifications", { "color": "#e8445a" }]],
-    "android": { "package": "com.hackrift.app" },
-    "ios": { "bundleIdentifier": "com.hackrift.app" }
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#1E90FF"
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.hackrift.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1E90FF"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.hackrift.app"
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E90FF"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
   }
 }
