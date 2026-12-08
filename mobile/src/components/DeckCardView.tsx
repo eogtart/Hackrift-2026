@@ -1,13 +1,12 @@
 import { useState } from "react";
 import {
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
 import type { DeckCard } from "@hackrift/shared";
 import { colors, spacing } from "../theme";
@@ -16,29 +15,35 @@ export function DeckCardView({ card }: { card: DeckCard }) {
   const { width } = useWindowDimensions();
   const cardWidth = width - spacing.md * 2;
   const [page, setPage] = useState(0);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setPage(Math.round(e.nativeEvent.contentOffset.x / cardWidth));
+  const last = card.photos.length - 1;
 
   return (
     <ScrollView style={[styles.card, { width: cardWidth }]} showsVerticalScrollIndicator={false}>
       <View>
-        <ScrollView
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={onScroll}
-        >
-          {card.photos.map((uri) => (
-            <Image
-              key={uri}
-              source={{ uri }}
-              style={{ width: cardWidth, height: cardWidth * 1.15 }}
-              resizeMode="cover"
-            />
-          ))}
-        </ScrollView>
-        {card.photos.length > 1 ? (
-          <View style={styles.dots}>
+        {/* Photos change by tapping the right/left half. A horizontal ScrollView here would compete with the drag-to-swipe gesture. */}
+        <Image
+          source={{ uri: card.photos[page] }}
+          style={{ width: cardWidth, height: cardWidth * 1.15 }}
+          resizeMode="cover"
+        />
+        {last > 0 ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <View style={styles.tapRow}>
+              <Pressable
+                accessibilityLabel="Previous photo"
+                style={styles.tapZone}
+                onPress={() => setPage((p) => Math.max(0, p - 1))}
+              />
+              <Pressable
+                accessibilityLabel="Next photo"
+                style={styles.tapZone}
+                onPress={() => setPage((p) => Math.min(last, p + 1))}
+              />
+            </View>
+          </View>
+        ) : null}
+        {last > 0 ? (
+          <View style={styles.dots} pointerEvents="none">
             {card.photos.map((uri, i) => (
               <View key={uri} style={[styles.dot, i === page && styles.dotActive]} />
             ))}
@@ -78,6 +83,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: "hidden",
   },
+  tapRow: { flex: 1, flexDirection: "row" },
+  tapZone: { flex: 1 },
   dots: {
     position: "absolute",
     top: spacing.sm,

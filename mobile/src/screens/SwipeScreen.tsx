@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -6,10 +6,12 @@ import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { swipeApi } from "../api/endpoints";
 import { AiFab } from "../components/AiFab";
-import { DeckCardView } from "../components/DeckCardView";
 import { MatchModal } from "../components/MatchModal";
 import { Button, Centered } from "../components/ui";
+import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
+
+const noop = () => undefined;
 
 type View_ =
   | { kind: "loading" }
@@ -25,6 +27,7 @@ export function SwipeScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [match, setMatch] = useState<DeckCard | null>(null);
+  const topCard = useRef<SwipeCardHandle>(null);
 
   const load = useCallback(async () => {
     try {
@@ -51,7 +54,9 @@ export function SwipeScreen() {
 
   const outOfSwipes = quota !== null && quota.remaining <= 0;
   const top = deck[0];
+  const next = deck[1];
 
+  // Runs after the card has finished flying off screen (drag or button).
   const act = async (direction: SwipeInput["direction"]) => {
     if (!top || busy || outOfSwipes) return;
     setBusy(true);
@@ -73,6 +78,7 @@ export function SwipeScreen() {
         setNotice("That profile is no longer available.");
       } else {
         setNotice(isApiError(e) ? e.message : "Could not reach the server.");
+        topCard.current?.reset(); // the swipe did not happen: bring the card back
       }
     } finally {
       setBusy(false);
@@ -113,31 +119,7 @@ export function SwipeScreen() {
       </Text>
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
-      {top ? (
-        <View style={{ flex: 1 }}>
-          <DeckCardView key={top.userId} card={top} />
-          {outOfSwipes ? (
-            <Text style={styles.out}>
-              You&apos;re out of swipes. They reset every Monday at 12:00 am (SGT).
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            <Button
-              title="Pass"
-              variant="outline"
-              disabled={busy || outOfSwipes}
-              onPress={() => void act("left")}
-              style={styles.actionBtn}
-            />
-            <Button
-              title="Like"
-              disabled={busy || outOfSwipes}
-              onPress={() => void act("right")}
-              style={styles.actionBtn}
-            />
-          </View>
-        </View>
-      ) : outOfSwipes ? (
+      {outOfSwipes ? (
         <Centered>
           <Text style={styles.heading}>Out of swipes</Text>
           <Text style={styles.body}>
@@ -145,6 +127,44 @@ export function SwipeScreen() {
             am (SGT).
           </Text>
         </Centered>
+      ) : top ? (
+        <View style={{ flex: 1 }}>
+          <View style={styles.deck}>
+            {/* Next card first so the top card is drawn over it; keys keep each card's state when it is promoted. */}
+            {next ? (
+              <SwipeCard
+                key={next.userId}
+                card={next}
+                active={false}
+                enabled={false}
+                onSwiped={noop}
+              />
+            ) : null}
+            <SwipeCard
+              key={top.userId}
+              ref={topCard}
+              card={top}
+              active
+              enabled={!busy}
+              onSwiped={(direction) => void act(direction)}
+            />
+          </View>
+          <View style={styles.actions}>
+            <Button
+              title="Pass"
+              variant="outline"
+              disabled={busy}
+              onPress={() => topCard.current?.swipe("left")}
+              style={styles.actionBtn}
+            />
+            <Button
+              title="Like"
+              disabled={busy}
+              onPress={() => topCard.current?.swipe("right")}
+              style={styles.actionBtn}
+            />
+          </View>
+        </View>
       ) : (
         <Centered>
           <Text style={styles.heading}>No more profiles right now</Text>
@@ -160,6 +180,7 @@ export function SwipeScreen() {
 }
 
 const styles = StyleSheet.create({
+  deck: { flex: 1 },
   safe: { flex: 1, backgroundColor: colors.bg },
   quota: {
     textAlign: "center",
@@ -168,7 +189,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   notice: { textAlign: "center", color: colors.danger, paddingBottom: spacing.sm },
-  out: { textAlign: "center", color: colors.danger, fontWeight: "600", padding: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.md, padding: spacing.md },
   actionBtn: { flex: 1 },
   heading: {
