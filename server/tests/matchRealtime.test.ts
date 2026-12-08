@@ -78,6 +78,7 @@ describe("mutual right swipe: realtime newMatch to both users", () => {
         userId: bId,
         displayName: "Bea",
         photo: "https://picsum.photos/seed/bea/400",
+        gender: "female",
         university: "SMU",
       },
     });
@@ -88,6 +89,7 @@ describe("mutual right swipe: realtime newMatch to both users", () => {
         userId: aId,
         displayName: "Alex",
         photo: "https://picsum.photos/seed/alex/400",
+        gender: "male",
         university: "NUS",
       },
     });

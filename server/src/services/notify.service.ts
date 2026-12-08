@@ -32,7 +32,7 @@ export async function announceMatch(
   mode: Mode,
 ): Promise<void> {
   const rows = await Profile.find({ userId: { $in: [userA, userB] } })
-    .select("userId displayName photos university")
+    .select("userId displayName photos gender university")
     .lean();
   const byId = new Map(rows.map((r) => [String(r.userId), r]));
   const partnerOf = (id: string): MatchPartner => {
@@ -41,6 +41,7 @@ export async function announceMatch(
       userId: id,
       displayName: p?.displayName ?? "Someone",
       ...(p?.photos?.[0] ? { photo: p.photos[0] } : {}),
+      ...(p?.gender ? { gender: p.gender as MatchPartner["gender"] } : {}),
       ...(p?.university ? { university: p.university as MatchPartner["university"] } : {}),
     };
   };

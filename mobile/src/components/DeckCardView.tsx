@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import type { DeckCard } from "@hackrift/shared";
+import { DefaultAvatar } from "./DefaultAvatar";
 import { matchBadgeText } from "../interview/interviewLogic";
 import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
@@ -27,11 +28,20 @@ export function DeckCardView({ card }: { card: DeckCard }) {
       {/* The photo sits in its own rounded, clipped wrapper above the card surface, which is tinted by SwipeCard. */}
       <View style={styles.photoWrap}>
         {/* Photos change by tapping the right/left half. A horizontal ScrollView here would compete with the drag-to-swipe gesture. */}
-        <Image
-          source={{ uri: card.photos[page] }}
-          style={{ width: photoWidth, height: photoWidth * 1.1, borderRadius: 14 }}
-          resizeMode="cover"
-        />
+        {card.photos.length > 0 ? (
+          <Image
+            source={{ uri: card.photos[page] }}
+            style={{ width: photoWidth, height: photoWidth * 1.1, borderRadius: 14 }}
+            resizeMode="cover"
+          />
+        ) : (
+          <DefaultAvatar
+            gender={card.gender}
+            shape="fill"
+            size={photoWidth * 0.55}
+            style={{ width: photoWidth, height: photoWidth * 1.1, borderRadius: 14 }}
+          />
+        )}
         {/* Bottom scrim so the white name / age / university stay readable on any photo. Not touchable. */}
         <LinearGradient
           colors={["transparent", "rgba(0,0,0,0.75)"]}
@@ -75,9 +85,9 @@ export function DeckCardView({ card }: { card: DeckCard }) {
         ) : null}
         {last > 0 ? (
           <View style={styles.dots} pointerEvents="none">
-            {card.photos.map((uri, i) => (
+            {card.photos.map((_uri, i) => (
               <View
-                key={uri}
+                key={i}
                 style={[styles.dot, i === page && { backgroundColor: theme.primary }]}
               />
             ))}

@@ -61,66 +61,38 @@ export function validatePatch(patch: UpdateProfileInput): Record<string, string>
 
 export type ListResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
-/** Adds a photo by URL. Only http(s) images, no duplicates, at most MAX_PHOTOS. */
-export function addPhotoUrl(photos: readonly string[], raw: string): ListResult<string[]> {
-  const url = raw.trim();
-  if (!url) return { ok: false, error: "Enter an image URL." };
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return { ok: false, error: "That is not a valid URL." };
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    return { ok: false, error: "Use an http(s) link." };
-  }
-  if (photos.includes(url)) return { ok: false, error: "That photo is already added." };
-  if (photos.length >= MAX_PHOTOS)
-    return { ok: false, error: `You can add up to ${MAX_PHOTOS} photos.` };
-  return { ok: true, value: [...photos, url] };
+/** Image types the server accepts in a photo data URI (see photoUrlSchema). Anything else is stored as JPEG. */
+const DATA_URI_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/heic",
+  "image/heif",
+]);
+
+/** The part of an expo-image-picker asset the profile cares about. */
+export interface PickedAsset {
+  base64?: string | null;
+  mimeType?: string | null;
 }
 
 /**
- * What pressing "Add Photo" does: on success the URL (trimmed) is appended and the input is cleared; on failure the
- * list is unchanged, the input is kept so it can be fixed, and `error` says why (invalid, not http(s), duplicate, full).
+ * A gallery pick as a base64 data URI, which renders in <Image> at once and is stored in the profile itself (no cloud
+ * storage). Null when the picker returned no data.
  */
-export function submitPhotoUrl(
-  photos: readonly string[],
-  raw: string,
-): { photos: string[]; input: string; error: string | null } {
-  const res = addPhotoUrl(photos, raw);
-  return res.ok
-    ? { photos: res.value, input: "", error: null }
-    : { photos: [...photos], input: raw, error: res.error };
+export function photoDataUri(asset: PickedAsset): string | null {
+  if (!asset.base64) return null;
+  const type = asset.mimeType?.toLowerCase();
+  return `data:${type && DATA_URI_TYPES.has(type) ? type : "image/jpeg"};base64,${asset.base64}`;
 }
 
-/** A profile needs a photo to swipe, so the last one cannot be removed. */
-export function removePhoto(photos: readonly string[], url: string): ListResult<string[]> {
-  if (photos.length <= 1) return { ok: false, error: "Keep at least one photo." };
-  return { ok: true, value: photos.filter((p) => p !== url) };
-}
+export const canAddPhoto = (photos: readonly string[]) => photos.length < MAX_PHOTOS;
 
-/**
- * pravatar.cc serves 70 JPEG portraits (img=1..70). Not every one suits a student dating profile: some are children,
- * very elderly, costume shots, or have a second person or a camera hiding the face. These are the single-person adult
- * portraits, checked by eye, and the only ones the dummy-photo button picks from.
- */
-export const DUMMY_AVATAR_IDS: readonly number[] = [
-  5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 23, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36, 38,
-  44, 45, 47, 48, 49, 52, 54, 55, 57, 59, 60, 68,
-];
-
-/** A JPEG portrait URL (raster, so Android's <Image> can draw it). */
-export const avatarUrl = (img: number) => `https://i.pravatar.cc/400?img=${img}`;
-
-/** A random portrait that this profile does not already use. `rand` is injectable for tests. */
-export function pickDummyPhoto(
-  used: readonly string[],
-  rand: () => number = Math.random,
-): string | null {
-  const free = DUMMY_AVATAR_IDS.filter((id) => !used.includes(avatarUrl(id)));
-  if (free.length === 0) return null;
-  return avatarUrl(free[Math.min(free.length - 1, Math.floor(rand() * free.length))]!);
+/** Appends a picked photo unless the list is full or it is already there. Same array when nothing changed. */
+export function appendPhoto(photos: string[], uri: string): string[] {
+  return !canAddPhoto(photos) || photos.includes(uri) ? photos : [...photos, uri];
 }
 
 /** At least one gender must stay selected: the deck is built from it. */

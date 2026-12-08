@@ -9,17 +9,33 @@ import {
   UNIVERSITIES,
 } from "../constants";
 
+/** Longest data-URI photo accepted, in characters (about 1.1 MB of image). Six of them still fit the server's 10 MB body limit. */
+export const MAX_PHOTO_DATA_URI_LENGTH = 1_500_000;
+/** Longest http(s) photo link. */
+export const MAX_PHOTO_URL_LENGTH = 2048;
+const DATA_IMAGE_URI =
+  /^data:image\/(?:jpeg|jpg|png|webp|gif|heic|heif);base64,[A-Za-z0-9+/]+={0,2}$/i;
+
 /**
- * One profile photo: any http(s) URL, with or without a file extension (CDN links such as
- * https://images.example.com/abc?w=400&sig=1 are fine). Other schemes (javascript:, data:, file:, ftp:) are refused.
- * Capped at 2048 characters because the partner photo in the match payload has the same cap.
+ * One profile photo: either an http(s) URL (any link, with or without a file extension; this is what seeded accounts
+ * use) or a base64 data URI of an image (what the gallery picker produces, stored in the profile itself). Other schemes
+ * (javascript:, file:, ftp:, data:text/html ...) are refused.
  */
 export const photoUrlSchema = z
   .string()
   .trim()
-  .max(2048, "That link is too long")
-  .url("Enter a valid image URL")
-  .refine((u) => /^https?:\/\//i.test(u), "Photo links must start with http:// or https://");
+  .max(MAX_PHOTO_DATA_URI_LENGTH, "That photo is too large")
+  .superRefine((v, ctx) => {
+    if (/^data:/i.test(v)) {
+      if (!DATA_IMAGE_URI.test(v))
+        ctx.addIssue({ code: "custom", message: "Photos must be image files" });
+      return;
+    }
+    if (v.length > MAX_PHOTO_URL_LENGTH)
+      return void ctx.addIssue({ code: "custom", message: "That link is too long" });
+    if (!/^https?:\/\//i.test(v) || !z.string().url().safeParse(v).success)
+      ctx.addIssue({ code: "custom", message: "Photo links must start with http:// or https://" });
+  });
 
 /** Whole years between birthDate and now (UTC calendar). */
 export function ageFromBirthDate(birthDate: Date | string, now: Date = new Date()): number {
@@ -57,8 +73,7 @@ export type ProfileFormInput = z.input<typeof profileSchema>;
 /**
  * PUT /profile/me: the fields a user may change after signing up. Everything else (birth date, gender, university,
  * course, year) is locked (`mode` can be switched): sending it is a 400 rather than being silently ignored, so a client cannot believe a locked
- * field was saved. `photos`, when present, must keep at least one photo, because a
- * profile without one cannot swipe.
+ * field was saved. `photos`, when present, may be empty: a profile without photos shows a default avatar.
  */
 export const updateProfileSchema = profileSchema
   .pick({
@@ -69,7 +84,7 @@ export const updateProfileSchema = profileSchema
     interests: true,
     photos: true,
   })
-  .extend({ photos: z.array(photoUrlSchema).min(1, "Keep at least one photo").max(MAX_PHOTOS) })
+  .extend({ photos: z.array(photoUrlSchema).max(MAX_PHOTOS) })
   .partial()
   .strict()
   .refine((o) => Object.keys(o).length > 0, "Provide at least one field to update");
@@ -85,7 +100,7 @@ export const EDITABLE_PROFILE_FIELDS = [
   "photos",
 ] as const;
 
-/** Required for swiping: displayName, birthDate, gender, university and at least one photo. */
+/** Required for swiping: displayName, birthDate, gender and university. Photos are optional (a default avatar is shown). */
 export function missingProfileFields(p: {
   displayName?: string | null;
   birthDate?: unknown;
@@ -98,7 +113,6 @@ export function missingProfileFields(p: {
   if (!p.birthDate) missing.push("birthDate");
   if (!p.gender) missing.push("gender");
   if (!p.university) missing.push("university");
-  if (!p.photos?.length) missing.push("photos");
   return missing;
 }
 export const isProfileComplete = (p: Parameters<typeof missingProfileFields>[0]) =>

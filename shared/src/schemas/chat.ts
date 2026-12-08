@@ -1,15 +1,18 @@
 import { z } from "zod";
 import {
+  GENDERS,
   MAX_MESSAGE_LENGTH,
   MESSAGE_PAGE_DEFAULT,
   MESSAGE_PAGE_MAX,
   MESSAGE_PREVIEW_LENGTH,
   MODES,
   UNIVERSITIES,
+  type Gender,
   type Mode,
   type University,
 } from "../constants";
 import { objectIdSchema } from "./common";
+import { photoUrlSchema } from "./profile";
 
 // ---------- inputs ----------
 export const sendMessageSchema = z.object({
@@ -66,7 +69,13 @@ export interface MatchSummaryDto {
   /** Messages sent to the caller in this match that are still unread. */
   unreadCount: number;
   /** The other participant. */
-  user: { userId: string; displayName: string; photo?: string; university?: University };
+  user: {
+    userId: string;
+    displayName: string;
+    photo?: string;
+    gender?: Gender;
+    university?: University;
+  };
 }
 
 /** GET /matches/:matchId/profile: the other person's full profile, as the match sees it. No email, no birth date. */
@@ -80,6 +89,7 @@ export interface MatchProfileResponse {
     userId: string;
     displayName: string;
     age: number;
+    gender: Gender;
     university: University;
     course?: string;
     yearOfStudy?: number;
@@ -134,7 +144,8 @@ export interface ClientToServerEvents {
 export const matchPartnerSchema = z.object({
   userId: objectIdSchema,
   displayName: z.string().min(1).max(50),
-  photo: z.string().max(2048).optional(),
+  photo: photoUrlSchema.optional(),
+  gender: z.enum(GENDERS).optional(),
   university: z.enum(UNIVERSITIES).optional(),
 });
 export type MatchPartner = z.infer<typeof matchPartnerSchema>;

@@ -16,6 +16,7 @@ import { useNavigation, type RouteProp } from "@react-navigation/native";
 import type { MatchProfileResponse } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { matchApi } from "../api/endpoints";
+import { DefaultAvatar } from "../components/DefaultAvatar";
 import { MatchModeBadge } from "../components/MatchModeBadge";
 import { SkeletonBox } from "../components/Skeleton";
 import { Button, Centered } from "../components/ui";
@@ -32,7 +33,8 @@ import { colors, spacing } from "../theme";
 
 type Route = RouteProp<{ ViewProfile: ViewProfileParams }, "ViewProfile">;
 
-const keyExtractor = (uri: string, i: number) => `${i}-${uri}`;
+// Index keys: a photo can be a very long data URI, which would make a very long key.
+const keyExtractor = (_uri: string, i: number) => String(i);
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 } as const;
 
 /** The chat partner's full profile, coloured by the MATCH's mode (Friends blue / Dating pink), not the viewer's. */
@@ -110,27 +112,36 @@ export function ViewProfileScreen({ route }: { route: Route }) {
     <View style={styles.safe}>
       <ScrollView showsVerticalScrollIndicator={false} testID="view-profile-scroll">
         <View>
-          <FlatList
-            data={profile.photos}
-            keyExtractor={keyExtractor}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onViewableItemsChanged={onViewable}
-            viewabilityConfig={VIEWABILITY}
-            renderItem={({ item }) => (
-              <Image
-                source={{ uri: item }}
-                style={{ width, height: width * 1.1, backgroundColor: colors.chip }}
-                resizeMode="cover"
-              />
-            )}
-          />
+          {profile.photos.length > 0 ? (
+            <FlatList
+              data={profile.photos}
+              keyExtractor={keyExtractor}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onViewableItemsChanged={onViewable}
+              viewabilityConfig={VIEWABILITY}
+              renderItem={({ item }) => (
+                <Image
+                  source={{ uri: item }}
+                  style={{ width, height: width * 1.1, backgroundColor: colors.chip }}
+                  resizeMode="cover"
+                />
+              )}
+            />
+          ) : (
+            <DefaultAvatar
+              gender={profile.gender}
+              shape="fill"
+              size={width * 0.5}
+              style={{ width, height: width * 1.1 }}
+            />
+          )}
           {profile.photos.length > 1 ? (
             <View style={styles.dots} pointerEvents="none">
-              {profile.photos.map((uri, i) => (
+              {profile.photos.map((_uri, i) => (
                 <View
-                  key={`${i}-${uri}`}
+                  key={i}
                   style={[styles.dot, i === page && { backgroundColor: theme.primary }]}
                 />
               ))}

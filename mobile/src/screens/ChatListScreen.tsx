@@ -16,6 +16,7 @@ import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { AiFab } from "../components/AiFab";
 import { ChatListSkeleton } from "../components/Skeleton";
+import { DefaultAvatar } from "../components/DefaultAvatar";
 import { Button, Centered } from "../components/ui";
 import { MatchModeBadge } from "../components/MatchModeBadge";
 import { ModePill } from "../components/ModePill";
@@ -31,9 +32,7 @@ function Avatar({ match }: { match: MatchSummaryDto }) {
   return match.user.photo ? (
     <Image source={{ uri: match.user.photo }} style={styles.avatar} />
   ) : (
-    <View style={[styles.avatar, styles.avatarFallback]}>
-      <Text style={styles.initial}>{match.user.displayName.slice(0, 1).toUpperCase()}</Text>
-    </View>
+    <DefaultAvatar gender={match.user.gender} size={56} />
   );
 }
 
@@ -159,8 +158,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.chip },
-  avatarFallback: { alignItems: "center", justifyContent: "center" },
-  initial: { fontSize: 22, fontWeight: "700", color: colors.muted },
   body: { flex: 1 },
   line: {
     flexDirection: "row",

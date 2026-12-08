@@ -1,21 +1,18 @@
-import { MAX_INTERESTS, MAX_PHOTOS, type ProfileDto } from "@hackrift/shared";
+import { MAX_INTERESTS, MAX_PHOTOS, updateProfileSchema, type ProfileDto } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
 import {
   BIO_MAX,
-  addPhotoUrl,
+  appendPhoto,
+  canAddPhoto,
+  photoDataUri,
   bioCounter,
   buildPatch,
   draftFromProfile,
-  DUMMY_AVATAR_IDS,
-  avatarUrl,
   limitInterestedIn,
-  pickDummyPhoto,
   hasChanges,
   interestOptions,
   limitInterests,
   profileToCard,
-  removePhoto,
-  submitPhotoUrl,
   validatePatch,
 } from "./profileEditLogic";
 
@@ -107,8 +104,8 @@ describe("validatePatch uses the server's schema", () => {
       validatePatch({ bio: "hi", interests: ["a"], photos: ["https://x.test/a.jpg"] }),
     ).toEqual({});
   });
-  it("rejects no photos, a long bio and too many interests, by field", () => {
-    expect(validatePatch({ photos: [] }).photos).toMatch(/at least one photo/i);
+  it("rejects a long bio, too many interests and a non-http(s) photo, by field", () => {
+    expect(validatePatch({ photos: ["javascript:alert(1)"] }).photos).toBeTruthy();
     expect(validatePatch({ interestedIn: [] }).interestedIn).toBeTruthy();
     expect(validatePatch({ displayName: "  " }).displayName).toBeTruthy();
     expect(validatePatch({ bio: "x".repeat(BIO_MAX + 1) }).bio).toBeTruthy();
@@ -119,85 +116,46 @@ describe("validatePatch uses the server's schema", () => {
   });
 });
 
-describe("submitPhotoUrl", () => {
-  const one = ["https://x.test/a.jpg"];
-  it("appends the trimmed URL and clears the input", () => {
-    expect(submitPhotoUrl(one, "  https://cdn.test/p?id=1&w=2 ")).toEqual({
-      photos: [...one, "https://cdn.test/p?id=1&w=2"],
-      input: "",
-      error: null,
-    });
-  });
-  it("keeps the list and the text, with a reason, for invalid, non-http(s) and duplicate input", () => {
-    for (const [raw, msg] of [
-      ["nope", /not a valid url/i],
-      ["ftp://x.test/a.jpg", /http\(s\)/],
-      ["javascript:alert(1)", /http\(s\)/],
-      ["https://x.test/a.jpg", /already added/i],
-      ["   ", /enter an image url/i],
-    ] as const) {
-      const r = submitPhotoUrl(one, raw);
-      expect(r.photos, raw).toEqual(one);
-      expect(r.input, raw).toBe(raw);
-      expect(r.error, raw).toMatch(msg);
-    }
-  });
-  it("refuses a seventh photo", () => {
-    const six = Array.from({ length: 6 }, (_, i) => `https://x.test/${i}`);
-    expect(submitPhotoUrl(six, "https://x.test/new").error).toMatch(/up to 6/);
-  });
-});
-
-describe("photos", () => {
-  const one = ["https://x.test/a.jpg"];
-  it("adds a valid http(s) url", () => {
-    expect(addPhotoUrl(one, " https://x.test/b.jpg ")).toEqual({
-      ok: true,
-      value: [...one, "https://x.test/b.jpg"],
-    });
-  });
-  it("rejects blank, malformed, non-http(s), duplicate and over-limit urls", () => {
-    for (const bad of [
-      "",
-      "   ",
-      "not a url",
-      "javascript:alert(1)",
-      "file:///etc/passwd",
-      one[0]!,
-    ])
-      expect(addPhotoUrl(one, bad).ok, bad).toBe(false);
-    const full = Array.from({ length: MAX_PHOTOS }, (_, i) => `https://x.test/${i}.jpg`);
-    expect(addPhotoUrl(full, "https://x.test/new.jpg")).toEqual({
-      ok: false,
-      error: expect.stringContaining(String(MAX_PHOTOS)),
-    });
-  });
-  it("cannot remove the last photo", () => {
-    expect(removePhoto(one, one[0]!)).toEqual({ ok: false, error: "Keep at least one photo." });
-    expect(removePhoto([...one, "https://x.test/b.jpg"], one[0]!)).toEqual({
-      ok: true,
-      value: ["https://x.test/b.jpg"],
-    });
-  });
-  it("dummy photos are pravatar JPEG portraits from the vetted adult list, never one already used", () => {
-    expect(avatarUrl(12)).toBe("https://i.pravatar.cc/400?img=12");
-    const all = DUMMY_AVATAR_IDS.map(avatarUrl);
-    expect(new Set(DUMMY_AVATAR_IDS).size).toBe(DUMMY_AVATAR_IDS.length);
-    for (const id of DUMMY_AVATAR_IDS) expect(id >= 1 && id <= 70).toBe(true);
-    for (const id of [2, 4, 17, 37, 42, 46, 63, 65, 66, 69, 70])
-      expect(DUMMY_AVATAR_IDS).not.toContain(id); // children / elderly
-    for (let i = 0; i < 50; i++) {
-      const url = pickDummyPhoto(one)!;
-      expect(all).toContain(url);
-      expect(addPhotoUrl(one, url).ok).toBe(true);
-    }
-    expect(pickDummyPhoto([], () => 0)).toBe(avatarUrl(DUMMY_AVATAR_IDS[0]!));
-    expect(pickDummyPhoto([], () => 0.9999999)).toBe(avatarUrl(DUMMY_AVATAR_IDS.at(-1)!));
-    // skips ids already in the profile, and gives up (null) only when every one is used
-    expect(pickDummyPhoto([avatarUrl(DUMMY_AVATAR_IDS[0]!)], () => 0)).toBe(
-      avatarUrl(DUMMY_AVATAR_IDS[1]!),
+describe("gallery photos", () => {
+  const one = ["data:image/jpeg;base64,AAAA"];
+  it("turns a picker asset into a base64 data URI, defaulting to JPEG", () => {
+    expect(photoDataUri({ base64: "QUJD", mimeType: "image/png" })).toBe(
+      "data:image/png;base64,QUJD",
     );
-    expect(pickDummyPhoto(all)).toBeNull();
+    expect(photoDataUri({ base64: "QUJD", mimeType: "IMAGE/WEBP" })).toBe(
+      "data:image/webp;base64,QUJD",
+    );
+    expect(photoDataUri({ base64: "QUJD" })).toBe("data:image/jpeg;base64,QUJD");
+    expect(photoDataUri({ base64: "QUJD", mimeType: null })).toBe("data:image/jpeg;base64,QUJD");
+    // a type the server would refuse is stored as JPEG (the picker re-encodes when quality < 1)
+    expect(photoDataUri({ base64: "QUJD", mimeType: "image/svg+xml" })).toBe(
+      "data:image/jpeg;base64,QUJD",
+    );
+  });
+  it("returns null when the picker gave no data", () => {
+    expect(photoDataUri({ base64: null })).toBeNull();
+    expect(photoDataUri({ base64: "" })).toBeNull();
+    expect(photoDataUri({})).toBeNull();
+  });
+  it("every produced URI is accepted by the server's photo schema", () => {
+    const uri = photoDataUri({ base64: "/9j/4AAQSkZJRg==", mimeType: "image/jpeg" })!;
+    expect(updateProfileSchema.safeParse({ photos: [uri] }).success).toBe(true);
+  });
+  it("appends a pick, but not a duplicate and not past the limit", () => {
+    expect(appendPhoto(one, "data:image/jpeg;base64,BBBB")).toEqual([
+      ...one,
+      "data:image/jpeg;base64,BBBB",
+    ]);
+    expect(appendPhoto(one, one[0]!)).toBe(one);
+    const full = Array.from({ length: MAX_PHOTOS }, (_, i) => `https://x.test/${i}`);
+    expect(canAddPhoto(full)).toBe(false);
+    expect(canAddPhoto(full.slice(1))).toBe(true);
+    expect(appendPhoto(full, "data:image/jpeg;base64,CCCC")).toBe(full);
+  });
+  it("a draft with every photo removed is a valid edit (zero photos is allowed)", () => {
+    const d = { ...draftFromProfile(saved), photos: [] };
+    expect(buildPatch(saved, d)).toEqual({ photos: [] });
+    expect(validatePatch({ photos: [] })).toEqual({});
   });
 });
 

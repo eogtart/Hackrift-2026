@@ -56,6 +56,7 @@ describe("GET /api/v1/matches/:matchId/profile", () => {
       profile: {
         userId: b.id,
         displayName: "Bea",
+        gender: "female",
         university: "NUS",
         course: "Computer Science",
         yearOfStudy: 2,
@@ -92,6 +93,23 @@ describe("GET /api/v1/matches/:matchId/profile", () => {
     const y = await seedProfiledUser({ displayName: "Yui", mode: "friends" });
     const dating = await makeMatch(x._id, y._id, "active", "dating");
     expect((await get(bearer(tokenFor(String(x._id))), dating.id)).body.matchMode).toBe("dating");
+  });
+
+  it("includes gender, and works for a partner with no photos or a gallery (data URI) photo", async () => {
+    const { a, b, match } = await makePair();
+    await Profile.updateOne({ userId: b._id }, { photos: [] });
+    const none = await get(a.h, match.id);
+    expect(none.status).toBe(200);
+    expect(none.body.profile).toMatchObject({ gender: "female", photos: [] });
+    const list = (await request(app).get("/api/v1/matches").set(a.h)).body.matches[0];
+    expect(list.user.gender).toBe("female");
+    expect(list.user.photo).toBeUndefined();
+    const uri = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    await Profile.updateOne({ userId: b._id }, { photos: [uri] });
+    expect((await get(a.h, match.id)).body.profile.photos).toEqual([uri]);
+    expect((await request(app).get("/api/v1/matches").set(a.h)).body.matches[0].user.photo).toBe(
+      uri,
+    );
   });
 
   it("404s for someone who is not in the match, for an unmatched pair and for an unknown id", async () => {

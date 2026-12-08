@@ -40,7 +40,6 @@ describe("complete-profile guard", () => {
       "birthDate",
       "displayName",
       "gender",
-      "photos",
       "university",
     ]);
     const target = await seedProfiledUser(FEMALE);
@@ -48,16 +47,9 @@ describe("complete-profile guard", () => {
     expect((await request(app).get("/api/v1/swipes/quota").set(h)).body.used).toBe(0);
   });
 
-  it("403 when the profile has no photo; works once a photo is added", async () => {
+  it("a profile with no photos is complete: it can open the deck and swipe", async () => {
     const { tokens } = await registerWithProfile({ ...MALE, photos: [] });
     const h = bearer(tokens.accessToken);
-    const res = await deckOf(h);
-    expect(res.status).toBe(403);
-    expect(res.body.error.details.missing).toEqual(["photos"]);
-    await request(app)
-      .put("/api/v1/profile/me")
-      .set(h)
-      .send({ photos: ["https://picsum.photos/seed/x/400"] });
     expect((await deckOf(h)).status).toBe(200);
   });
 });
@@ -69,7 +61,7 @@ describe("GET /swipes/deck", () => {
     const ok1 = await seedProfiledUser({ ...FEMALE, displayName: "Ok1" });
     const ok2 = await seedProfiledUser({ ...FEMALE, displayName: "Ok2" });
     const swiped = await seedProfiledUser({ ...FEMALE, displayName: "AlreadySwiped" });
-    // excluded: not interested in me, wrong gender for me, no photo, inactive, soft-deleted, incomplete
+    // excluded: not interested in me, wrong gender for me, inactive, soft-deleted (a profile with no photo is eligible)
     await seedProfiledUser({
       mode: "dating",
       gender: "female",
@@ -82,7 +74,7 @@ describe("GET /swipes/deck", () => {
       interestedIn: ["male"],
       displayName: "NotWhoIWant",
     });
-    await seedProfiledUser({ ...FEMALE, photos: [], displayName: "NoPhoto" });
+    const noPhoto = await seedProfiledUser({ ...FEMALE, photos: [], displayName: "NoPhoto" });
     const inactive = await seedProfiledUser({ ...FEMALE, displayName: "Inactive" });
     await Profile.updateOne({ userId: inactive._id }, { isActive: false });
     const deleted = await seedProfiledUser({ ...FEMALE, displayName: "Deleted" });
@@ -92,10 +84,13 @@ describe("GET /swipes/deck", () => {
     const res = await deckOf(h);
     expect(res.status).toBe(200);
     const names = res.body.deck.map((c: { displayName: string }) => c.displayName).sort();
-    expect(names).toEqual(["Ok1", "Ok2"]);
+    expect(names).toEqual(["NoPhoto", "Ok1", "Ok2"]);
     expect(res.body.deck.map((c: { userId: string }) => c.userId).sort()).toEqual(
-      [String(ok1._id), String(ok2._id)].sort(),
+      [String(ok1._id), String(ok2._id), String(noPhoto._id)].sort(),
     );
+    expect(
+      res.body.deck.find((c: { displayName: string }) => c.displayName === "NoPhoto").photos,
+    ).toEqual([]);
   });
 
   it("never includes the caller", async () => {
@@ -174,12 +169,11 @@ describe("POST /swipes and matching", () => {
     expect((await request(app).get("/api/v1/swipes/quota").set(h)).body.used).toBe(0);
   });
 
-  it("404s (and refunds) for an ineligible target: deleted, incomplete, or not interested in me", async () => {
+  it("404s (and refunds) for an ineligible target: deleted or not interested in me", async () => {
     const { tokens } = await registerWithProfile(MALE);
     const h = bearer(tokens.accessToken);
     const bad = [
       await seedProfiledUser({ mode: "dating", gender: "female", interestedIn: ["female"] }),
-      await seedProfiledUser({ ...FEMALE, photos: [] }),
     ];
     const gone = await seedProfiledUser(FEMALE);
     await User.updateOne({ _id: gone._id }, { deletedAt: new Date() });

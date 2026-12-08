@@ -71,7 +71,6 @@ export function ProfileSetupScreen() {
   const navigation = useNavigation<{ navigate: (screen: string) => void }>();
   const [form, setForm] = useState<Form>(EMPTY);
   const [exists, setExists] = useState(false);
-  const [complete, setComplete] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,7 +86,6 @@ export function ProfileSetupScreen() {
       if (p) {
         setForm(toForm(p));
         setExists(true);
-        setComplete(p.profileComplete);
       }
     } catch (e) {
       setMessage({ text: isApiError(e) ? e.message : "Could not load your profile.", ok: false });
@@ -120,17 +118,15 @@ export function ProfileSetupScreen() {
     if (!parsed.success) {
       for (const issue of parsed.error.issues) errs[String(issue.path[0])] ??= issue.message;
     }
-    if (!form.photos.length) errs.photos = "Add at least one photo to start swiping";
     if (!parsed.success || errs.birthDate) {
       setErrors(errs);
       return setMessage({ text: "Fix the highlighted fields.", ok: false });
     }
-    setErrors(errs.photos ? { photos: errs.photos } : {});
+    setErrors({});
     setSaving(true);
     try {
       const saved = await profileApi.save(parsed.data);
       setExists(true);
-      setComplete(saved.profileComplete);
       setForm(toForm(saved));
       setProfile(saved); // the Profile tab switches to the preview
       setMessage({
@@ -163,9 +159,6 @@ export function ProfileSetupScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{exists ? "Your profile" : "Create your profile"}</Text>
         <Text style={styles.sub}>{user?.email}</Text>
-        {exists && !complete ? (
-          <Text style={styles.warn}>Add a photo to unlock swiping.</Text>
-        ) : null}
 
         <ChipGroup
           label="What are you here for?"

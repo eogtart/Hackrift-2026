@@ -70,7 +70,7 @@ export async function listMatches(userId: string): Promise<MatchSummaryDto[]> {
 
   const [profiles, unread] = await Promise.all([
     Profile.find({ userId: { $in: matches.map((m) => otherParticipant(m, userId)) } })
-      .select("userId displayName photos university")
+      .select("userId displayName photos gender university")
       .lean(),
     Message.aggregate<{ _id: Types.ObjectId; n: number }>([
       { $match: { receiverId: uid, readAt: null, matchId: { $in: matches.map((m) => m._id) } } },
@@ -94,6 +94,7 @@ export async function listMatches(userId: string): Promise<MatchSummaryDto[]> {
         userId: otherId,
         displayName: p?.displayName ?? "Unknown",
         ...(p?.photos?.[0] ? { photo: p.photos[0] } : {}),
+        ...(p?.gender ? { gender: p.gender as MatchSummaryDto["user"]["gender"] } : {}),
         ...(p?.university
           ? { university: p.university as MatchSummaryDto["user"]["university"] }
           : {}),
@@ -208,6 +209,7 @@ export async function getMatchProfile(
       userId: String(otherId),
       displayName: p.displayName,
       age: ageFromBirthDate(p.birthDate),
+      gender: p.gender as MatchProfileResponse["profile"]["gender"],
       university: p.university as MatchProfileResponse["profile"]["university"],
       ...(p.course ? { course: p.course } : {}),
       ...(p.yearOfStudy ? { yearOfStudy: p.yearOfStudy } : {}),

@@ -73,6 +73,31 @@ describe("viewing the match's profile from the chat room", () => {
   });
 });
 
+describe("default avatars stand in for missing photos", () => {
+  it("is used by the swipe card, chat list, match modal, chat header and the profile screen", () => {
+    for (const f of [
+      "components/DeckCardView.tsx", // swipe card and the own-profile preview
+      "screens/ChatListScreen.tsx",
+      "components/MatchModal.tsx",
+      "navigation/ChatStack.tsx",
+      "screens/ViewProfileScreen.tsx",
+    ])
+      expect(read(f), f).toMatch(/<DefaultAvatar/);
+    expect(read("components/DeckCardView.tsx")).toMatch(/card\.photos\.length > 0/);
+    expect(read("screens/ViewProfileScreen.tsx")).toMatch(/profile\.photos\.length > 0/);
+  });
+  it("gets its gender from the data it is showing", () => {
+    expect(read("components/DeckCardView.tsx")).toMatch(/gender=\{card\.gender\}/);
+    expect(read("screens/ChatListScreen.tsx")).toMatch(/gender=\{match\.user\.gender\}/);
+    expect(read("components/MatchModal.tsx")).toMatch(/gender=\{partner\.gender\}/);
+    expect(read("screens/ViewProfileScreen.tsx")).toMatch(/gender=\{profile\.gender\}/);
+  });
+  it("the profile forms no longer require a photo", () => {
+    expect(read("screens/ProfileSetupScreen.tsx")).not.toMatch(/at least one photo/i);
+    expect(read("screens/ProfileEditScreen.tsx")).not.toMatch(/minPhotos/);
+  });
+});
+
 describe("mode selector and switcher", () => {
   it("first-time setup offers Friends (selected by default) and Dating, and sends the choice", () => {
     const setup = read("screens/ProfileSetupScreen.tsx");

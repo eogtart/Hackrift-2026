@@ -5,7 +5,7 @@ import { AppError } from "../utils/errors";
 import { asyncHandler } from "../utils/asyncHandler";
 
 /**
- * Guard for the swipe deck and swiping: displayName, birthDate, gender, university and at least one photo.
+ * Guard for the swipe deck and swiping: displayName, birthDate, gender and university (photos are optional).
  * Mount after requireAuth. Leaves the caller's profile on res.locals.profile for the handler.
  */
 export const requireCompleteProfile: RequestHandler = asyncHandler(async (req, res, next) => {

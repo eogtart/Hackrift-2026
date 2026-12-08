@@ -13,6 +13,12 @@
         {
           "color": "#1E90FF"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KakiCampus needs access to your photos so you can add pictures to your profile."
+        }
       ]
     ],
     "android": {

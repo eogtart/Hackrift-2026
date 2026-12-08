@@ -130,7 +130,6 @@ function Editor({ profile }: { profile: ProfileDto }) {
               setDraft((d) => ({ ...d, photos }));
             }}
             error={errors.photos}
-            minPhotos={1}
           />
 
           <Text style={[styles.section, { marginTop: spacing.lg }]}>About you</Text>

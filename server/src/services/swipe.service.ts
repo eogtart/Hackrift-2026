@@ -23,7 +23,7 @@ interface Preferences {
 }
 
 /**
- * Who `me` may see/swipe: an active, complete profile (>= 1 photo) in the SAME mode as me.
+ * Who `me` may see/swipe: an active, complete profile in the SAME mode (photos are optional) as me.
  * Dating mode also requires mutual preference: they are who I am interested in AND I am who they are interested in.
  * Friends mode skips that gender filter: any friends partner is fine.
  */
@@ -33,7 +33,6 @@ const eligibility = (me: Preferences) => {
     isActive: true,
     mode: modeFilter(mode),
     ...(mode === "dating" ? { gender: { $in: me.interestedIn }, interestedIn: me.gender } : {}),
-    "photos.0": { $exists: true },
     displayName: { $exists: true, $ne: "" },
     birthDate: { $exists: true },
     university: { $exists: true },

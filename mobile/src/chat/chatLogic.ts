@@ -1,6 +1,7 @@
 import {
   messagePreview,
   type DeckCard,
+  type Gender,
   type Mode,
   type MatchPartner,
   type MatchSummaryDto,
@@ -116,6 +117,8 @@ export interface ChatRoomTarget {
   otherUserId: string;
   /** The other person's first photo, shown in the header. */
   photo?: string;
+  /** Picks the default avatar when there is no photo. */
+  gender?: Gender;
   /** The mode the match was made in. Missing when opened some other way: see resolveMatchMode. */
   matchMode?: Mode;
 }
@@ -145,6 +148,7 @@ export const chatTargetFromMatch = (m: MatchSummaryDto): ChatRoomTarget => ({
   name: m.user.displayName,
   otherUserId: m.user.userId,
   ...(m.user.photo ? { photo: m.user.photo } : {}),
+  ...(m.user.gender ? { gender: m.user.gender } : {}),
   matchMode: m.mode,
 });
 
@@ -158,6 +162,7 @@ export const chatTargetFromPartner = (
   name: partner.displayName,
   otherUserId: partner.userId,
   ...(partner.photo ? { photo: partner.photo } : {}),
+  ...(partner.gender ? { gender: partner.gender } : {}),
   ...(mode ? { matchMode: mode } : {}),
 });
 
@@ -166,6 +171,7 @@ export const partnerFromCard = (card: DeckCard): MatchPartner => ({
   userId: card.userId,
   displayName: card.displayName,
   ...(card.photos[0] ? { photo: card.photos[0] } : {}),
+  gender: card.gender,
   university: card.university as MatchPartner["university"],
 });
 

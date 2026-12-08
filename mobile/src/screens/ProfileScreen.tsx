@@ -33,9 +33,6 @@ export function ProfileScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <Text style={styles.hint}>This is how others see you</Text>
-      {!profile.profileComplete ? (
-        <Text style={styles.warn}>Add a photo to unlock swiping.</Text>
-      ) : null}
       <View style={styles.card}>
         <DeckCardView card={profileToCard(profile)} />
       </View>

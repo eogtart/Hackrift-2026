@@ -34,7 +34,7 @@ export function createApp() {
       origin: (origin, cb) => cb(null, isOriginAllowed(origin)),
     }),
   );
-  app.use(express.json({ limit: "100kb" }));
+  app.use(express.json({ limit: "10mb" }));
 
   app.use(healthRouter);
   app.use("/api/v1", apiRouter);

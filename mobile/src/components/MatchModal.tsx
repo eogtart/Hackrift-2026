@@ -9,6 +9,7 @@ import Animated, {
 import type { MatchPartner, Mode } from "@hackrift/shared";
 import { matchedInText, themeFor } from "../mode/modeTheme";
 import { colors, spacing } from "../theme";
+import { DefaultAvatar } from "./DefaultAvatar";
 import { ConfettiBurst } from "./Confetti";
 import { Button } from "./ui";
 
@@ -88,7 +89,11 @@ function MatchOverlay({
       <Animated.View style={[StyleSheet.absoluteFill, styles.dim, backdropStyle]} />
       <Animated.View style={[styles.sheet, sheetStyle]}>
         <Text style={[styles.title, { color: theme.primary }]}>It&apos;s a match!</Text>
-        {partner.photo ? <Image source={{ uri: partner.photo }} style={styles.photo} /> : null}
+        {partner.photo ? (
+          <Image source={{ uri: partner.photo }} style={styles.photo} />
+        ) : (
+          <DefaultAvatar gender={partner.gender} size={160} style={styles.photoGap} />
+        )}
         <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
         <View style={[styles.badge, { backgroundColor: theme.tint, borderColor: theme.primary }]}>
           <Text style={[styles.badgeText, { color: theme.primary }]}>{matchedInText(mode)}</Text>
@@ -136,6 +141,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.chip,
     marginBottom: spacing.md,
   },
+  photoGap: { marginBottom: spacing.md },
   text: { fontSize: 16, color: colors.text, marginBottom: spacing.sm, textAlign: "center" },
   badge: {
     borderWidth: 1,

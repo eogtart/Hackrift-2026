@@ -1,17 +1,18 @@
+import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { MAX_PHOTOS } from "@hackrift/shared";
-import { pickDummyPhoto, submitPhotoUrl } from "../profile/profileEditLogic";
+import { appendPhoto, canAddPhoto, photoDataUri } from "../profile/profileEditLogic";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
-/** One photo with a remove (x) button. If the URL does not load as an image, a warning is drawn over it. */
-function PhotoTile({ url, onRemove }: { url: string; onRemove: () => void }) {
+/** One photo with a remove (x) button. If it does not render as an image, a warning is drawn over it. */
+function PhotoTile({ uri, onRemove }: { uri: string; onRemove: () => void }) {
   const [failed, setFailed] = useState(false);
   return (
     <View style={styles.tile} testID="photo-tile">
       <Image
-        source={{ uri: url }}
+        source={{ uri }}
         style={styles.photo}
         resizeMode="cover"
         onError={() => setFailed(true)}
@@ -37,42 +38,53 @@ function PhotoTile({ url, onRemove }: { url: string; onRemove: () => void }) {
 }
 
 /**
- * The photo section of the profile forms: grid with remove buttons, "Add random photo" (quick testing) and a row to
- * paste an http(s) image URL. URL input only, no uploads. At most MAX_PHOTOS; both add buttons switch off at the limit.
+ * The photo section of the profile forms: the grid (each photo has a remove button) and "Add Photo from Gallery".
+ * A pick is stored as a compressed base64 data URI inside the profile, so no cloud storage is needed. Photos are
+ * optional: with none, other people see a default avatar. At most MAX_PHOTOS.
  */
 export function PhotoListEditor({
   photos,
   onChange,
   error,
-  minPhotos = 0,
 }: {
   photos: string[];
   onChange: (next: string[]) => void;
-  /** An error from the parent (e.g. "Add at least one photo"). Local add/remove problems are shown by this component. */
+  /** An error from the parent. Problems with a pick are shown by this component. */
   error?: string;
-  /** Photos that cannot be removed: the edit screen keeps at least one. */
-  minPhotos?: number;
 }) {
-  const [input, setInput] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-  const full = photos.length >= MAX_PHOTOS;
+  const [busy, setBusy] = useState(false);
+  const full = !canAddPhoto(photos);
 
-  const addUrl = () => {
-    const res = submitPhotoUrl(photos, input);
-    setLocalError(res.error);
-    setInput(res.input); // cleared on success, kept on failure so it can be fixed
-    if (!res.error) onChange(res.photos);
-  };
-  const addRandom = () => {
-    const url = pickDummyPhoto(photos);
-    if (!url) return;
-    setLocalError(null);
-    onChange([...photos, url]);
-  };
-  const drop = (url: string) => {
-    if (photos.length <= minPhotos) return setLocalError("Keep at least one photo.");
-    setLocalError(null);
-    onChange(photos.filter((p) => p !== url));
+  const addFromGallery = async () => {
+    if (full || busy) return;
+    setBusy(true);
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          "Photo access needed",
+          "KakiCampus needs access to your photos to add a picture. You can turn this on in your phone's Settings.",
+        );
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [4, 5],
+        quality: 0.4,
+        base64: true,
+      });
+      if (res.canceled) return;
+      const uri = res.assets[0] ? photoDataUri(res.assets[0]) : null;
+      if (!uri) return setLocalError("Could not read that photo. Please try another.");
+      setLocalError(null);
+      onChange(appendPhoto(photos, uri));
+    } catch {
+      setLocalError("Could not open your photos. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const shown = localError ?? error;
@@ -81,9 +93,21 @@ export function PhotoListEditor({
       <Text style={styles.label} testID="photos-count">
         Photos ({photos.length}/{MAX_PHOTOS})
       </Text>
+      {photos.length === 0 ? (
+        <Text style={styles.hint}>
+          Photos are optional. Without one, people see a default avatar.
+        </Text>
+      ) : null}
       <View style={styles.grid}>
-        {photos.map((url) => (
-          <PhotoTile key={url} url={url} onRemove={() => drop(url)} />
+        {photos.map((uri, i) => (
+          <PhotoTile
+            key={`${i}-${uri.length}-${uri.slice(-24)}`}
+            uri={uri}
+            onRemove={() => {
+              setLocalError(null);
+              onChange(photos.filter((_, j) => j !== i));
+            }}
+          />
         ))}
       </View>
       {shown ? (
@@ -92,41 +116,23 @@ export function PhotoListEditor({
         </Text>
       ) : null}
       <Button
-        title="Add random photo"
+        title="Add Photo from Gallery"
         variant="outline"
         disabled={full}
-        onPress={addRandom}
-        style={styles.random}
+        loading={busy}
+        onPress={() => void addFromGallery()}
+        style={styles.add}
       />
-      <View style={styles.urlRow}>
-        <TextInput
-          testID="photo-url-input"
-          style={[styles.input, localError ? { borderColor: colors.danger } : null]}
-          value={input}
-          onChangeText={(t) => {
-            setInput(t);
-            if (localError) setLocalError(null);
-          }}
-          placeholder="Paste an image URL (e.g., https://...)"
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          editable={!full}
-          onSubmitEditing={addUrl}
-          returnKeyType="done"
-        />
-        <Button title="Add Photo" disabled={full} onPress={addUrl} style={styles.addBtn} />
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: "600", color: colors.muted, marginBottom: spacing.xs },
+  hint: { fontSize: 13, color: colors.muted, marginBottom: spacing.sm },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },
-  tile: { width: 104, height: 104, borderRadius: 10, overflow: "hidden" },
-  photo: { width: 104, height: 104, backgroundColor: colors.chip },
+  tile: { width: 104, height: 130, borderRadius: 10, overflow: "hidden" },
+  photo: { width: 104, height: 130, backgroundColor: colors.chip },
   broken: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: colors.chip,
@@ -149,17 +155,5 @@ const styles = StyleSheet.create({
   },
   removeText: { color: "#FFFFFF", fontSize: 18, lineHeight: 20, fontWeight: "700" },
   error: { color: colors.danger, fontSize: 13, marginBottom: spacing.sm },
-  random: { marginBottom: spacing.sm },
-  urlRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg },
-  input: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    color: colors.text,
-  },
-  addBtn: { paddingHorizontal: 14 },
+  add: { marginBottom: spacing.lg },
 });

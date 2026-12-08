@@ -31,7 +31,6 @@ describe("shared profile helpers", () => {
       "birthDate",
       "displayName",
       "gender",
-      "photos",
       "university",
     ]);
     expect(
@@ -42,7 +41,7 @@ describe("shared profile helpers", () => {
         university: "NUS",
         photos: [],
       }),
-    ).toBe(false);
+    ).toBe(true); // photos are optional: a default avatar is shown instead
   });
 });
 
@@ -118,14 +117,15 @@ describe("POST /profile (upsert)", () => {
     expect(res.body.error.details.map((d: { path: string }) => d.path)).toContain(path);
   });
 
-  it("accepts a profile without photos but reports it incomplete", async () => {
+  it("accepts a profile without photos and reports it complete", async () => {
     const { h } = await authed();
     const res = await request(app)
       .post("/api/v1/profile")
       .set(h)
       .send(profileBody({ photos: [] }));
     expect(res.status).toBe(201);
-    expect(res.body.profile.profileComplete).toBe(false);
+    expect(res.body.profile.profileComplete).toBe(true);
+    expect(res.body.profile.photos).toEqual([]);
   });
 });
 

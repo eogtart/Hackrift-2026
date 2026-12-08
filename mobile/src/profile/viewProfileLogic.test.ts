@@ -15,6 +15,7 @@ const loaded = (mode: "friends" | "dating"): MatchProfileResponse => ({
     userId: "u2",
     displayName: "Bea",
     age: 21,
+    gender: "female",
     university: "NUS",
     interests: [],
     photos: ["https://x/1.jpg"],

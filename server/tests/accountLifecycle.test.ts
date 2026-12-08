@@ -145,13 +145,14 @@ describe("PUT /profile/me: partial edits", () => {
     expect(res.body.profile.interests).toEqual([]);
   });
 
-  it("keeps at least one photo: an empty list is refused and nothing changes", async () => {
+  it("allows removing every photo: the profile then has none and stays complete", async () => {
     const { tokens } = await registerWithProfile();
-    const res = await put(tokens.accessToken, { photos: [], bio: "should not be saved" });
-    expect(res.status).toBe(400);
+    const res = await put(tokens.accessToken, { photos: [], bio: "No photos yet" });
+    expect(res.status).toBe(200);
     const after = (await get(tokens.accessToken)).body.profile;
-    expect(after.photos).toHaveLength(1);
-    expect(after.bio).toBe("Coffee and climbing.");
+    expect(after.photos).toEqual([]);
+    expect(after.bio).toBe("No photos yet");
+    expect(after.profileComplete).toBe(true);
   });
 
   it("validates each editable field", async () => {

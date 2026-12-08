@@ -1,9 +1,10 @@
 import { Image, Pressable, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import type { Mode } from "@hackrift/shared";
+import type { Gender, Mode } from "@hackrift/shared";
 import { useMatchMode } from "../mode/useMatchMode";
 import { themeFor } from "../mode/modeTheme";
+import { DefaultAvatar } from "../components/DefaultAvatar";
 import { ChatListScreen } from "../screens/ChatListScreen";
 import { ChatRoomScreen, type ChatStackParams } from "../screens/ChatRoomScreen";
 import { ViewProfileScreen } from "../screens/ViewProfileScreen";
@@ -15,11 +16,13 @@ function PartnerHeader({
   matchId,
   name,
   photo,
+  gender,
   matchMode,
 }: {
   matchId: string;
   name: string;
   photo?: string;
+  gender?: Gender;
   matchMode?: Mode;
 }) {
   // The match's own mode; falls back to the chat list's copy, then the current mode, when opened from a notification.
@@ -47,7 +50,9 @@ function PartnerHeader({
       >
         {photo ? (
           <Image source={{ uri: photo }} style={{ width: 32, height: 32, borderRadius: 16 }} />
-        ) : null}
+        ) : (
+          <DefaultAvatar gender={gender} size={32} />
+        )}
         <Text style={{ fontSize: 17, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
           {name}
         </Text>
@@ -87,6 +92,7 @@ export function ChatStack() {
               matchId={route.params.matchId}
               name={route.params.name}
               photo={route.params.photo}
+              gender={route.params.gender}
               matchMode={route.params.matchMode}
             />
           ),
