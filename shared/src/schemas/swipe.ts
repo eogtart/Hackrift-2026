@@ -9,6 +9,15 @@ export const swipeSchema = z.object({
 });
 export type SwipeInput = z.infer<typeof swipeSchema>;
 
+/** GET /swipes/deck query. `reset=true` recycles this mode's passed profiles when the deck is exhausted. */
+export const deckQuerySchema = z.object({
+  reset: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+});
+export type DeckQuery = z.infer<typeof deckQuerySchema>;
+
 export interface SwipeQuotaStatus {
   limit: number;
   used: number;

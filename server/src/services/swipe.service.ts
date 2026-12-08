@@ -88,28 +88,38 @@ export async function getDeck(
 ): Promise<DeckCard[]> {
   const deck = await buildDeck(userId, me);
   if (deck.length > 0 || !opts.reset) return deck;
-  // Exhausted and the user asked to start over: forget only THIS mode's swipes. Matches, messages and the weekly quota
-  // are untouched, and active chat partners stay excluded by buildDeck so they never come back as duplicate cards.
-  await Swipe.deleteMany({
-    swiperId: new Types.ObjectId(userId),
-    mode: modeFilter(modeOf(me)),
-  });
+  // Exhausted and the user asked to see passed profiles again. Only THIS user's swipes in THIS mode are removed:
+  // first the passes (left). If that leaves nothing (no passes, or they are no longer eligible), the remaining
+  // swipes on people who are not active chat partners. Matches, messages, the weekly quota and the other mode's
+  // swipes are never touched, and active partners stay excluded by buildDeck.
+  const uid = new Types.ObjectId(userId);
+  const scope = { swiperId: uid, mode: modeFilter(modeOf(me)) };
+  await Swipe.deleteMany({ ...scope, direction: "left" });
+  const again = await buildDeck(userId, me);
+  if (again.length > 0) return again;
+  const partners = await activePartners(uid, modeOf(me));
+  await Swipe.deleteMany({ ...scope, targetId: { $nin: partners } });
   return buildDeck(userId, me);
+}
+
+/** The other person in each of my active matches in this mode. */
+async function activePartners(uid: Types.ObjectId, mode: Mode): Promise<Types.ObjectId[]> {
+  const matches = await Match.find({ userIds: uid, status: "active", mode: modeFilter(mode) })
+    .select("userIds")
+    .lean();
+  return matches.flatMap((m) => m.userIds).filter((id) => !id.equals(uid));
 }
 
 async function buildDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
   const mode = modeOf(me);
-  const [swiped, matches, mine] = await Promise.all([
+  const [swiped, partners, mine] = await Promise.all([
     // Only swipes given in the viewer's CURRENT mode hide a candidate (legacy swipes without a mode count as study).
     Swipe.distinct("targetId", { swiperId: uid, mode: modeFilter(mode) }),
     // Active chat partners in this mode, even if the swipe record is gone.
-    Match.find({ userIds: uid, status: "active", mode: modeFilter(mode) })
-      .select("userIds")
-      .lean(),
+    activePartners(uid, mode),
     ValuesProfile.findOne({ userId: uid, status: "completed" }).lean(),
   ]);
-  const partners = matches.flatMap((m) => m.userIds).filter((id) => !id.equals(uid));
   const excluded = [uid, ...swiped, ...partners];
   const myTraits = readTraits(mine);
   const rows = await Profile.aggregate<DeckRow>([

@@ -53,8 +53,9 @@ describe("deck reset & refresh", () => {
     const ids = (await deck(me._id, "?reset=true")).map((c) => c.userId).sort();
     expect(ids).toEqual([String(passed._id), String(other._id)].sort());
 
-    // only this user's swipes in this mode were cleared; the others' swipe on me is kept
-    expect(await Swipe.countDocuments({ swiperId: me._id })).toBe(0);
+    // only my passes (left) in this mode were deleted; my like of the chat partner and her swipe on me are kept
+    expect(await Swipe.countDocuments({ swiperId: me._id, direction: "left" })).toBe(0);
+    expect(await Swipe.countDocuments({ swiperId: me._id, direction: "right" })).toBe(1);
     expect(await Swipe.countDocuments({ swiperId: matched._id })).toBe(1);
 
     // matches, messages and quota are exactly as before
@@ -75,6 +76,53 @@ describe("deck reset & refresh", () => {
     await swipe(me._id, a._id, "left");
     expect((await deck(me._id, "?reset=true")).map((c) => c.userId)).toEqual([String(b._id)]);
     expect(await Swipe.countDocuments({ swiperId: me._id })).toBe(1); // nothing was deleted
+  });
+
+  it("with no passes, reset falls back to the other non-matched swipes in this mode", async () => {
+    const me = await person("study", "male");
+    const liked = await person("study", "female");
+    await swipe(me._id, liked._id, "right"); // liked, no reply yet
+    expect(await deck(me._id)).toEqual([]);
+    expect((await deck(me._id, "?reset=true")).map((c) => c.userId)).toEqual([String(liked._id)]);
+    expect(await Swipe.countDocuments({ swiperId: me._id })).toBe(0);
+  });
+
+  it("rejects an invalid reset value", async () => {
+    const me = await person("study", "male");
+    const res = await request(app).get("/api/v1/swipes/deck?reset=yes").set(as(me._id));
+    expect(res.status).toBe(400);
+  });
+
+  it("passing on everyone, then reset: old left swipes deleted, other mode / match / messages / quota untouched", async () => {
+    const me = await person("study", "male");
+    const partner = await person("study", "female");
+    const a = await person("study", "female");
+    const b = await person("study", "female");
+    await swipe(partner._id, me._id, "right");
+    const m = await swipe(me._id, partner._id, "right");
+    await Message.create({
+      matchId: m.body.matchId,
+      senderId: partner._id,
+      receiverId: me._id,
+      text: "hello",
+    });
+    await Swipe.create({ swiperId: me._id, targetId: a._id, direction: "left", mode: "dating" });
+    await Swipe.create({ swiperId: me._id, targetId: b._id, direction: "right", mode: "dating" });
+    await swipe(me._id, a._id, "left");
+    await swipe(me._id, b._id, "left");
+    const quotaBefore = await SwipeQuota.findOne({ userId: me._id }).lean();
+
+    expect(await deck(me._id)).toEqual([]);
+    const ids = (await deck(me._id, "?reset=true")).map((c) => c.userId).sort();
+    expect(ids).toEqual([String(a._id), String(b._id)].sort());
+
+    expect(await Swipe.countDocuments({ swiperId: me._id, mode: "study", direction: "left" })).toBe(
+      0,
+    );
+    expect(await Swipe.countDocuments({ swiperId: me._id, mode: "dating" })).toBe(2);
+    expect(await Match.countDocuments()).toBe(1);
+    expect(await Message.countDocuments()).toBe(1);
+    expect(await SwipeQuota.findOne({ userId: me._id }).lean()).toEqual(quotaBefore);
   });
 
   it("reset only clears the active mode's swipes", async () => {

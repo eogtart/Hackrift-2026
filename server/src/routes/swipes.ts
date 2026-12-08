@@ -1,5 +1,11 @@
 import { Router } from "express";
-import { swipeSchema, type DeckResponse, type SwipeResponse } from "@hackrift/shared";
+import {
+  deckQuerySchema,
+  swipeSchema,
+  type DeckQuery,
+  type DeckResponse,
+  type SwipeResponse,
+} from "@hackrift/shared";
 import { requireAuth } from "../middleware/auth";
 import { swipeRateLimit } from "../middleware/rateLimit";
 import { requireCompleteProfile } from "../middleware/requireCompleteProfile";
@@ -16,10 +22,13 @@ swipesRouter.use(requireAuth, swipeRateLimit);
 // past swipes, but only when no candidates remain (never touches matches, messages or quota).
 swipesRouter.get(
   "/deck",
+  validate({ query: deckQuerySchema }),
   requireCompleteProfile,
   asyncHandler(async (req, res) => {
     const [deck, quota] = await Promise.all([
-      getDeck(req.userId!, res.locals.profile, { reset: req.query.reset === "true" }),
+      getDeck(req.userId!, res.locals.profile, {
+        reset: (req.query as unknown as DeckQuery).reset,
+      }),
       getSwipeQuota(req.userId!),
     ]);
     const body: DeckResponse = { deck, quota };
