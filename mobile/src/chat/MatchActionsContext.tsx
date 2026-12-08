@@ -36,6 +36,7 @@ import {
   normalizeLabel,
   type MatchMenuKey,
 } from "./labelLogic";
+import { getChatLabelBadge } from "../utils/chatLabelTheme";
 import { confirmUnmatch, type AlertFn } from "./unmatch";
 
 export interface MatchActionTarget {
@@ -255,7 +256,8 @@ function EditLabelSheet({
           <Text style={styles.hint}>Both of you will see it.</Text>
           <View style={styles.chips}>
             {LABEL_PRESETS.map((p) => {
-              const selected = text.trim() === p;
+              const selected = text.trim().toLowerCase() === p.toLowerCase();
+              const b = getChatLabelBadge(p, target.matchMode ?? "friends");
               return (
                 <Pressable
                   key={p}
@@ -266,9 +268,16 @@ function EditLabelSheet({
                     setText(p);
                     setError(null);
                   }}
-                  style={[styles.chip, selected && { backgroundColor: theme.primary }]}
+                  // The chip previews the label's own look: soft tint + its colour; solid when chosen.
+                  style={[
+                    styles.chip,
+                    { backgroundColor: b.backgroundColor, borderColor: b.borderColor },
+                    selected && { backgroundColor: b.primary },
+                  ]}
                 >
-                  <Text style={[styles.chipText, selected && { color: theme.onPrimary }]}>{p}</Text>
+                  <Text style={[styles.chipText, { color: selected ? "#FFFFFF" : b.textColor }]}>
+                    {b.text}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -355,12 +364,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   chip: {
-    backgroundColor: colors.chip,
+    borderWidth: 1.5,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  chipText: { fontSize: 14, fontWeight: "700", color: colors.text },
+  chipText: { fontSize: 14, fontWeight: "700" },
   input: {
     marginHorizontal: spacing.md,
     minHeight: 46,

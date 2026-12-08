@@ -5,7 +5,7 @@ import { useMatchActions } from "../chat/MatchActionsContext";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Gender, Mode } from "@hackrift/shared";
 import { useMatchLabel, useMatchMode } from "../mode/useMatchMode";
-import { badgeEmoji, themeFor } from "../mode/modeTheme";
+import { ChatLabelPill } from "../components/ChatLabelPill";
 import { DefaultAvatar } from "../components/DefaultAvatar";
 import { ChatListScreen } from "../screens/ChatListScreen";
 import { ChatRoomScreen, type ChatStackParams } from "../screens/ChatRoomScreen";
@@ -56,7 +56,6 @@ function PartnerHeader({
 }) {
   // The match's own mode; falls back to the chat list's copy, then the current mode, when opened from a notification.
   const mode = useMatchMode(matchId, matchMode);
-  const t = themeFor(mode);
   const label = useMatchLabel(matchId, mode);
   const navigation = useNavigation<{ navigate: (s: "ViewProfile", p: object) => void }>();
   return (
@@ -87,21 +86,7 @@ function PartnerHeader({
           {name}
         </Text>
       </Pressable>
-      <View
-        accessibilityLabel={`${label} chat, ${t.label}`}
-        style={{
-          backgroundColor: t.tint,
-          borderColor: t.primary,
-          borderWidth: 1,
-          borderRadius: 999,
-          paddingHorizontal: 8,
-          paddingVertical: 2,
-        }}
-      >
-        <Text style={{ color: t.primary, fontSize: 11, fontWeight: "800" }}>
-          {`${badgeEmoji(mode)} ${label}`}
-        </Text>
-      </View>
+      <ChatLabelPill label={label} mode={mode} />
     </View>
   );
 }

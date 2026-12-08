@@ -20,7 +20,7 @@ import { AiFab } from "../components/AiFab";
 import { ChatListSkeleton } from "../components/Skeleton";
 import { DefaultAvatar } from "../components/DefaultAvatar";
 import { Button, Centered } from "../components/ui";
-import { MatchModeBadge } from "../components/MatchModeBadge";
+import { ChatLabelPill } from "../components/ChatLabelPill";
 import { ModePill } from "../components/ModePill";
 import { useTheme } from "../mode/themeContext";
 import { colors, spacing } from "../theme";
@@ -97,7 +97,7 @@ export function ChatListScreen() {
               <Text style={styles.name} numberOfLines={1}>
                 {item.user.displayName}
               </Text>
-              <MatchModeBadge mode={item.mode} label={item.label} />
+              <ChatLabelPill mode={item.mode} label={item.label} />
             </View>
             <Text style={styles.time}>{formatChatTime(item.lastMessageAt ?? item.createdAt)}</Text>
           </View>

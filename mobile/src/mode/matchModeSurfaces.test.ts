@@ -55,16 +55,25 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     expect(room).not.toMatch(/useTheme/);
     const stack = read("navigation/ChatStack.tsx");
     expect(stack).toMatch(/useMatchMode\(matchId, matchMode\)/);
-    // the pill shows the chat's label (default "Friend" / "Dating", or whatever it was renamed to), in the mode's colour
+    // the pill is the shared label pill (preset emoji + colour, or the mode's colour for custom text); bubbles stay on the mode
     expect(stack).toMatch(/useMatchLabel\(matchId, mode\)/);
-    expect(stack).toMatch(/badgeEmoji\(mode\)\} \$\{label\}/);
-    expect(stack).toMatch(/backgroundColor: t\.tint/);
+    expect(stack).toMatch(/<ChatLabelPill label=\{label\} mode=\{mode\} \/>/);
   });
   it("the chat list shows a badge per match and the swipe screen labels the button by mode", () => {
     expect(read("screens/ChatListScreen.tsx")).toMatch(
-      /<MatchModeBadge mode=\{item\.mode\} label=\{item\.label\} \/>/,
+      /<ChatLabelPill mode=\{item\.mode\} label=\{item\.label\} \/>/,
     );
     expect(read("screens/SwipeScreen.tsx")).toMatch(/positiveActionLabel\(mode\)/);
+  });
+  it("sent bubbles keep the match mode's colour whatever the label is", () => {
+    const room = read("screens/ChatRoomScreen.tsx");
+    expect(room).not.toMatch(/getChatLabelBadge|ChatLabelPill/);
+    expect(room).toMatch(/mine \? \{ backgroundColor: primary \}/);
+  });
+  it("the Edit Label chips preview each preset's emoji and colour", () => {
+    const sheet = read("chat/MatchActionsContext.tsx");
+    expect(sheet).toMatch(/getChatLabelBadge\(p, /);
+    expect(sheet).toMatch(/\{b\.text\}/);
   });
   it("the match handed to the modal and chat carries the mode", () => {
     expect(read("match/MatchContext.tsx")).toMatch(
