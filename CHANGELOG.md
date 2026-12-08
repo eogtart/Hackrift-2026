@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Phase 5 swipe gestures and push notifications:** drag-to-swipe deck (gesture-handler + reanimated, LIKE/NOPE stamps, spring exit, buttons share the animation), Expo push
+  (`POST/DELETE /users/push-token`, "It's a Match!" to both users, chat pushes only when the receiver is outside the room), a mobile push provider with tap-to-open-chat,
+  and tests. New dependencies: `react-native-gesture-handler`, `react-native-reanimated`, `expo-notifications`, `expo-device`, `expo-constants`, `expo-server-sdk@^6` (v7+ needs Node 22).
+  Android push needs a development build (see README). Photos on the deck now change by tapping the card's left/right half.
 - **Phase 4 AI date planner:** `POST /recommend` (Gemini via `@google/genai`, 3-4 validated place cards, 5 requests per user per SGT day with refunds on AI failure),
   `GET /recommend/quota`, `GET /recommend/history`, shared schemas, a "Date Ideas" screen reachable from an **Ask AI** button, and PDPA export/deletion coverage for the prompts.
   New env vars `GEMINI_API_KEY` (required outside tests), `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`. New dependency: `@google/genai`.
