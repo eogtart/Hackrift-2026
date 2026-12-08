@@ -1,9 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { BackHandler, Image, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import type { MatchPartner, Mode } from "@hackrift/shared";
 import { matchedInText, themeFor } from "../mode/modeTheme";
 import { colors, spacing } from "../theme";
+import { ConfettiBurst } from "./Confetti";
 import { Button } from "./ui";
+
+const ENTRANCE_SPRING = { damping: 11, stiffness: 140, mass: 0.8 } as const;
 
 /**
  * "It's a match!" as a plain full-screen overlay, NOT react-native's <Modal>. Rendered at the app root, the native
@@ -35,10 +44,49 @@ export function MatchModal({
   }, [partner, onClose]);
 
   if (!partner || !mode) return null;
+  // Keyed per match so the entrance and the confetti play again for the next match, not just the first.
+  return (
+    <MatchOverlay
+      key={partner.userId}
+      partner={partner}
+      mode={mode}
+      onClose={onClose}
+      onSendMessage={onSendMessage}
+    />
+  );
+}
+
+function MatchOverlay({
+  partner,
+  mode,
+  onClose,
+  onSendMessage,
+}: {
+  partner: MatchPartner;
+  mode: Mode;
+  onClose: () => void;
+  onSendMessage: () => void;
+}) {
   const theme = themeFor(mode);
+  const confettiColors = useMemo(
+    () => [theme.primary, "#FFD54A", "#FFFFFF", theme.tint, "#7AD7A0"],
+    [theme.primary, theme.tint],
+  );
+  const scale = useSharedValue(0.6);
+  const fade = useSharedValue(0);
+  useEffect(() => {
+    scale.value = withSpring(1, ENTRANCE_SPRING);
+    fade.value = withTiming(1, { duration: 180 });
+  }, [scale, fade]);
+  const sheetStyle = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ scale: scale.value }],
+  }));
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
-      <View style={styles.sheet}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, backdropStyle]} />
+      <Animated.View style={[styles.sheet, sheetStyle]}>
         <Text style={[styles.title, { color: theme.primary }]}>It&apos;s a match!</Text>
         {partner.photo ? <Image source={{ uri: partner.photo }} style={styles.photo} /> : null}
         <Text style={styles.text}>You and {partner.displayName} liked each other.</Text>
@@ -57,7 +105,8 @@ export function MatchModal({
           onPress={onClose}
           style={{ alignSelf: "stretch", marginTop: spacing.sm }}
         />
-      </View>
+      </Animated.View>
+      <ConfettiBurst colors={confettiColors} />
     </View>
   );
 }
@@ -67,11 +116,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 1000, // above the navigator
     elevation: 1000,
-    backgroundColor: "rgba(0,0,0,0.6)",
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,
   },
+  dim: { backgroundColor: "rgba(0,0,0,0.6)" },
   sheet: {
     backgroundColor: colors.bg,
     borderRadius: 20,

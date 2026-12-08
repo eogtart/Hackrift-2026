@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useHeaderHeight } from "@react-navigation/elements";
 import type { RouteProp } from "@react-navigation/native";
 import {
@@ -25,6 +26,7 @@ import { isApiError } from "../api/client";
 import { matchApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import {
+  formatMessageTime,
   markSentRead,
   mergeMessage,
   mergeMessages,
@@ -228,6 +230,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
           >
             <Text style={mine ? styles.textMine : styles.textTheirs}>{item.text}</Text>
           </Pressable>
+          <Text style={styles.time}>{formatMessageTime(item.createdAt)}</Text>
           {item.status === "failed" ? (
             <Text style={styles.failed}>Not sent. Tap to retry</Text>
           ) : null}
@@ -283,7 +286,16 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
           multiline
           maxLength={MAX_MESSAGE_LENGTH}
         />
-        <Button title="Send" onPress={send} disabled={!draft.trim()} style={styles.sendBtn} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send"
+          accessibilityState={{ disabled: !draft.trim() }}
+          disabled={!draft.trim()}
+          onPress={send}
+          style={[styles.sendBtn, { backgroundColor: primary }, !draft.trim() && styles.sendOff]}
+        >
+          <Ionicons name="send" size={18} color="#FFFFFF" style={styles.sendIcon} />
+        </Pressable>
       </View>
     </KeyboardAvoidingView>
   );
@@ -302,10 +314,21 @@ const styles = StyleSheet.create({
   bubbleRow: { marginVertical: 3, maxWidth: "80%" },
   rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
-  bubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  bubble: {
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    // Subtle lift: shadow on iOS, elevation on Android.
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
   bubbleTheirs: { backgroundColor: colors.chip },
   textMine: { color: colors.primaryText, fontSize: 16 },
   textTheirs: { color: colors.text, fontSize: 16 },
+  time: { color: colors.muted, fontSize: 11, marginTop: 2, marginHorizontal: 4 },
   failed: { color: colors.danger, fontSize: 12, marginTop: 2 },
   read: { color: colors.muted, fontSize: 12, marginTop: 2 },
   composer: {
@@ -321,11 +344,21 @@ const styles = StyleSheet.create({
     maxHeight: 120,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
     fontSize: 16,
     color: colors.text,
+    backgroundColor: colors.chip,
   },
-  sendBtn: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20 },
+  sendBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sendOff: { opacity: 0.4 },
+  sendIcon: { marginLeft: 2 }, // the paper-plane glyph is optically left-heavy
 });

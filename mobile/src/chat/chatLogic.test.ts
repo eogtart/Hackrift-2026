@@ -8,6 +8,7 @@ import {
   partnerFromCard,
   clearUnread,
   formatChatTime,
+  formatMessageTime,
   markSentRead,
   mergeMessage,
   mergeMessages,
@@ -164,6 +165,15 @@ describe("formatChatTime", () => {
     expect(formatChatTime(new Date(2026, 11, 6, 23, 59).toISOString(), now)).toBe("Sun");
     expect(formatChatTime(new Date(2026, 11, 1, 10, 0).toISOString(), now)).toBe("1/12");
     expect(formatChatTime(new Date(2026, 10, 20, 10, 0).toISOString(), now)).toBe("20/11");
+  });
+});
+
+describe("formatMessageTime", () => {
+  it("is 12-hour with AM/PM and no leading zero on the hour", () => {
+    expect(formatMessageTime(new Date(2026, 11, 8, 20, 41).toISOString())).toBe("8:41 PM");
+    expect(formatMessageTime(new Date(2026, 11, 8, 0, 5).toISOString())).toBe("12:05 AM");
+    expect(formatMessageTime(new Date(2026, 11, 8, 12, 0).toISOString())).toBe("12:00 PM");
+    expect(formatMessageTime(new Date(2026, 11, 8, 9, 7).toISOString())).toBe("9:07 AM");
   });
 });
 

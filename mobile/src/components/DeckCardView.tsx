@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import {
   Image,
@@ -31,6 +32,22 @@ export function DeckCardView({ card }: { card: DeckCard }) {
           style={{ width: photoWidth, height: photoWidth * 1.1, borderRadius: 14 }}
           resizeMode="cover"
         />
+        {/* Bottom scrim so the white name / age / university stay readable on any photo. Not touchable. */}
+        <LinearGradient
+          colors={["transparent", "rgba(0,0,0,0.75)"]}
+          style={styles.scrim}
+          pointerEvents="none"
+        />
+        <View style={styles.caption} pointerEvents="none">
+          <Text style={styles.name} numberOfLines={1}>
+            {card.displayName}, {card.age}
+          </Text>
+          <Text style={styles.meta} numberOfLines={2}>
+            {card.university}
+            {card.course ? ` · ${card.course}` : ""}
+            {card.yearOfStudy ? ` · Year ${card.yearOfStudy}` : ""}
+          </Text>
+        </View>
         {last > 0 ? (
           <View style={[StyleSheet.absoluteFill, styles.tapLayer]} pointerEvents="box-none">
             <View style={styles.tapRow}>
@@ -68,14 +85,6 @@ export function DeckCardView({ card }: { card: DeckCard }) {
         ) : null}
       </View>
       <View style={styles.body}>
-        <Text style={styles.name}>
-          {card.displayName}, {card.age}
-        </Text>
-        <Text style={styles.meta}>
-          {card.university}
-          {card.course ? ` · ${card.course}` : ""}
-          {card.yearOfStudy ? ` · Year ${card.yearOfStudy}` : ""}
-        </Text>
         {card.bio ? <Text style={styles.bio}>{card.bio}</Text> : null}
         {card.interests.length ? (
           <View style={styles.tags}>
@@ -100,12 +109,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: colors.chip,
   },
+  scrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: "45%" },
+  caption: { position: "absolute", left: spacing.md, right: spacing.md, bottom: spacing.md },
   tapLayer: { zIndex: 1 }, // above the photo, below the badge and dots
   match: {
     zIndex: 2,
     position: "absolute",
-    left: spacing.sm,
-    bottom: spacing.sm,
+    right: spacing.sm,
+    top: spacing.sm + 14, // below the page dots
     backgroundColor: "rgba(20,20,26,0.78)",
     borderRadius: 999,
     paddingHorizontal: 12,
@@ -127,8 +138,8 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.5)" },
   dotActive: { backgroundColor: "#fff" },
   body: { padding: spacing.md },
-  name: { fontSize: 24, fontWeight: "800", color: colors.text },
-  meta: { fontSize: 14, color: colors.muted, marginTop: 2 },
+  name: { fontSize: 26, fontWeight: "800", color: "#FFFFFF" },
+  meta: { fontSize: 14, color: "rgba(255,255,255,0.9)", marginTop: 2 },
   bio: { fontSize: 15, color: colors.text, marginTop: spacing.sm },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md },
   tag: {

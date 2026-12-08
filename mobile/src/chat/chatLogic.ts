@@ -101,6 +101,13 @@ export function formatChatTime(iso: string, now: Date = new Date()): string {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
 
+/** Time under a chat bubble, 12-hour with AM/PM, e.g. "8:41 PM". Local time. */
+export function formatMessageTime(iso: string): string {
+  const d = new Date(iso);
+  const h = d.getHours();
+  return `${h % 12 === 0 ? 12 : h % 12}:${pad(d.getMinutes())} ${h < 12 ? "AM" : "PM"}`;
+}
+
 /** Params of the ChatRoom route. Every way into a chat (match modal, chat list, notification) builds exactly this. */
 export interface ChatRoomTarget {
   matchId: string;
