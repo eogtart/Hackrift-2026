@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { AuthResponse, LoginInput, PublicUser, RegisterInput } from "@hackrift/shared";
 import { isApiError, onSessionExpired } from "../api/client";
-import { authApi } from "../api/endpoints";
+import { accountApi, authApi } from "../api/endpoints";
 import { runLogoutHooks } from "./logoutHooks";
 import { clearTokens, loadTokens, saveTokens } from "./tokenStorage";
 
@@ -23,6 +23,8 @@ interface AuthContextValue {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Deletes the account on the server, then signs out. Rejects (and stays signed in) if the server call fails. */
+  deleteAccount: () => Promise<void>;
   retry: () => void;
 }
 
@@ -91,6 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setStatus("signedOut");
         if (tokens) await authApi.logout(tokens.refreshToken).catch(() => undefined); // best effort: revoke server-side
+      },
+      deleteAccount: async () => {
+        await accountApi.delete(); // failure propagates: the account still exists, so do not pretend to sign out
+        // The server already removed the push token and every refresh token, so there is nothing to unregister.
+        await clearTokens();
+        setUser(null);
+        setStatus("signedOut");
       },
       retry: () => setAttempt((n) => n + 1),
     }),

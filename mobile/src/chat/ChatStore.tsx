@@ -13,7 +13,7 @@ import { isApiError } from "../api/client";
 import { matchApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { useSocket } from "../socket/SocketContext";
-import { applyNewMessage, clearUnread, totalUnread } from "./chatLogic";
+import { applyNewMessage, clearUnread, removeMatch, totalUnread } from "./chatLogic";
 
 interface ChatStoreValue {
   matches: MatchSummaryDto[];
@@ -75,11 +75,16 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
     const onRead = (p: { matchId: string; readerId: string }) => {
       if (p.readerId === me) commit(clearUnread(matchesRef.current, p.matchId)); // read on another device
     };
+    // The other person deleted their account: their match disappears from the list right away.
+    const onRemoved = (p: { matchId: string }) =>
+      commit(removeMatch(matchesRef.current, p.matchId));
     socket.on("newMessage", onNew);
     socket.on("messagesRead", onRead);
+    socket.on("matchRemoved", onRemoved);
     return () => {
       socket.off("newMessage", onNew);
       socket.off("messagesRead", onRead);
+      socket.off("matchRemoved", onRemoved);
     };
   }, [socket, me, refresh, commit]);
 

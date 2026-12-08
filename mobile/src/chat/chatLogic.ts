@@ -152,3 +152,8 @@ export const partnerFromCard = (card: DeckCard): MatchPartner => ({
   ...(card.photos[0] ? { photo: card.photos[0] } : {}),
   university: card.university as MatchPartner["university"],
 });
+
+/** The match list without `matchId` (the other person deleted their account). Same array when it was not listed. */
+export function removeMatch(matches: MatchSummaryDto[], matchId: string): MatchSummaryDto[] {
+  return matches.some((m) => m.id === matchId) ? matches.filter((m) => m.id !== matchId) : matches;
+}

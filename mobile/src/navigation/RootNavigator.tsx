@@ -4,8 +4,10 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useChatStore } from "../chat/ChatStore";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
+import { LegalScreen } from "../screens/LegalScreen";
 import { ProfileEditScreen } from "../screens/ProfileEditScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
+import { SettingsScreen } from "../screens/SettingsScreen";
 import { SwipeScreen } from "../screens/SwipeScreen";
 import { ValuesInterviewScreen } from "../screens/ValuesInterviewScreen";
 import { colors } from "../theme";
@@ -20,6 +22,7 @@ const icon = (glyph: string) => () => <Text style={{ fontSize: 20 }}>{glyph}</Te
 const swipeIcon = icon("🔥");
 const chatIcon = icon("💬");
 const profileIcon = icon("👤");
+const settingsIcon = icon("⚙️");
 const tabScreenOptions = { headerShown: false, tabBarActiveTintColor: colors.primary } as const;
 
 const dateIdeasOptions = {
@@ -32,6 +35,7 @@ const valuesInterviewOptions = {
   presentation: "modal",
 } as const;
 const profileEditOptions = { title: "Edit Profile" } as const;
+const legalOptions = { title: "Legal" } as const;
 const noHeader = { headerShown: false } as const;
 
 function Tabs() {
@@ -48,6 +52,11 @@ function Tabs() {
         }}
       />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: profileIcon }} />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ tabBarIcon: settingsIcon }}
+      />
     </Tab.Navigator>
   );
 }
@@ -63,6 +72,7 @@ export function RootNavigator() {
           component={ProfileEditScreen}
           options={profileEditOptions}
         />
+        <RootStack.Screen name="Legal" component={LegalScreen} options={legalOptions} />
         <RootStack.Screen
           name="ValuesInterview"
           component={ValuesInterviewScreen}

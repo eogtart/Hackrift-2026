@@ -89,3 +89,8 @@ export const interviewApi = {
   submit: (input: InterviewSubmission) =>
     api.post<InterviewSubmitResponse>("/interview/submit", input),
 };
+
+export const accountApi = {
+  /** PDPA erasure: soft-deletes and anonymises the account. Throws on failure; the caller must not sign out then. */
+  delete: () => api.request<void>("/me", { method: "DELETE" }),
+};

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyNewMessage,
   chatTargetFromMatch,
+  removeMatch,
   chatTargetFromPartner,
   partnerFromCard,
   clearUnread,
@@ -214,5 +215,21 @@ describe("chat route params", () => {
       { _id: { _id: { _id: { _id: OID } } } },
     ])
       expect(toMatchId(bad), JSON.stringify(bad)).toBeNull();
+  });
+});
+
+describe("removeMatch", () => {
+  const m = (id: string) => ({
+    id,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    unreadCount: 0,
+    user: { userId: `u${id}`, displayName: id },
+  });
+  it("drops only that match", () => {
+    expect(removeMatch([m("a"), m("b")], "a").map((x) => x.id)).toEqual(["b"]);
+  });
+  it("returns the same array when the match is not listed, so the store does not re-render", () => {
+    const list = [m("a")];
+    expect(removeMatch(list, "zzz")).toBe(list);
   });
 });
