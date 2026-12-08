@@ -26,11 +26,11 @@ export function DeckCardView({ card }: { card: DeckCard }) {
         {/* Photos change by tapping the right/left half. A horizontal ScrollView here would compete with the drag-to-swipe gesture. */}
         <Image
           source={{ uri: card.photos[page] }}
-          style={{ width: photoWidth, height: photoWidth * 1.1 }}
+          style={{ width: photoWidth, height: photoWidth * 1.1, borderRadius: 14 }}
           resizeMode="cover"
         />
         {last > 0 ? (
-          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          <View style={[StyleSheet.absoluteFill, styles.tapLayer]} pointerEvents="box-none">
             <View style={styles.tapRow}>
               <Pressable
                 accessibilityLabel="Previous photo"
@@ -95,7 +95,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: colors.chip,
   },
+  tapLayer: { zIndex: 1 }, // above the photo, below the badge and dots
   match: {
+    zIndex: 2,
     position: "absolute",
     left: spacing.sm,
     bottom: spacing.sm,
@@ -108,6 +110,7 @@ const styles = StyleSheet.create({
   tapRow: { flex: 1, flexDirection: "row" },
   tapZone: { flex: 1 },
   dots: {
+    zIndex: 2,
     position: "absolute",
     top: spacing.sm,
     left: 0,

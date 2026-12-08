@@ -17,6 +17,7 @@ import {
   rotationDeg,
   stampOpacity,
   SWIPE_TINT_COLORS,
+  badgeScale,
   tintInputRange,
   type SwipeDirection,
 } from "./swipeGesture";
@@ -122,32 +123,37 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
     ],
   }));
   // Icon badges (no text): fade in with the drag, fully visible at the commit threshold.
-  const likeBadge = useAnimatedStyle(() => ({
-    opacity: stampOpacity(tx.value, screenWidth, "right"),
-  }));
-  const nopeBadge = useAnimatedStyle(() => ({
-    opacity: stampOpacity(tx.value, screenWidth, "left"),
-  }));
+  const likeBadge = useAnimatedStyle(() => {
+    const o = stampOpacity(tx.value, screenWidth, "right");
+    return { opacity: o, transform: [{ scale: badgeScale(o) }] };
+  });
+  const nopeBadge = useAnimatedStyle(() => {
+    const o = stampOpacity(tx.value, screenWidth, "left");
+    return { opacity: o, transform: [{ scale: badgeScale(o) }] };
+  });
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={active ? "box-none" : "none"}>
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.card, { width: cardWidth }, cardStyle]}>
           <DeckCardView card={card} />
-          <Animated.View
-            style={[styles.badge, styles.likeBadge, likeBadge]}
-            pointerEvents="none"
-            accessibilityElementsHidden
-          >
-            <Text style={[styles.badgeIcon, { color: colors.like }]}>✓</Text>
-          </Animated.View>
-          <Animated.View
-            style={[styles.badge, styles.nopeBadge, nopeBadge]}
-            pointerEvents="none"
-            accessibilityElementsHidden
-          >
-            <Text style={[styles.badgeIcon, { color: colors.nope }]}>✕</Text>
-          </Animated.View>
+          {/* Only the top card has drag badges. They live in one clipped, non-touchable overlay above the photo. */}
+          {active ? (
+            <View style={styles.overlay} pointerEvents="none">
+              <Animated.View
+                style={[styles.badge, styles.likeBadge, likeBadge]}
+                accessibilityElementsHidden
+              >
+                <Text style={[styles.badgeIcon, { color: colors.like }]}>✓</Text>
+              </Animated.View>
+              <Animated.View
+                style={[styles.badge, styles.nopeBadge, nopeBadge]}
+                accessibilityElementsHidden
+              >
+                <Text style={[styles.badgeIcon, { color: colors.nope }]}>✕</Text>
+              </Animated.View>
+            </View>
+          ) : null}
         </Animated.View>
       </GestureDetector>
     </View>
@@ -163,18 +169,21 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: "hidden",
   },
+  // Clipped to the card and drawn above the photo (zIndex), never intercepting touches.
+  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 5, overflow: "hidden" },
+  // No elevation: on Android an elevated view keeps its outline/shadow even at opacity 0.
   badge: {
     position: "absolute",
     top: 22,
     width: 46,
     height: 46,
     borderRadius: 23,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.92)",
-    elevation: 3,
+    backgroundColor: "#FFFFFF",
   },
-  likeBadge: { left: 22 },
-  nopeBadge: { right: 22 },
+  likeBadge: { left: 22, borderColor: colors.like },
+  nopeBadge: { right: 22, borderColor: colors.nope },
   badgeIcon: { fontSize: 24, fontWeight: "900" },
 });

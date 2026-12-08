@@ -69,3 +69,12 @@ export function tintInputRange(width: number): [number, number, number] {
   const t = Math.max(1, swipeThreshold(width)); // never 0, so the range cannot collapse on a zero-width layout
   return [-t, 0, t];
 }
+
+/**
+ * Scale of a drag badge for a given opacity. 0 when it is invisible, so a hidden badge has no size at all: Android can
+ * keep drawing the outline/shadow of a view whose opacity is 0, which showed up as ghost pills on the card.
+ */
+export function badgeScale(opacity: number): number {
+  "worklet";
+  return opacity <= 0.02 ? 0 : 0.6 + 0.4 * opacity;
+}

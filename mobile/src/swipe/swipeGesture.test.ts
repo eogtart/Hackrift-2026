@@ -6,6 +6,7 @@ import {
   rotationDeg,
   stampOpacity,
   SWIPE_TINT_COLORS,
+  badgeScale,
   swipeThreshold,
   tintInputRange,
 } from "./swipeGesture";
@@ -83,5 +84,16 @@ describe("card tint", () => {
   });
   it("maps left to the soft red, rest to white and right to the soft green", () => {
     expect(SWIPE_TINT_COLORS).toEqual(["#FCE8E8", "#FFFFFF", "#E6F7EC"]);
+  });
+});
+
+describe("badgeScale", () => {
+  it("is exactly 0 while the badge is invisible, so nothing of it can be drawn", () => {
+    expect(badgeScale(0)).toBe(0);
+    expect(badgeScale(0.02)).toBe(0);
+  });
+  it("grows from 0.6 to 1 as the badge fades in", () => {
+    expect(badgeScale(0.5)).toBeCloseTo(0.8);
+    expect(badgeScale(1)).toBe(1);
   });
 });
