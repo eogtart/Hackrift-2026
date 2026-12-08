@@ -1,4 +1,4 @@
-# Hackrift
+# KakiCampus
 
 Matchmaking mobile app for Singapore university students.
 TypeScript monorepo (npm workspaces): Expo (React Native) + Express + MongoDB.

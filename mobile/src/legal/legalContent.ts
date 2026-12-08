@@ -10,7 +10,7 @@ export interface LegalDocument {
 }
 
 /**
- * Plain-language summaries for the Hackrift student project. They describe what the app really does (see
+ * Plain-language summaries for the KakiCampus student project. They describe what the app really does (see
  * docs/PDPA.md) and are NOT a substitute for a lawyer-reviewed policy: the final wording, retention periods and a
  * Data Protection Officer contact are still open items there.
  */
@@ -20,7 +20,7 @@ export const LEGAL: Record<LegalKind, LegalDocument> = {
     sections: [
       {
         heading: "Summary",
-        body: "This is a plain-language summary of how Hackrift handles your personal data under Singapore's Personal Data Protection Act (PDPA). It is a student project; this summary is not legal advice and the final policy is still being reviewed.",
+        body: "This is a plain-language summary of how KakiCampus handles your personal data under Singapore's Personal Data Protection Act (PDPA). It is a student project; this summary is not legal advice and the final policy is still being reviewed.",
       },
       {
         heading: "What we collect",
@@ -48,7 +48,7 @@ export const LEGAL: Record<LegalKind, LegalDocument> = {
       },
       {
         heading: "Retention and contact",
-        body: "While your account is active we keep your data. Formal retention periods, a request channel and a Data Protection Officer contact are still to be published by the Hackrift team.",
+        body: "While your account is active we keep your data. Formal retention periods, a request channel and a Data Protection Officer contact are still to be published by the KakiCampus team.",
       },
     ],
   },
@@ -57,19 +57,19 @@ export const LEGAL: Record<LegalKind, LegalDocument> = {
     sections: [
       {
         heading: "Summary",
-        body: "These are short, plain-language terms for the Hackrift student project, not a lawyer-reviewed contract.",
+        body: "These are short, plain-language terms for the KakiCampus student project, not a lawyer-reviewed contract.",
       },
       {
-        heading: "Who can use Hackrift",
+        heading: "Who can use KakiCampus",
         body: "You must be at least 18 and a student at a Singapore university. Use your own details and keep your login private.",
       },
       {
         heading: "Be respectful",
-        body: "No harassment, hate, spam, impersonation or sharing other people's private information. Do not use Hackrift for anything illegal. We may remove accounts that break these rules.",
+        body: "No harassment, hate, spam, impersonation or sharing other people's private information. Do not use KakiCampus for anything illegal. We may remove accounts that break these rules.",
       },
       {
         heading: "Meeting people",
-        body: "Hackrift does not check who people are. Be careful with personal information, meet in public places and tell a friend. You are responsible for your own safety.",
+        body: "KakiCampus does not check who people are. Be careful with personal information, meet in public places and tell a friend. You are responsible for your own safety.",
       },
       {
         heading: "AI features",
@@ -77,7 +77,7 @@ export const LEGAL: Record<LegalKind, LegalDocument> = {
       },
       {
         heading: "Limits",
-        body: "Hackrift is provided as is, without guarantees of availability or of finding a match. Swipes are limited each week.",
+        body: "KakiCampus is provided as is, without guarantees of availability or of finding a match. Swipes are limited each week.",
       },
       {
         heading: "Ending your account",

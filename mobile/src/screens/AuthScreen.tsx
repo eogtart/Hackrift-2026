@@ -57,7 +57,7 @@ export function AuthScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>Hackrift</Text>
+          <Text style={styles.title}>KakiCampus</Text>
           <Text style={styles.subtitle}>
             {mode === "login" ? "Welcome back" : "Create your account"}
           </Text>
@@ -84,7 +84,7 @@ export function AuthScreen() {
             <View style={styles.consent}>
               <Switch value={consent} onValueChange={setConsent} />
               <Text style={styles.consentText}>
-                I consent to Hackrift collecting and using my personal data to provide matching
+                I consent to KakiCampus collecting and using my personal data to provide matching
                 (PDPA).
               </Text>
             </View>

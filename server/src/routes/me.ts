@@ -18,7 +18,7 @@ meRouter.get(
   "/data-export",
   asyncHandler(async (req, res) => {
     const data = await account.exportData(req.userId!);
-    res.setHeader("Content-Disposition", 'attachment; filename="hackrift-data-export.json"');
+    res.setHeader("Content-Disposition", 'attachment; filename="kakicampus-data-export.json"');
     res.json(data);
   }),
 );
