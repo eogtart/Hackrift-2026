@@ -80,6 +80,20 @@ export function addPhotoUrl(photos: readonly string[], raw: string): ListResult<
   return { ok: true, value: [...photos, url] };
 }
 
+/**
+ * What pressing "Add Photo" does: on success the URL (trimmed) is appended and the input is cleared; on failure the
+ * list is unchanged, the input is kept so it can be fixed, and `error` says why (invalid, not http(s), duplicate, full).
+ */
+export function submitPhotoUrl(
+  photos: readonly string[],
+  raw: string,
+): { photos: string[]; input: string; error: string | null } {
+  const res = addPhotoUrl(photos, raw);
+  return res.ok
+    ? { photos: res.value, input: "", error: null }
+    : { photos: [...photos], input: raw, error: res.error };
+}
+
 /** A profile needs a photo to swipe, so the last one cannot be removed. */
 export function removePhoto(photos: readonly string[], url: string): ListResult<string[]> {
   if (photos.length <= 1) return { ok: false, error: "Keep at least one photo." };

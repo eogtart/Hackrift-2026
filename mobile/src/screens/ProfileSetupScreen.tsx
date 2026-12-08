@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import {
   GENDERS,
   MODES,
   INTEREST_OPTIONS,
-  MAX_PHOTOS,
   UNIVERSITIES,
   profileSchema,
   type Gender,
@@ -17,6 +16,7 @@ import {
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
+import { PhotoListEditor } from "../components/PhotoListEditor";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
 import { MODE_CHOICE_LABEL, MODE_DESCRIPTION } from "../mode/modeTheme";
 import { useProfile } from "../profile/ProfileContext";
@@ -63,10 +63,6 @@ const toForm = (p: ProfileDto): Form => ({
   interests: p.interests,
   photos: p.photos,
 });
-
-/** picsum URLs with a seed are stable, so the saved photo keeps looking the same. */
-const randomPhoto = () =>
-  `https://picsum.photos/seed/${Math.random().toString(36).slice(2, 10)}/400`;
 
 /** First-time profile creation (the Profile tab shows the read-only preview once a profile exists). */
 export function ProfileSetupScreen() {
@@ -253,34 +249,10 @@ export function ProfileSetupScreen() {
           error={errors.interests}
         />
 
-        <Text style={styles.label}>
-          Photos ({form.photos.length}/{MAX_PHOTOS})
-        </Text>
-        <View style={styles.photoRow}>
-          {form.photos.map((url) => (
-            <View key={url} style={styles.photoWrap}>
-              <Image source={{ uri: url }} style={styles.photo} />
-              <Button
-                title="Remove"
-                variant="outline"
-                onPress={() =>
-                  set(
-                    "photos",
-                    form.photos.filter((p) => p !== url),
-                  )
-                }
-                style={styles.removeBtn}
-              />
-            </View>
-          ))}
-        </View>
-        {errors.photos ? <Text style={styles.error}>{errors.photos}</Text> : null}
-        <Button
-          title="Add random photo (placeholder)"
-          variant="outline"
-          disabled={form.photos.length >= MAX_PHOTOS}
-          onPress={() => set("photos", [...form.photos, randomPhoto()])}
-          style={{ marginBottom: spacing.lg }}
+        <PhotoListEditor
+          photos={form.photos}
+          onChange={(photos) => set("photos", photos)}
+          error={errors.photos}
         />
 
         {message ? (
@@ -312,10 +284,5 @@ const styles = StyleSheet.create({
   modeNote: { color: colors.muted, fontSize: 13, marginTop: -spacing.xs, marginBottom: spacing.md },
   warn: { color: colors.danger, marginBottom: spacing.md, fontWeight: "600" },
   label: { fontSize: 13, fontWeight: "600", color: colors.muted, marginBottom: spacing.xs },
-  photoRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },
-  photoWrap: { width: 104 },
-  photo: { width: 104, height: 104, borderRadius: 10, backgroundColor: colors.chip },
-  removeBtn: { minHeight: 32, marginTop: spacing.xs, paddingHorizontal: 4 },
-  error: { color: colors.danger, fontSize: 13, marginBottom: spacing.sm },
   message: { marginBottom: spacing.md, fontWeight: "600" },
 });

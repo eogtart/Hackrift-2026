@@ -9,6 +9,18 @@ import {
   UNIVERSITIES,
 } from "../constants";
 
+/**
+ * One profile photo: any http(s) URL, with or without a file extension (CDN links such as
+ * https://images.example.com/abc?w=400&sig=1 are fine). Other schemes (javascript:, data:, file:, ftp:) are refused.
+ * Capped at 2048 characters because the partner photo in the match payload has the same cap.
+ */
+export const photoUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, "That link is too long")
+  .url("Enter a valid image URL")
+  .refine((u) => /^https?:\/\//i.test(u), "Photo links must start with http:// or https://");
+
 /** Whole years between birthDate and now (UTC calendar). */
 export function ageFromBirthDate(birthDate: Date | string, now: Date = new Date()): number {
   const b = new Date(birthDate);
@@ -36,7 +48,7 @@ export const profileSchema = z.object({
   bio: z.string().trim().max(500).optional(),
   interests: z.array(z.string().trim().min(1).max(30)).max(MAX_INTERESTS).default([]),
   /** URLs only: real uploads are a later phase. */
-  photos: z.array(z.string().url()).max(MAX_PHOTOS).default([]),
+  photos: z.array(photoUrlSchema).max(MAX_PHOTOS).default([]),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 /** Input type before defaults/coercion are applied (what a form holds). */
@@ -57,7 +69,7 @@ export const updateProfileSchema = profileSchema
     interests: true,
     photos: true,
   })
-  .extend({ photos: z.array(z.string().url()).min(1, "Keep at least one photo").max(MAX_PHOTOS) })
+  .extend({ photos: z.array(photoUrlSchema).min(1, "Keep at least one photo").max(MAX_PHOTOS) })
   .partial()
   .strict()
   .refine((o) => Object.keys(o).length > 0, "Provide at least one field to update");

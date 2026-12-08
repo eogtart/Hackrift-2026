@@ -15,6 +15,7 @@ import {
   limitInterests,
   profileToCard,
   removePhoto,
+  submitPhotoUrl,
   validatePatch,
 } from "./profileEditLogic";
 
@@ -115,6 +116,35 @@ describe("validatePatch uses the server's schema", () => {
       validatePatch({ interests: Array.from({ length: MAX_INTERESTS + 1 }, (_, i) => `i${i}`) })
         .interests,
     ).toBeTruthy();
+  });
+});
+
+describe("submitPhotoUrl", () => {
+  const one = ["https://x.test/a.jpg"];
+  it("appends the trimmed URL and clears the input", () => {
+    expect(submitPhotoUrl(one, "  https://cdn.test/p?id=1&w=2 ")).toEqual({
+      photos: [...one, "https://cdn.test/p?id=1&w=2"],
+      input: "",
+      error: null,
+    });
+  });
+  it("keeps the list and the text, with a reason, for invalid, non-http(s) and duplicate input", () => {
+    for (const [raw, msg] of [
+      ["nope", /not a valid url/i],
+      ["ftp://x.test/a.jpg", /http\(s\)/],
+      ["javascript:alert(1)", /http\(s\)/],
+      ["https://x.test/a.jpg", /already added/i],
+      ["   ", /enter an image url/i],
+    ] as const) {
+      const r = submitPhotoUrl(one, raw);
+      expect(r.photos, raw).toEqual(one);
+      expect(r.input, raw).toBe(raw);
+      expect(r.error, raw).toMatch(msg);
+    }
+  });
+  it("refuses a seventh photo", () => {
+    const six = Array.from({ length: 6 }, (_, i) => `https://x.test/${i}`);
+    expect(submitPhotoUrl(six, "https://x.test/new").error).toMatch(/up to 6/);
   });
 });
 

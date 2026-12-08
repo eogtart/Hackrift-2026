@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,26 +14,23 @@ import {
   GENDERS,
   INTEREST_OPTIONS,
   MAX_INTERESTS,
-  MAX_PHOTOS,
   type Gender,
   type ProfileDto,
 } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
+import { PhotoListEditor } from "../components/PhotoListEditor";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
 import { useProfile } from "../profile/ProfileContext";
 import {
   BIO_MAX,
-  addPhotoUrl,
   bioCounter,
   buildPatch,
   draftFromProfile,
   limitInterestedIn,
-  pickDummyPhoto,
   hasChanges,
   interestOptions,
   limitInterests,
-  removePhoto,
   validatePatch,
   type EditDraft,
 } from "../profile/profileEditLogic";
@@ -70,7 +66,6 @@ function Editor({ profile }: { profile: ProfileDto }) {
   const navigation = useNavigation<{ goBack: () => void }>();
   const { setProfile } = useProfile();
   const [draft, setDraft] = useState<EditDraft>(() => draftFromProfile(profile));
-  const [photoUrl, setPhotoUrl] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -93,22 +88,6 @@ function Editor({ profile }: { profile: ProfileDto }) {
     if (!res.ok) return fail("interestedIn", res.error);
     clear("interestedIn");
     setDraft((d) => ({ ...d, interestedIn: res.value }));
-  };
-  const addDummyPhoto = () => {
-    const url = pickDummyPhoto(draft.photos);
-    if (url) addPhoto(addPhotoUrl(draft.photos, url));
-  };
-  const addPhoto = (res: ReturnType<typeof addPhotoUrl>) => {
-    if (!res.ok) return fail("photos", res.error);
-    clear("photos");
-    setDraft((d) => ({ ...d, photos: res.value }));
-    setPhotoUrl("");
-  };
-  const dropPhoto = (url: string) => {
-    const res = removePhoto(draft.photos, url);
-    if (!res.ok) return fail("photos", res.error);
-    clear("photos");
-    setDraft((d) => ({ ...d, photos: res.value }));
   };
 
   const save = async () => {
@@ -143,47 +122,16 @@ function Editor({ profile }: { profile: ProfileDto }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={styles.section}>
-            Photos ({draft.photos.length}/{MAX_PHOTOS})
-          </Text>
-          <View style={styles.photoRow}>
-            {draft.photos.map((url) => (
-              <View key={url} style={styles.photoWrap}>
-                <Image source={{ uri: url }} style={styles.photo} />
-                <Button
-                  title="Remove"
-                  variant="outline"
-                  onPress={() => dropPhoto(url)}
-                  style={styles.removeBtn}
-                />
-              </View>
-            ))}
-          </View>
-          {errors.photos ? <Text style={styles.error}>{errors.photos}</Text> : null}
-          <Field
-            label="Add a photo by URL"
-            value={photoUrl}
-            onChangeText={setPhotoUrl}
-            placeholder="https://..."
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
+          <Text style={styles.section}>Your photos</Text>
+          <PhotoListEditor
+            photos={draft.photos}
+            onChange={(photos) => {
+              clear("photos");
+              setDraft((d) => ({ ...d, photos }));
+            }}
+            error={errors.photos}
+            minPhotos={1}
           />
-          <View style={styles.row}>
-            <Button
-              title="Add URL"
-              variant="outline"
-              onPress={() => addPhoto(addPhotoUrl(draft.photos, photoUrl))}
-              style={styles.half}
-            />
-            <Button
-              title="Generate dummy photo"
-              variant="outline"
-              disabled={draft.photos.length >= MAX_PHOTOS}
-              onPress={addDummyPhoto}
-              style={styles.half}
-            />
-          </View>
 
           <Text style={[styles.section, { marginTop: spacing.lg }]}>About you</Text>
           <Field
@@ -243,12 +191,6 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, paddingBottom: spacing.lg * 2 },
   section: { fontSize: 18, fontWeight: "800", color: colors.text, marginBottom: spacing.sm },
   note: { color: colors.muted, marginBottom: spacing.sm },
-  photoRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },
-  photoWrap: { width: 104 },
-  photo: { width: 104, height: 104, borderRadius: 10, backgroundColor: colors.chip },
-  removeBtn: { minHeight: 32, marginTop: spacing.xs, paddingHorizontal: 4 },
-  row: { flexDirection: "row", gap: spacing.sm },
-  half: { flex: 1 },
   error: { color: colors.danger, fontSize: 13, marginBottom: spacing.sm },
   message: { marginVertical: spacing.md, fontWeight: "600" },
   locked: {
