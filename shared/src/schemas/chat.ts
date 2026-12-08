@@ -122,7 +122,12 @@ export const newMatchPayloadSchema = z.object({
 });
 export type NewMatchPayload = z.infer<typeof newMatchPayloadSchema>;
 
+/** A match ended because the other person deleted their account. */
+export const matchRemovedPayloadSchema = z.object({ matchId: objectIdSchema });
+export type MatchRemovedPayload = z.infer<typeof matchRemovedPayloadSchema>;
+
 export interface ServerToClientEvents {
+  matchRemoved: (payload: MatchRemovedPayload) => void;
   newMatch: (payload: NewMatchPayload) => void;
   newMessage: (message: MessageDto) => void;
   messagesRead: (payload: MessagesReadPayload) => void;

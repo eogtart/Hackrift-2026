@@ -38,7 +38,8 @@ export async function getMe(userId: string) {
 /**
  * PDPA soft delete. Idempotent; the user doc is updated last so a partial failure can be retried.
  * Cascade: refresh tokens deleted; swipes made/received deleted; profile + values profile + quota
- * deleted; matches set to unmatched; the user's messages blanked (the other party keeps the thread).
+ * deleted; matches set to unmatched and each live partner told (`matchRemoved`); the user's messages blanked
+ * (the other party keeps the thread).
  * The User row remains (deletedAt set, email/password anonymised) for referential integrity.
  */
 export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }> {
@@ -48,6 +49,8 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
   if (existing.deletedAt) return { deletedAt: existing.deletedAt };
 
   const deletedAt = now();
+  // Who to tell afterwards: only people whose match is still live (already-unmatched ones have nothing to remove).
+  const live = await Match.find({ userIds: uid, status: "active" }).select("userIds").lean();
   await RefreshToken.deleteMany({ userId: uid });
   await Swipe.deleteMany({ $or: [{ swiperId: uid }, { targetId: uid }] });
   await Promise.all([
@@ -74,7 +77,13 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
       $unset: { emailVerifiedAt: "", lastLoginAt: "", pushToken: "" }, // device identifier goes with the account
     },
   );
-  getIo()?.in(`user:${userId}`).disconnectSockets(true); // end live chat connections immediately
+  const io = getIo();
+  io?.in(`user:${userId}`).disconnectSockets(true); // end live chat connections immediately
+  // Tell each partner the match is gone so their chat list drops it live. Sent after the account is marked deleted.
+  for (const m of live) {
+    const partner = m.userIds.find((id) => String(id) !== userId);
+    if (partner) io?.to(`user:${String(partner)}`).emit("matchRemoved", { matchId: String(m._id) });
+  }
   await User.updateOne(
     { _id: uid, "deletion.requestedAt": null },
     { $set: { "deletion.requestedAt": deletedAt } },
