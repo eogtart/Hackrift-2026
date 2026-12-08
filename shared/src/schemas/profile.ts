@@ -115,4 +115,6 @@ export interface DeckCard {
   photos: string[];
   /** 0-100 values compatibility with the caller, or null when either of you has not completed the values interview. */
   compatibilityScore: number | null;
+  /** True when the caller already has a pending (one-sided) like on this person in their current mode. */
+  alreadyLiked: boolean;
 }

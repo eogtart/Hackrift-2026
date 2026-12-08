@@ -22,4 +22,11 @@ describe("SwipeScreen refresh wiring (source-level)", () => {
     const api = src("../api/endpoints.ts");
     expect(api).toContain('reset ? "/swipes/deck?reset=true" : "/swipes/deck"');
   });
+
+  it("re-evaluation feedback: retracted like, active-match protection, and the already-liked pill", () => {
+    expect(screen).toContain('Alert.alert("Like removed")');
+    expect(screen).toContain('e.code === "ALREADY_MATCHED"');
+    expect(screen).toContain("You are already matched with this user.");
+    expect(src("../swipe/SwipeCard.tsx")).toContain("You already liked them");
+  });
 });

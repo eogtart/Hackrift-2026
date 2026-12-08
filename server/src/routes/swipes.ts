@@ -12,7 +12,7 @@ import { requireCompleteProfile } from "../middleware/requireCompleteProfile";
 import { swipeLimiter, withSwipeRefund } from "../middleware/swipeLimiter";
 import { validate } from "../middleware/validate";
 import { getSwipeQuota } from "../services/swipeQuota.service";
-import { getDeck, recordSwipe } from "../services/swipe.service";
+import { getDeck, recordSwipe, reevaluateSwipe } from "../services/swipe.service";
 import { asyncHandler } from "../utils/asyncHandler";
 
 export const swipesRouter = Router();
@@ -36,11 +36,21 @@ swipesRouter.get(
   }),
 );
 
+// Swiping again on a pending like (retract / turn into a pass) or on an active match (400) is decided BEFORE the weekly
+// quota is consumed, and never spends any.
+const reevaluate = asyncHandler(async (req, res, next) => {
+  const result = await reevaluateSwipe(req.userId!, req.body, res.locals.profile);
+  if (!result) return next();
+  const body: SwipeResponse = { ...result, quota: await getSwipeQuota(req.userId!) };
+  res.status(200).json(body);
+});
+
 // Order matters: validate and profile guard first so rejected requests never consume weekly quota.
 swipesRouter.post(
   "/",
   validate({ body: swipeSchema }),
   requireCompleteProfile,
+  reevaluate,
   swipeLimiter,
   withSwipeRefund(async (req, res) => {
     const result = await recordSwipe(req.userId!, req.body, res.locals.profile);

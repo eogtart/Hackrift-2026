@@ -43,5 +43,7 @@ export interface SwipeResponse {
   swipe: SwipeDto;
   isMatch: boolean;
   matchId?: string;
+  /** Re-evaluation only: true when swiping right on a pending like retracted it; false when a pending like became a pass. Absent for a normal swipe. */
+  unliked?: boolean;
   quota: SwipeQuotaStatus;
 }

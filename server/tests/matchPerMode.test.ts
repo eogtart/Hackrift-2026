@@ -90,7 +90,8 @@ describe("one match per pair per mode", () => {
     const b = await seedProfiledUser({ mode: "study", gender: "female", interestedIn: ["male"] });
     await swipe(a._id, b._id);
     await swipe(b._id, a._id);
-    expect(await swipe(a._id, b._id).then((r) => r.status)).toBe(409);
+    // swiping again on an active match is refused (unmatch from chat instead)
+    expect(await swipe(a._id, b._id).then((r) => r.status)).toBe(400);
     expect(await Match.countDocuments()).toBe(1);
   });
 });

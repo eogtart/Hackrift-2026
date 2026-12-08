@@ -65,6 +65,7 @@ const toCard = (r: DeckRow): DeckCard => ({
   ...(r.bio ? { bio: r.bio } : {}),
   interests: r.interests ?? [],
   photos: r.photos,
+  alreadyLiked: false, // set by getDeck for pending likes
   compatibilityScore: null, // set by getDeck when both people have completed the values interview
 });
 
@@ -86,20 +87,79 @@ export async function getDeck(
   me: Preferences,
   opts: { reset?: boolean } = {},
 ): Promise<DeckCard[]> {
-  const deck = await buildDeck(userId, me);
-  if (deck.length > 0 || !opts.reset) return deck;
-  // Exhausted and the user asked to see passed profiles again. Only THIS user's swipes in THIS mode are removed:
-  // first the passes (left). If that leaves nothing (no passes, or they are no longer eligible), the remaining
-  // swipes on people who are not active chat partners. Matches, messages, the weekly quota and the other mode's
-  // swipes are never touched, and active partners stay excluded by buildDeck.
   const uid = new Types.ObjectId(userId);
-  const scope = { swiperId: uid, mode: modeFilter(modeOf(me)) };
-  await Swipe.deleteMany({ ...scope, direction: "left" });
-  const again = await buildDeck(userId, me);
-  if (again.length > 0) return again;
-  const partners = await activePartners(uid, modeOf(me));
-  await Swipe.deleteMany({ ...scope, targetId: { $nin: partners } });
-  return buildDeck(userId, me);
+  const mode = modeOf(me);
+  const first = await buildDeck(userId, me);
+  if (first.length > 0 || !opts.reset) return first;
+  // Exhausted and the user asked to see passed profiles again: delete only THIS user's passes (left) in THIS mode.
+  // Pending one-sided likes are kept and come back flagged alreadyLiked so they can be re-evaluated (see
+  // reevaluateSwipe). Matches, messages, the weekly quota and the other mode's swipes are never touched, and
+  // active chat partners stay excluded.
+  await Swipe.deleteMany({ swiperId: uid, mode: modeFilter(mode), direction: "left" });
+  const cards = await buildDeck(userId, me, { includePendingLikes: true });
+  const liked = new Set(
+    (
+      await Swipe.distinct("targetId", {
+        swiperId: uid,
+        mode: modeFilter(mode),
+        direction: "right",
+        targetId: { $in: cards.map((c) => new Types.ObjectId(c.userId)) },
+      })
+    ).map(String),
+  );
+  return cards.map((c) => ({ ...c, alreadyLiked: liked.has(c.userId) }));
+}
+
+/**
+ * Handles a swipe on someone the swiper already has a PENDING like on, or an active match with, in their current
+ * mode. Runs BEFORE the weekly quota is consumed, and neither outcome spends quota. Returns null when the swipe is
+ * an ordinary new one (the caller continues with the quota check and recordSwipe).
+ *  - active match in this mode: 400 (unmatch from chat instead)
+ *  - existing right + incoming right: the like is retracted (Swipe deleted), unliked: true
+ *  - existing right + incoming left: the like becomes a pass, unliked: false
+ */
+export async function reevaluateSwipe(
+  userId: string,
+  input: SwipeInput,
+  me: Preferences,
+): Promise<Omit<SwipeResponse, "quota"> | null> {
+  if (userId === input.targetUserId) return null; // recordSwipe rejects this
+  const uid = new Types.ObjectId(userId);
+  const target = new Types.ObjectId(input.targetUserId);
+  const mode = modeOf(me);
+  const [first, second] = [uid, target].sort((x, y) => String(x).localeCompare(String(y)));
+  const matched = await Match.exists({
+    pairKey: `${first}_${second}`,
+    mode: modeFilter(mode),
+    status: "active",
+  });
+  if (matched) {
+    throw new AppError(
+      400,
+      "ALREADY_MATCHED",
+      "You are already matched with this user. Please use the Unmatch feature in chat.",
+    );
+  }
+  const existing = await Swipe.findOne({
+    swiperId: uid,
+    targetId: target,
+    mode: modeFilter(mode),
+    direction: "right",
+  });
+  if (!existing) return null;
+  const dto = (direction: SwipeInput["direction"]) => ({
+    id: String(existing._id),
+    targetUserId: input.targetUserId,
+    direction,
+    mode,
+  });
+  if (input.direction === "right") {
+    await existing.deleteOne();
+    return { swipe: dto("right"), isMatch: false, unliked: true };
+  }
+  existing.direction = "left";
+  await existing.save();
+  return { swipe: dto("left"), isMatch: false, unliked: false };
 }
 
 /** The other person in each of my active matches in this mode. */
@@ -110,12 +170,20 @@ async function activePartners(uid: Types.ObjectId, mode: Mode): Promise<Types.Ob
   return matches.flatMap((m) => m.userIds).filter((id) => !id.equals(uid));
 }
 
-async function buildDeck(userId: string, me: Preferences): Promise<DeckCard[]> {
+async function buildDeck(
+  userId: string,
+  me: Preferences,
+  opts: { includePendingLikes?: boolean } = {},
+): Promise<DeckCard[]> {
   const uid = new Types.ObjectId(userId);
   const mode = modeOf(me);
   const [swiped, partners, mine] = await Promise.all([
     // Only swipes given in the viewer's CURRENT mode hide a candidate (legacy swipes without a mode count as study).
-    Swipe.distinct("targetId", { swiperId: uid, mode: modeFilter(mode) }),
+    Swipe.distinct("targetId", {
+      swiperId: uid,
+      mode: modeFilter(mode),
+      ...(opts.includePendingLikes ? { direction: "left" } : {}),
+    }),
     // Active chat partners in this mode, even if the swipe record is gone.
     activePartners(uid, mode),
     ValuesProfile.findOne({ userId: uid, status: "completed" }).lean(),

@@ -26,11 +26,11 @@ async function setup() {
     interestedIn: ["female"],
   });
   const targets = await Promise.all([1, 2, 3, 4].map(() => seedProfiledUser(FEMALE)));
-  const swipe = (i: number, token = tokens.accessToken) =>
+  const swipe = (i: number, token = tokens.accessToken, direction: "left" | "right" = "right") =>
     request(app)
       .post("/api/v1/swipes")
       .set(bearer(token))
-      .send({ targetUserId: String(targets[i]._id), direction: "right" });
+      .send({ targetUserId: String(targets[i]._id), direction });
   return { tokens, userId, targets, swipe };
 }
 
@@ -106,15 +106,15 @@ describe("swipe quota (3 per week, resets Monday 00:00 SGT)", () => {
           .send({ targetUserId: userId, direction: "right" })
       ).status,
     ).toBe(400);
-    expect((await swipe(0)).status).toBe(201);
-    expect((await swipe(0)).status).toBe(409); // duplicate, refunded
+    expect((await swipe(0, tokens.accessToken, "left")).status).toBe(201);
+    expect((await swipe(0)).status).toBe(409); // duplicate of a pass, refunded
     const q = await request(app).get("/api/v1/swipes/quota").set(h);
     expect(q.body.used).toBe(1);
   });
 
   it("refunds BEFORE the error response is sent (a slow refund must not leak a stale quota)", async () => {
     const { tokens, swipe } = await setup();
-    expect((await swipe(0)).status).toBe(201);
+    expect((await swipe(0, tokens.accessToken, "left")).status).toBe(201);
     const real = quotaService.refundSwipe;
     const spy = vi.spyOn(quotaService, "refundSwipe").mockImplementation(async (...args) => {
       await new Promise((r) => setTimeout(r, 200)); // slow refund: only an awaited refund survives this

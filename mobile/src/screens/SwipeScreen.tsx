@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -112,6 +113,7 @@ export function SwipeScreen() {
       setQuota(res.quota);
       const rest = deck.slice(1);
       setDeck(rest);
+      if (res.unliked === true) Alert.alert("Like removed"); // re-evaluated a pending like: nothing else to do
       // matchId is normalised: anything that is not a valid id falls back to opening the chat list instead of a broken room
       if (res.isMatch)
         showMatch({
@@ -125,6 +127,9 @@ export function SwipeScreen() {
         setQuota((q) => (q ? { ...q, used: q.limit, remaining: 0 } : q)); // server is the source of truth
       } else if (isApiError(e) && e.code === "PROFILE_INCOMPLETE") {
         setView({ kind: "incomplete" });
+      } else if (isApiError(e) && e.code === "ALREADY_MATCHED") {
+        setDeck((d) => d.slice(1)); // active match: unmatching happens in chat
+        Alert.alert("You are already matched with this user.");
       } else if (isApiError(e) && (e.status === 404 || e.status === 409)) {
         setDeck((d) => d.slice(1));
         setNotice("That profile is no longer available.");

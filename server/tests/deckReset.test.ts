@@ -17,6 +17,7 @@ const swipe = (from: unknown, to: unknown, direction: "left" | "right") =>
 const deck = async (id: unknown, query = "") =>
   (await request(app).get(`/api/v1/swipes/deck${query}`).set(as(id))).body.deck as {
     userId: string;
+    alreadyLiked: boolean;
   }[];
 const person = (mode: "study" | "dating", gender: "male" | "female") =>
   seedProfiledUser({ mode, gender, interestedIn: [gender === "male" ? "female" : "male"] });
@@ -76,15 +77,6 @@ describe("deck reset & refresh", () => {
     await swipe(me._id, a._id, "left");
     expect((await deck(me._id, "?reset=true")).map((c) => c.userId)).toEqual([String(b._id)]);
     expect(await Swipe.countDocuments({ swiperId: me._id })).toBe(1); // nothing was deleted
-  });
-
-  it("with no passes, reset falls back to the other non-matched swipes in this mode", async () => {
-    const me = await person("study", "male");
-    const liked = await person("study", "female");
-    await swipe(me._id, liked._id, "right"); // liked, no reply yet
-    expect(await deck(me._id)).toEqual([]);
-    expect((await deck(me._id, "?reset=true")).map((c) => c.userId)).toEqual([String(liked._id)]);
-    expect(await Swipe.countDocuments({ swiperId: me._id })).toBe(0);
   });
 
   it("rejects an invalid reset value", async () => {

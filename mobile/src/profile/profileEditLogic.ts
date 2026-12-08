@@ -133,6 +133,7 @@ export const profileToCard = (p: ProfileDto): DeckCard => ({
   interests: p.interests,
   photos: p.photos,
   compatibilityScore: null,
+  alreadyLiked: false,
 });
 
 /** Interest options to offer: the standard list plus anything already on the profile, so nothing is silently dropped. */

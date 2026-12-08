@@ -120,6 +120,7 @@ describe("GET /swipes/deck", () => {
     expect(Object.keys(card).sort()).toEqual(
       [
         "age",
+        "alreadyLiked",
         "bio",
         "compatibilityScore",
         "course",

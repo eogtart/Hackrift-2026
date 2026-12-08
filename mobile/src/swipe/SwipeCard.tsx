@@ -140,6 +140,11 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.card, { width: cardWidth }, cardStyle]}>
           <DeckCardView card={card} />
+          {card.alreadyLiked ? (
+            <View style={styles.likedPill} pointerEvents="none">
+              <Text style={styles.likedPillText}>You already liked them</Text>
+            </View>
+          ) : null}
           {/* Only the top card has drag badges. They live in one clipped, non-touchable overlay above the photo. */}
           {active ? (
             <View style={styles.overlay} pointerEvents="none">
@@ -172,6 +177,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: "hidden",
   },
+  likedPill: {
+    position: "absolute",
+    top: 10,
+    alignSelf: "center",
+    zIndex: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  likedPillText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   // Clipped to the card and drawn above the photo (zIndex), never intercepting touches.
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 5, overflow: "hidden" },
   // No elevation: on Android an elevated view keeps its outline/shadow even at opacity 0.
