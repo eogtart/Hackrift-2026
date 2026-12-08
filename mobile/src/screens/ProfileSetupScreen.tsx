@@ -4,18 +4,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import {
   GENDERS,
+  MODES,
   INTEREST_OPTIONS,
   MAX_PHOTOS,
   UNIVERSITIES,
   profileSchema,
   type Gender,
   type ProfileDto,
+  type Mode,
   type University,
 } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { Button, Centered, ChipGroup, Field, labelize } from "../components/ui";
+import { MODE_CHOICE_LABEL, MODE_DESCRIPTION } from "../mode/modeTheme";
 import { useProfile } from "../profile/ProfileContext";
 import { colors, spacing } from "../theme";
 
@@ -25,6 +28,7 @@ interface Form {
   gender: Gender[];
   interestedIn: Gender[];
   university: University[];
+  mode: Mode[];
   course: string;
   yearOfStudy: string;
   bio: string;
@@ -38,6 +42,7 @@ const EMPTY: Form = {
   gender: [],
   interestedIn: [],
   university: [],
+  mode: ["study"], // new users start in Study Mode
   course: "",
   yearOfStudy: "",
   bio: "",
@@ -51,6 +56,7 @@ const toForm = (p: ProfileDto): Form => ({
   gender: [p.gender],
   interestedIn: p.interestedIn,
   university: [p.university],
+  mode: [p.mode],
   course: p.course ?? "",
   yearOfStudy: p.yearOfStudy ? String(p.yearOfStudy) : "",
   bio: p.bio ?? "",
@@ -108,6 +114,7 @@ export function ProfileSetupScreen() {
       gender: form.gender[0],
       interestedIn: form.interestedIn,
       university: form.university[0],
+      mode: form.mode[0],
       course: form.course.trim() || undefined,
       yearOfStudy: year,
       bio: form.bio.trim() || undefined,
@@ -164,6 +171,15 @@ export function ProfileSetupScreen() {
           <Text style={styles.warn}>Add a photo to unlock swiping.</Text>
         ) : null}
 
+        <ChipGroup
+          label="What are you here for?"
+          options={MODES}
+          selected={form.mode}
+          onChange={(v) => set("mode", v)}
+          format={(m) => MODE_CHOICE_LABEL[m]}
+          error={errors.mode}
+        />
+        <Text style={styles.modeNote}>{MODE_DESCRIPTION[form.mode[0] ?? "study"]}</Text>
         <Field
           label="Display name"
           value={form.displayName}
@@ -189,7 +205,7 @@ export function ProfileSetupScreen() {
           error={errors.gender}
         />
         <ChipGroup
-          label="Interested in"
+          label="Interested in (used in Dating Mode)"
           options={GENDERS}
           selected={form.interestedIn}
           onChange={(v) => set("interestedIn", v)}
@@ -293,6 +309,7 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, paddingBottom: spacing.lg * 2 },
   title: { fontSize: 26, fontWeight: "800", color: colors.text },
   sub: { color: colors.muted, marginBottom: spacing.md },
+  modeNote: { color: colors.muted, fontSize: 13, marginTop: -spacing.xs, marginBottom: spacing.md },
   warn: { color: colors.danger, marginBottom: spacing.md, fontWeight: "600" },
   label: { fontSize: 13, fontWeight: "600", color: colors.muted, marginBottom: spacing.xs },
   photoRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },

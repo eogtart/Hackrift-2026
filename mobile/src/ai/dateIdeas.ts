@@ -1,15 +1,5 @@
 import { RECOMMENDS_PER_DAY, recommendRequestSchema } from "@hackrift/shared";
 
-/** Quick-tap starters. Every one must pass the same validation as typed text (tested). */
-export const STARTER_PROMPTS = [
-  "Quiet cafe near Kent Ridge under $20",
-  "Rainy day date around Bugis",
-  "Cheap hawker dinner then a walk near Clementi",
-  "Sunset spots near NTU reachable by MRT",
-  "Fun first date near SMU on a student budget",
-  "Late-night supper near Tampines after class",
-] as const;
-
 /** Client-side check with the server's own schema. Returns a message, or null when the text is fine to send. */
 export function promptProblem(text: string): string | null {
   const res = recommendRequestSchema.safeParse({ prompt: text });

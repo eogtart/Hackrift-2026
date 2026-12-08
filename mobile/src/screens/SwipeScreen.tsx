@@ -10,6 +10,8 @@ import { AiFab } from "../components/AiFab";
 import { ValuesBanner } from "../components/ValuesBanner";
 import { Button, Centered } from "../components/ui";
 import { ModePill } from "../components/ModePill";
+import { useReloadOnModeChange } from "../mode/modeSwitch";
+import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
@@ -65,6 +67,16 @@ export function SwipeScreen() {
       void load();
     }, [load]),
   );
+
+  // A mode switch (Settings) means a different pool: drop the old cards and fetch the new deck right away.
+  const { mode } = useTheme();
+  const clearDeck = useCallback(() => {
+    setDeck([]);
+    setNotice(null);
+    setView({ kind: "loading" });
+  }, []);
+  const reload = useCallback(() => void load(), [load]);
+  useReloadOnModeChange(mode, reload, clearDeck);
 
   const outOfSwipes = quota !== null && quota.remaining <= 0;
   const top = deck[0];

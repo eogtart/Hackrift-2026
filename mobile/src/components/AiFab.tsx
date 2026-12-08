@@ -1,16 +1,19 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { AI_COPY } from "../mode/modeTheme";
+import { useTheme } from "../mode/themeContext";
 import { colors } from "../theme";
 
 type Nav = { navigate: (screen: string) => void };
 
-/** Floating "Ask AI" button; opens the Date Ideas screen from any tab. */
+/** Floating "Ask AI" button; opens the AI screen (study spots or date ideas, by mode) from any tab. */
 export function AiFab() {
   const navigation = useNavigation<Nav>();
+  const copy = AI_COPY[useTheme().mode];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Ask AI for date ideas"
+      accessibilityLabel={copy.fabLabel}
       onPress={() => navigation.navigate("DateIdeas")}
       style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}
     >

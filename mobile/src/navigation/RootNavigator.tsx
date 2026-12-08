@@ -4,6 +4,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useMemo } from "react";
 import { useChatStore } from "../chat/ChatStore";
+import { AI_COPY } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { DateIdeasScreen } from "../screens/DateIdeasScreen";
 import { LegalScreen } from "../screens/LegalScreen";
@@ -26,11 +27,6 @@ const chatIcon = icon("💬");
 const profileIcon = icon("👤");
 const settingsIcon = icon("⚙️");
 
-const dateIdeasOptions = {
-  title: "Date Ideas",
-  headerTintColor: colors.ai,
-  presentation: "modal",
-} as const;
 const valuesInterviewOptions = {
   title: "Values Interview",
   presentation: "modal",
@@ -73,6 +69,16 @@ function Tabs() {
 }
 
 export function RootNavigator() {
+  const { mode } = useTheme();
+  // The AI screen is called what it does in this mode. Memoised so the stack is not handed new options every render.
+  const dateIdeasOptions = useMemo(
+    () => ({
+      title: AI_COPY[mode].title,
+      headerTintColor: colors.ai,
+      presentation: "modal" as const,
+    }),
+    [mode],
+  );
   return (
     <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation}>
       <RootStack.Navigator>

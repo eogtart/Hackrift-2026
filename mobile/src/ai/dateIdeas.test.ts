@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { describeRecommendError, promptProblem, quotaLabel, STARTER_PROMPTS } from "./dateIdeas";
+import { MODES } from "@hackrift/shared";
+import { AI_COPY } from "../mode/modeTheme";
+import { describeRecommendError, promptProblem, quotaLabel } from "./dateIdeas";
 
 const apiError = (status: number, code: string) => Object.assign(new Error(code), { status, code });
 
 describe("starter prompts", () => {
   it("all pass the server's validation, so a tap can never produce a 400", () => {
-    for (const p of STARTER_PROMPTS) expect(promptProblem(p), p).toBeNull();
+    for (const m of MODES)
+      for (const p of AI_COPY[m].starters) expect(promptProblem(p), `${m}: ${p}`).toBeNull();
   });
   it("are distinct", () => {
-    expect(new Set(STARTER_PROMPTS).size).toBe(STARTER_PROMPTS.length);
+    for (const m of MODES)
+      expect(new Set(AI_COPY[m].starters).size).toBe(AI_COPY[m].starters.length);
   });
 });
 

@@ -12,18 +12,15 @@ import {
 } from "react-native";
 import { RECOMMEND_PROMPT_MAX, type PlaceCard } from "@hackrift/shared";
 import { recommendApi } from "../api/endpoints";
-import {
-  describeRecommendError,
-  promptProblem,
-  quotaLabel,
-  RESET_NOTE,
-  STARTER_PROMPTS,
-} from "../ai/dateIdeas";
+import { describeRecommendError, promptProblem, quotaLabel, RESET_NOTE } from "../ai/dateIdeas";
 import { AiBadge } from "../components/AiBadge";
+import { AI_COPY } from "../mode/modeTheme";
+import { useTheme } from "../mode/themeContext";
 import { PlaceCardView } from "../components/PlaceCardView";
 import { colors, spacing } from "../theme";
 
 export function DateIdeasScreen() {
+  const copy = AI_COPY[useTheme().mode];
   const [prompt, setPrompt] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
   const [outOfQuota, setOutOfQuota] = useState(false);
@@ -90,7 +87,7 @@ export function DateIdeasScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <AiBadge />
-          <Text style={styles.title}>Date ideas in Singapore</Text>
+          <Text style={styles.title}>{copy.heading}</Text>
           {remaining !== null ? (
             <View style={[styles.quota, remaining === 0 && styles.quotaEmpty]}>
               <Text style={[styles.quotaText, remaining === 0 && { color: colors.danger }]}>
@@ -99,13 +96,10 @@ export function DateIdeasScreen() {
             </View>
           ) : null}
         </View>
-        <Text style={styles.sub}>
-          Tell us the vibe, budget or area and we&apos;ll suggest places. AI can get details wrong,
-          so check opening hours before you go.
-        </Text>
+        <Text style={styles.sub}>{copy.intro}</Text>
 
         <View style={styles.chips}>
-          {STARTER_PROMPTS.map((s) => (
+          {copy.starters.map((s) => (
             <Pressable
               key={s}
               accessibilityRole="button"
@@ -124,7 +118,7 @@ export function DateIdeasScreen() {
           editable={!locked}
           multiline
           maxLength={RECOMMEND_PROMPT_MAX}
-          placeholder="e.g. Cosy dessert place near SMU, around $10 each"
+          placeholder={copy.placeholder}
           placeholderTextColor={colors.muted}
           style={styles.input}
         />
@@ -139,7 +133,7 @@ export function DateIdeasScreen() {
           onPress={() => void ask(prompt)}
           style={[styles.ask, locked && { opacity: 0.5 }]}
         >
-          <Text style={styles.askText}>{loading ? "AI is thinking…" : "Get ideas"}</Text>
+          <Text style={styles.askText}>{loading ? "AI is thinking…" : copy.submit}</Text>
         </Pressable>
 
         {outOfQuota ? (
