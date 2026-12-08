@@ -17,7 +17,7 @@ beforeAll(startDb);
 afterAll(stopDb);
 beforeEach(resetDb);
 
-// These tests are about mutual gender preference, which only applies in dating mode (see modes.test.ts for study).
+// These tests are about mutual gender preference, which only applies in dating mode (see modes.test.ts for friends).
 const MALE = { mode: "dating", gender: "male", interestedIn: ["female"] };
 const FEMALE = { mode: "dating", gender: "female", interestedIn: ["male"] };
 const tokenFor = (u: { _id: unknown }) => bearer(signAccessToken(String(u._id)));

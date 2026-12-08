@@ -51,9 +51,9 @@ afterEach(async () => {
 });
 
 describe("ThemeProvider", () => {
-  it("is study with nothing cached and no profile", async () => {
+  it("is friends with nothing cached and no profile", async () => {
     await mount();
-    expect(seen.at(-1)).toBe("study");
+    expect(seen.at(-1)).toBe("friends");
   });
 
   it("renders nothing until the cached mode has been read, so the first frame is already the right colour", async () => {
@@ -66,22 +66,22 @@ describe("ThemeProvider", () => {
     mounted.push(r);
     expect(seen).toEqual([]); // held back
     await act(async () => release("dating"));
-    expect(seen).toEqual(["dating"]); // and never rendered as "study" first
+    expect(seen).toEqual(["dating"]); // and never rendered as "friends" first
   });
 
   it("uses the cached mode until the profile loads, then the profile wins", async () => {
     h.load.mockResolvedValue("dating");
     const r = await mount();
     expect(seen.at(-1)).toBe("dating");
-    h.profile = { mode: "study" };
+    h.profile = { mode: "friends" };
     await act(async () => r.update(tree()));
-    expect(seen.at(-1)).toBe("study");
+    expect(seen.at(-1)).toBe("friends");
   });
 
   it("follows a mode switch immediately and remembers it for the next launch", async () => {
-    h.profile = { mode: "study" };
+    h.profile = { mode: "friends" };
     const r = await mount();
-    expect(h.save).toHaveBeenLastCalledWith("u1", "study");
+    expect(h.save).toHaveBeenLastCalledWith("u1", "friends");
     h.profile = { mode: "dating" };
     await act(async () => r.update(tree()));
     expect(seen.at(-1)).toBe("dating");

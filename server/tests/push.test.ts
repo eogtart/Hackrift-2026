@@ -189,13 +189,13 @@ describe("match notifications", () => {
     const byTo = Object.fromEntries(sentMessages().map((m) => [m.to, m]));
     expect(byTo[TOKEN_A]).toMatchObject({
       title: "It's a Match!",
-      body: "You matched with Bea in Study Mode!",
-      data: { type: "match", matchId: res.body.matchId, mode: "study" },
+      body: "You matched with Bea in Friends Mode!",
+      data: { type: "match", matchId: res.body.matchId, mode: "friends" },
     });
     expect(byTo[TOKEN_B]).toMatchObject({
       title: "It's a Match!",
-      body: "You matched with Alex in Study Mode!",
-      data: { type: "match", matchId: res.body.matchId, mode: "study" },
+      body: "You matched with Alex in Friends Mode!",
+      data: { type: "match", matchId: res.body.matchId, mode: "friends" },
     });
   });
 
@@ -300,7 +300,7 @@ describe("match notifications", () => {
 });
 
 describe("chat notifications carry the match's mode", () => {
-  it("a dating match's chat push says dating, and keeps saying it after the receiver switches to study", async () => {
+  it("a dating match's chat push says dating, and keeps saying it after the receiver switches to friends", async () => {
     const a = await seedProfiledUser({ ...MALE, mode: "dating" });
     const b = await seedProfiledUser({ ...FEMALE, mode: "dating" });
     const match = await makeMatch(a._id, b._id, "active", "dating");
@@ -308,7 +308,7 @@ describe("chat notifications carry the match's mode", () => {
     await request(app)
       .put("/api/v1/profile/me")
       .set(bearer(tokenFor(String(b._id))))
-      .send({ mode: "study" });
+      .send({ mode: "friends" });
     const sa = await connect(server.port, tokenFor(String(a._id)));
     expect(
       (await emitAck<{ ok: boolean }>(sa, "sendMessage", { matchId: match.id, text: "hi" })).ok,
@@ -335,7 +335,7 @@ describe("chat notifications (only when the receiver is outside room:<matchId>)"
       to: TOKEN_B,
       title: "Alex",
       body: "Free for coffee tomorrow?",
-      data: { type: "chat", matchId: match.id, mode: "study" },
+      data: { type: "chat", matchId: match.id, mode: "friends" },
     });
   });
 

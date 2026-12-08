@@ -19,7 +19,7 @@ afterAll(stopDb);
 beforeEach(resetDb);
 
 type Person = {
-  mode: "study" | "dating";
+  mode: "friends" | "dating";
   gender: string;
   interestedIn: string[];
   displayName: string;
@@ -44,9 +44,9 @@ const put = (token: string, body: object) =>
 /** One of each: the same candidates are used to look at the deck from both modes. */
 async function seedPool() {
   for (const p of [
-    person("StudyWoman", "study", "female", ["male"]),
-    person("StudyMan", "study", "male", ["male"]), // would never pass a dating-style preference check with a man
-    person("StudyWomanIntoWomen", "study", "female", ["female"]),
+    person("FriendsWoman", "friends", "female", ["male"]),
+    person("FriendsMan", "friends", "male", ["male"]), // would never pass a dating-style preference check with a man
+    person("FriendsWomanIntoWomen", "friends", "female", ["female"]),
     person("DatingWoman", "dating", "female", ["male"]),
     person("DatingMan", "dating", "male", ["male"]),
     person("DatingManIntoWomen", "dating", "male", ["female"]),
@@ -56,18 +56,18 @@ async function seedPool() {
 }
 
 describe("profile mode", () => {
-  it("new profiles default to study, and the mode can be chosen at setup", async () => {
+  it("new profiles default to friends, and the mode can be chosen at setup", async () => {
     const a = await registerWithProfile();
-    expect(a.profileRes.body.profile.mode).toBe("study");
+    expect(a.profileRes.body.profile.mode).toBe("friends");
     const b = await registerWithProfile({ mode: "dating" });
     expect(b.profileRes.body.profile.mode).toBe("dating");
   });
 
   it("rejects an unknown mode at setup and on update", async () => {
-    const bad = await registerWithProfile({ mode: "friends" });
+    const bad = await registerWithProfile({ mode: "study" });
     expect(bad.profileRes.status).toBe(400);
     const ok = await registerWithProfile();
-    expect((await put(ok.tokens.accessToken, { mode: "friends" })).status).toBe(400);
+    expect((await put(ok.tokens.accessToken, { mode: "buddies" })).status).toBe(400);
   });
 
   it("can be toggled through PUT /profile/me without touching anything else", async () => {
@@ -79,34 +79,34 @@ describe("profile mode", () => {
       displayName: "Ann",
       university: "NUS",
     });
-    expect((await put(tokens.accessToken, { mode: "study" })).body.profile.mode).toBe("study");
+    expect((await put(tokens.accessToken, { mode: "friends" })).body.profile.mode).toBe("friends");
     const back = await request(app).get("/api/v1/profile/me").set(bearer(tokens.accessToken));
-    expect(back.body.profile.mode).toBe("study");
+    expect(back.body.profile.mode).toBe("friends");
   });
 
-  it("a profile from before modes existed reads as study", async () => {
+  it("a profile from before modes existed reads as friends", async () => {
     const { tokens, userId } = await registerWithProfile();
     await Profile.collection.updateOne(
       { userId: new Types.ObjectId(userId) },
       { $unset: { mode: "" } },
     );
     const res = await request(app).get("/api/v1/profile/me").set(bearer(tokens.accessToken));
-    expect(res.body.profile.mode).toBe("study");
+    expect(res.body.profile.mode).toBe("friends");
   });
 });
 
 describe("GET /swipes/deck is mode-aware", () => {
-  it("study: only study users, never dating, and gender preference is ignored", async () => {
+  it("friends: only friends users, never dating, and gender preference is ignored", async () => {
     const { tokens } = await registerWithProfile({
-      mode: "study",
+      mode: "friends",
       gender: "male",
       interestedIn: ["female"],
     });
     await seedPool();
     expect(await deck(tokens.accessToken)).toEqual([
-      "StudyMan",
-      "StudyWoman",
-      "StudyWomanIntoWomen",
+      "FriendsMan",
+      "FriendsWoman",
+      "FriendsWomanIntoWomen",
     ]);
   });
 
@@ -117,13 +117,13 @@ describe("GET /swipes/deck is mode-aware", () => {
       interestedIn: ["female"],
     });
     await seedPool();
-    // DatingWoman likes men; DatingMan is the wrong gender; DatingWomanIntoWomen is not into me. No study user appears.
+    // DatingWoman likes men; DatingMan is the wrong gender; DatingWomanIntoWomen is not into me. No friends user appears.
     expect(await deck(tokens.accessToken)).toEqual(["DatingWoman"]);
   });
 
   it("the pools never leak into each other, from either side", async () => {
-    const study = await registerWithProfile({
-      mode: "study",
+    const friends = await registerWithProfile({
+      mode: "friends",
       gender: "female",
       interestedIn: ["male"],
     });
@@ -133,15 +133,15 @@ describe("GET /swipes/deck is mode-aware", () => {
       interestedIn: ["male"],
     });
     await seedPool();
-    const s = await deck(study.tokens.accessToken);
+    const s = await deck(friends.tokens.accessToken);
     const d = await deck(dating.tokens.accessToken);
-    expect(s.every((n) => n.startsWith("Study"))).toBe(true);
+    expect(s.every((n) => n.startsWith("Friends"))).toBe(true);
     expect(d.every((n) => n.startsWith("Dating"))).toBe(true);
     expect(s.length).toBeGreaterThan(0);
     expect(d.length).toBeGreaterThan(0);
   });
 
-  it("study users who registered for study still do not see the dating-mode caller", async () => {
+  it("friends users who registered for friends still do not see the dating-mode caller", async () => {
     const me = await registerWithProfile({
       mode: "dating",
       gender: "male",
@@ -149,7 +149,7 @@ describe("GET /swipes/deck is mode-aware", () => {
       displayName: "Me",
     });
     const viewer = await registerWithProfile({
-      mode: "study",
+      mode: "friends",
       gender: "female",
       interestedIn: ["male"],
     });
@@ -157,8 +157,8 @@ describe("GET /swipes/deck is mode-aware", () => {
     expect(me.userId).toBeTruthy();
   });
 
-  it("profiles with no mode field count as study", async () => {
-    const { tokens } = await registerWithProfile({ mode: "study" });
+  it("profiles with no mode field count as friends", async () => {
+    const { tokens } = await registerWithProfile({ mode: "friends" });
     const old = await seedProfiledUser({
       displayName: "Veteran",
       gender: "male",
@@ -176,7 +176,7 @@ describe("GET /swipes/deck is mode-aware", () => {
 
   it("switching mode switches the pool immediately", async () => {
     const { tokens } = await registerWithProfile({
-      mode: "study",
+      mode: "friends",
       gender: "male",
       interestedIn: ["female"],
     });
@@ -184,14 +184,14 @@ describe("GET /swipes/deck is mode-aware", () => {
     expect(await deck(tokens.accessToken)).toHaveLength(3);
     await put(tokens.accessToken, { mode: "dating" });
     expect(await deck(tokens.accessToken)).toEqual(["DatingWoman"]);
-    await put(tokens.accessToken, { mode: "study" });
+    await put(tokens.accessToken, { mode: "friends" });
     expect(await deck(tokens.accessToken)).toHaveLength(3);
   });
 });
 
 describe("POST /swipes is mode-aware", () => {
   it("cannot swipe on someone in the other mode (404, quota refunded)", async () => {
-    const a = await registerWithProfile({ mode: "study" });
+    const a = await registerWithProfile({ mode: "friends" });
     const target = await seedProfiledUser({
       mode: "dating",
       gender: "female",
@@ -202,13 +202,13 @@ describe("POST /swipes is mode-aware", () => {
     expect(quota.body.used).toBe(0);
   });
 
-  it("study mode matches regardless of gender preference", async () => {
+  it("friends mode matches regardless of gender preference", async () => {
     const a = await registerWithProfile({
-      mode: "study",
+      mode: "friends",
       gender: "male",
       interestedIn: ["female"],
     });
-    const b = await seedProfiledUser({ mode: "study", gender: "male", interestedIn: ["female"] });
+    const b = await seedProfiledUser({ mode: "friends", gender: "male", interestedIn: ["female"] });
     await swipe(a.tokens.accessToken, String(b._id));
     const res = await swipe(tokenFor(String(b._id)), a.userId);
     expect(res.body.isMatch).toBe(true);
@@ -226,12 +226,12 @@ describe("POST /swipes is mode-aware", () => {
   });
 
   it("a mutual right never creates a match if the two people are in different modes by then", async () => {
-    // A (dating) swiped right on B while both were dating. B has since switched to study, but B's client still sent the
+    // A (dating) swiped right on B while both were dating. B has since switched to friends, but B's client still sent the
     // swipe with the profile it loaded earlier (still "dating"): the match must be refused when it would be created.
     const a = await seedProfiledUser({ mode: "dating", gender: "male", interestedIn: ["female"] });
     const b = await seedProfiledUser({ mode: "dating", gender: "female", interestedIn: ["male"] });
     await swipe(tokenFor(String(a._id)), String(b._id));
-    await Profile.updateOne({ userId: b._id }, { mode: "study" });
+    await Profile.updateOne({ userId: b._id }, { mode: "friends" });
 
     const stale = { gender: "female", interestedIn: ["male"], mode: "dating" };
     const res = await recordSwipe(
@@ -267,8 +267,8 @@ describe("switching mode leaves existing matches and messages alone", () => {
     const match = await makeMatch(a._id, b._id);
     await Message.create({ matchId: match._id, senderId: a._id, receiverId: b._id, text: "hello" });
 
-    await Profile.updateOne({ userId: a._id }, { mode: "study" });
-    await Profile.updateOne({ userId: b._id }, { mode: "study" });
+    await Profile.updateOne({ userId: a._id }, { mode: "friends" });
+    await Profile.updateOne({ userId: b._id }, { mode: "friends" });
     await put(tokenFor(String(a._id)), { mode: "dating" }); // through the API too
 
     expect((await Match.findById(match._id).lean())?.status).toBe("active");

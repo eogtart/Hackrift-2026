@@ -13,10 +13,10 @@ describe("parseNewMatch", () => {
   it("accepts the server payload, with or without the optional fields", () => {
     expect(parseNewMatch(valid)).toEqual(valid);
     expect(
-      parseNewMatch({ matchId: ID, mode: "study", partner: { userId: UID, displayName: "Bea" } }),
+      parseNewMatch({ matchId: ID, mode: "friends", partner: { userId: UID, displayName: "Bea" } }),
     ).toEqual({
       matchId: ID,
-      mode: "study",
+      mode: "friends",
       partner: { userId: UID, displayName: "Bea" },
     });
   });
@@ -28,7 +28,7 @@ describe("parseNewMatch", () => {
       {},
       { matchId: ID },
       { matchId: ID, partner: valid.partner }, // no mode
-      { ...valid, mode: "friends" },
+      { ...valid, mode: "buddies" },
       { matchId: "../x", partner: valid.partner },
       { matchId: ID, partner: { userId: "nope", displayName: "Bea" } },
       { matchId: ID, partner: { userId: UID, displayName: "" } },

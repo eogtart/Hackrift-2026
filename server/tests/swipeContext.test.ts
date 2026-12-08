@@ -13,7 +13,7 @@ import {
   type TestServer,
 } from "./chatHelpers";
 
-type Mode = "study" | "dating";
+type Mode = "friends" | "dating";
 interface NewMatch {
   matchId: string;
   mode: Mode;
@@ -58,7 +58,7 @@ const matchesOf = async (userId: unknown) =>
   ).body.matches as { id: string; mode: Mode; user: { displayName: string } }[];
 
 describe("swipes and matches record the mode they happened in", () => {
-  it.each(["study", "dating"] as const)(
+  it.each(["friends", "dating"] as const)(
     "%s: the Swipe, the response, the Match and both newMatch events",
     async (mode) => {
       const a = await person(mode, "male", "Alex");
@@ -99,54 +99,57 @@ describe("swipes and matches record the mode they happened in", () => {
     expect((await Swipe.findOne().lean())?.mode).toBe("dating");
   });
 
-  it("Swipe and Match default to study when no mode is given, and refuse an unknown one", async () => {
+  it("Swipe and Match default to friends when no mode is given, and refuse an unknown one", async () => {
     const x = new Types.ObjectId();
     const y = new Types.ObjectId();
     expect((await Swipe.create({ swiperId: x, targetId: y, direction: "left" })).mode).toBe(
-      "study",
+      "friends",
     );
     const m = await Match.create({ userIds: [x, y], pairKey: `${x}_${y}` });
-    expect(m.mode).toBe("study");
+    expect(m.mode).toBe("friends");
     await expect(
-      Swipe.create({ swiperId: y, targetId: x, direction: "left", mode: "friends" as never }),
+      Swipe.create({ swiperId: y, targetId: x, direction: "left", mode: "study" as never }),
     ).rejects.toThrow(/mode/);
   });
 });
 
 describe("the reciprocal right swipe must be in the same mode", () => {
-  it("a right swipe given in dating does not complete a match in study", async () => {
-    const a = await person("study", "male", "Alex");
-    const b = await person("study", "female", "Bea");
-    // A liked B while A was in dating mode (both have since moved to study).
+  it("a right swipe given in dating does not complete a match in friends", async () => {
+    const a = await person("friends", "male", "Alex");
+    const b = await person("friends", "female", "Bea");
+    // A liked B while A was in dating mode (both have since moved to friends).
     await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "dating" });
     const res = await swipe(b._id, a._id);
     expect(res.status).toBe(201);
     expect(res.body.isMatch).toBe(false);
-    expect(res.body.swipe.mode).toBe("study");
+    expect(res.body.swipe.mode).toBe("friends");
     expect(await Match.countDocuments()).toBe(0);
     expect(await Swipe.countDocuments()).toBe(2); // nothing is deleted
   });
 
-  it("and the other way round: a study like does not complete a dating match", async () => {
+  it("and the other way round: a friends like does not complete a dating match", async () => {
     const a = await person("dating", "male", "Alex");
     const b = await person("dating", "female", "Bea");
-    await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "study" });
+    await Swipe.create({ swiperId: a._id, targetId: b._id, direction: "right", mode: "friends" });
     expect((await swipe(b._id, a._id)).body.isMatch).toBe(false);
     expect(await Match.countDocuments()).toBe(0);
   });
 
-  it("a swipe from before modes existed (no mode field) counts as study, not dating", async () => {
-    const study = [await person("study", "male", "Sam"), await person("study", "female", "Sue")];
+  it("a swipe from before modes existed (no mode field) counts as friends, not dating", async () => {
+    const friends = [
+      await person("friends", "male", "Sam"),
+      await person("friends", "female", "Sue"),
+    ];
     const dating = [await person("dating", "male", "Dan"), await person("dating", "female", "Dee")];
-    for (const [m, f] of [study, dating])
+    for (const [m, f] of [friends, dating])
       await Swipe.collection.insertOne({
         swiperId: m!._id,
         targetId: f!._id,
         direction: "right",
         createdAt: new Date(),
       });
-    const s = await swipe(study[1]!._id, study[0]!._id);
-    expect(s.body).toMatchObject({ isMatch: true, swipe: { mode: "study" } });
+    const s = await swipe(friends[1]!._id, friends[0]!._id);
+    expect(s.body).toMatchObject({ isMatch: true, swipe: { mode: "friends" } });
     expect((await swipe(dating[1]!._id, dating[0]!._id)).body.isMatch).toBe(false);
     expect(await Match.countDocuments()).toBe(1);
   });
@@ -155,7 +158,7 @@ describe("the reciprocal right swipe must be in the same mode", () => {
     const a = await person("dating", "male", "Alex");
     const b = await person("dating", "female", "Bea");
     await swipe(a._id, b._id);
-    await put(a._id, { mode: "study" }); // A moves away before B answers
+    await put(a._id, { mode: "friends" }); // A moves away before B answers
     // B's deck would no longer show A, so a swipe from B is now a 404 ...
     expect((await swipe(b._id, a._id)).status).toBe(404);
     // ... and nothing was created.
@@ -164,12 +167,16 @@ describe("the reciprocal right swipe must be in the same mode", () => {
 });
 
 describe("GET /matches returns each match's own mode", () => {
-  it("study, dating and a match from before modes existed (read as study)", async () => {
-    const me = await person("study", "male", "Me");
-    const s = await person("study", "female", "StudyFriend");
+  it("friends, dating and a match from before modes existed (read as friends)", async () => {
+    const me = await person("friends", "male", "Me");
+    const s = await person("friends", "female", "FriendsFriend");
     const d = await person("dating", "female", "DatingPartner");
-    const old = await person("study", "female", "OldMatch");
-    const study = await Match.create({ userIds: [me._id, s._id], pairKey: "p1", mode: "study" });
+    const old = await person("friends", "female", "OldMatch");
+    const friends = await Match.create({
+      userIds: [me._id, s._id],
+      pairKey: "p1",
+      mode: "friends",
+    });
     const dating = await Match.create({ userIds: [me._id, d._id], pairKey: "p2", mode: "dating" });
     await Match.collection.insertOne({
       userIds: [me._id, old._id],
@@ -181,10 +188,10 @@ describe("GET /matches returns each match's own mode", () => {
     const byName = Object.fromEntries(
       (await matchesOf(me._id)).map((m) => [m.user.displayName, m]),
     );
-    expect(byName.StudyFriend!.mode).toBe("study");
+    expect(byName.FriendsFriend!.mode).toBe("friends");
     expect(byName.DatingPartner!.mode).toBe("dating");
-    expect(byName.OldMatch!.mode).toBe("study");
-    expect(byName.StudyFriend!.id).toBe(String(study._id));
+    expect(byName.OldMatch!.mode).toBe("friends");
+    expect(byName.FriendsFriend!.id).toBe(String(friends._id));
     expect(byName.DatingPartner!.id).toBe(String(dating._id));
   });
 
@@ -199,9 +206,9 @@ describe("GET /matches returns each match's own mode", () => {
 });
 
 describe("a match's mode never changes", () => {
-  it("switching Profile.mode study -> dating leaves existing study matches 'study'", async () => {
-    const a = await person("study", "male", "Alex");
-    const b = await person("study", "female", "Bea");
+  it("switching Profile.mode friends -> dating leaves existing friends matches 'friends'", async () => {
+    const a = await person("friends", "male", "Alex");
+    const b = await person("friends", "female", "Bea");
     await swipe(a._id, b._id);
     const made = await swipe(b._id, a._id);
     expect(made.body.isMatch).toBe(true);
@@ -209,14 +216,14 @@ describe("a match's mode never changes", () => {
     expect((await put(a._id, { mode: "dating" })).body.profile.mode).toBe("dating");
     expect((await put(b._id, { mode: "dating" })).body.profile.mode).toBe("dating");
 
-    expect((await Match.findById(made.body.matchId).lean())?.mode).toBe("study");
-    expect((await matchesOf(a._id))[0]).toMatchObject({ id: made.body.matchId, mode: "study" });
-    expect((await matchesOf(b._id))[0]).toMatchObject({ id: made.body.matchId, mode: "study" });
+    expect((await Match.findById(made.body.matchId).lean())?.mode).toBe("friends");
+    expect((await matchesOf(a._id))[0]).toMatchObject({ id: made.body.matchId, mode: "friends" });
+    expect((await matchesOf(b._id))[0]).toMatchObject({ id: made.body.matchId, mode: "friends" });
   });
 
   it("a later match is made in the new mode while the old one keeps its own", async () => {
-    const a = await person("study", "male", "Alex");
-    const b = await person("study", "female", "Bea");
+    const a = await person("friends", "male", "Alex");
+    const b = await person("friends", "female", "Bea");
     const c = await person("dating", "female", "Cleo");
     await swipe(a._id, b._id);
     await swipe(b._id, a._id);
@@ -226,21 +233,21 @@ describe("a match's mode never changes", () => {
     const modes = Object.fromEntries(
       (await matchesOf(a._id)).map((m) => [m.user.displayName, m.mode]),
     );
-    expect(modes).toEqual({ Bea: "study", Cleo: "dating" });
+    expect(modes).toEqual({ Bea: "friends", Cleo: "dating" });
   });
 
   it("cannot be rewritten through Mongoose (immutable): update, findOneAndUpdate and save are ignored", async () => {
     const x = new Types.ObjectId();
     const y = new Types.ObjectId();
-    const m = await Match.create({ userIds: [x, y], pairKey: "k", mode: "study" });
+    const m = await Match.create({ userIds: [x, y], pairKey: "k", mode: "friends" });
     await Match.updateOne({ _id: m._id }, { mode: "dating", status: "active" });
-    expect((await Match.findById(m._id).lean())?.mode).toBe("study");
+    expect((await Match.findById(m._id).lean())?.mode).toBe("friends");
     await Match.findOneAndUpdate({ _id: m._id }, { $set: { mode: "dating" } });
-    expect((await Match.findById(m._id).lean())?.mode).toBe("study");
+    expect((await Match.findById(m._id).lean())?.mode).toBe("friends");
     const doc = await Match.findById(m._id);
     doc!.mode = "dating";
     await doc!.save();
-    expect((await Match.findById(m._id).lean())?.mode).toBe("study");
+    expect((await Match.findById(m._id).lean())?.mode).toBe("friends");
   });
 
   it("other updates to the match (a new message preview) leave the mode alone", async () => {

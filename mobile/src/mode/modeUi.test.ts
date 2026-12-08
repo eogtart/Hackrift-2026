@@ -48,9 +48,9 @@ describe("Ask AI button on the Swipe screen", () => {
 });
 
 describe("mode selector and switcher", () => {
-  it("first-time setup offers Study / Friends (selected by default) and Dating, and sends the choice", () => {
+  it("first-time setup offers Friends (selected by default) and Dating, and sends the choice", () => {
     const setup = read("screens/ProfileSetupScreen.tsx");
-    expect(setup).toMatch(/mode: \["study"\]/);
+    expect(setup).toMatch(/mode: \["friends"\]/);
     expect(setup).toMatch(/options=\{MODES\}/);
     expect(setup).toMatch(/MODE_CHOICE_LABEL\[m\]/);
     expect(setup).toMatch(/mode: form\.mode\[0\]/);

@@ -7,22 +7,22 @@ import { switchMode, useReloadOnModeChange } from "./modeSwitch";
 const profile = (mode: Mode) => ({ userId: "u", mode }) as unknown as ProfileDto;
 
 describe("switchMode", () => {
-  it("study -> dating: sends only the new mode, then publishes the returned profile", async () => {
+  it("friends -> dating: sends only the new mode, then publishes the returned profile", async () => {
     const update = vi.fn().mockResolvedValue(profile("dating"));
     const publish = vi.fn();
-    const res = await switchMode("study", { update, publish });
+    const res = await switchMode("friends", { update, publish });
     expect(update).toHaveBeenCalledWith({ mode: "dating" });
     expect(publish).toHaveBeenCalledWith(profile("dating"));
     expect(res).toEqual({ ok: true, profile: profile("dating") });
   });
-  it("dating -> study", async () => {
-    const update = vi.fn().mockResolvedValue(profile("study"));
+  it("dating -> friends", async () => {
+    const update = vi.fn().mockResolvedValue(profile("friends"));
     await switchMode("dating", { update, publish: vi.fn() });
-    expect(update).toHaveBeenCalledWith({ mode: "study" });
+    expect(update).toHaveBeenCalledWith({ mode: "friends" });
   });
   it("publishes only after the server confirmed", async () => {
     const order: string[] = [];
-    await switchMode("study", {
+    await switchMode("friends", {
       update: async () => (order.push("update"), profile("dating")),
       publish: () => void order.push("publish"),
     });
@@ -31,7 +31,7 @@ describe("switchMode", () => {
   it("on failure nothing is published (the theme and profile stay as they were) and the error is returned", async () => {
     const boom = new Error("Network request failed");
     const publish = vi.fn();
-    const res = await switchMode("study", { update: vi.fn().mockRejectedValue(boom), publish });
+    const res = await switchMode("friends", { update: vi.fn().mockRejectedValue(boom), publish });
     expect(publish).not.toHaveBeenCalled();
     expect(res).toEqual({ ok: false, error: boom });
   });
@@ -60,13 +60,13 @@ describe("useReloadOnModeChange", () => {
   }
 
   it("does not reload on mount, and reloads (after onChange) each time the mode changes", async () => {
-    const t = setup("study");
+    const t = setup("friends");
     await t.ready;
     expect(t.reload).not.toHaveBeenCalled();
     await t.render("dating");
     expect(t.onChange).toHaveBeenCalledTimes(1);
     expect(t.reload).toHaveBeenCalledTimes(1);
-    await t.render("study");
+    await t.render("friends");
     expect(t.reload).toHaveBeenCalledTimes(2);
   });
 

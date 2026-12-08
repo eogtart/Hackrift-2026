@@ -15,13 +15,13 @@ export interface ModeTheme {
 }
 
 export const MODE_THEMES: Record<Mode, ModeTheme> = {
-  study: {
-    mode: "study",
+  friends: {
+    mode: "friends",
     primary: "#1E90FF", // Dodger Blue
     tint: "#EBF5FF",
     onPrimary: "#FFFFFF",
-    label: "Study Mode",
-    pillText: "📚 Study Mode",
+    label: "Friends Mode",
+    pillText: "🤝 Friends Mode",
   },
   dating: {
     mode: "dating",
@@ -33,33 +33,35 @@ export const MODE_THEMES: Record<Mode, ModeTheme> = {
   },
 };
 
-/** Anything that is not "dating" (missing, unknown, null) is the default, study. */
+/** Anything that is not "dating" (missing, unknown, null) is the default, friends. */
 export const themeFor = (mode: string | null | undefined): ModeTheme =>
-  mode === "dating" ? MODE_THEMES.dating : MODE_THEMES.study;
+  mode === "dating" ? MODE_THEMES.dating : MODE_THEMES.friends;
 
 /**
  * Which mode to show: the loaded profile's mode wins; until it has loaded, the mode cached from last time (so a dating
  * user does not flash blue on launch); otherwise the default.
  */
 export function resolveMode(profileMode: string | null | undefined, cachedMode: Mode | null): Mode {
-  if (profileMode === "study" || profileMode === "dating") return profileMode;
-  return cachedMode ?? "study";
+  // "study" is what older builds and records called friends; it must never reach the UI as an unknown mode.
+  if (profileMode === "friends" || profileMode === "study") return "friends";
+  if (profileMode === "dating") return "dating";
+  return cachedMode ?? "friends";
 }
 
-export const otherMode = (mode: Mode): Mode => (mode === "study" ? "dating" : "study");
+export const otherMode = (mode: Mode): Mode => (mode === "friends" ? "dating" : "friends");
 export const switchTitle = (mode: Mode) =>
-  mode === "study" ? "Switch to Dating Mode" : "Switch to Study Mode";
+  mode === "friends" ? "Switch to Dating Mode" : "Switch to Friends Mode";
 
 export const MODE_DESCRIPTION: Record<Mode, string> = {
-  study:
-    "Find study partners and friends. You see everyone in Study Mode, whatever their gender, and the AI suggests places to study.",
+  friends:
+    "Make friends, find study partners and plan campus hangouts. You see everyone in Friends Mode, whatever their gender, and the AI suggests places to hang out and study.",
   dating:
     "Meet people you might date. You only see people in Dating Mode who match your preferences, and the AI plans dates.",
 };
 
 /** What the first-time setup screen says under each choice. */
 export const MODE_CHOICE_LABEL: Record<Mode, string> = {
-  study: "Study / Friends",
+  friends: "Friends",
   dating: "Dating",
 };
 
@@ -84,25 +86,25 @@ export const DATING_STARTERS = [
   "Late-night supper near Tampines after class",
 ] as const;
 
-export const STUDY_STARTERS = [
+export const FRIENDS_STARTERS = [
   "Quiet cafe with power outlets near Kent Ridge",
-  "Study spots near NTU that stay open late",
+  "Cheap hawker dinner with friends near Clementi",
   "Group study spot with Wi-Fi near SMU",
-  "Library and cheap food near Clementi",
-  "Best NLB libraries reachable by MRT",
-  "Exam-week study spots near Tampines",
+  "Chill park or waterfront to hang out near NTU",
+  "Fun student activity near Tampines after class",
+  "Exam-week study spots near Bugis that stay open late",
 ] as const;
 
 export const AI_COPY: Record<Mode, AiCopy> = {
-  study: {
-    title: "AI Study Spot Finder",
-    heading: "Study spots in Singapore",
+  friends: {
+    title: "AI Campus Hangout Planner",
+    heading: "Hangouts and study spots in Singapore",
     intro:
-      "Tell us the area, noise level or budget and we'll suggest places to study. AI can get details wrong, so check opening hours before you go.",
+      "Tell us the area, noise level or budget and we'll suggest places to hang out and study. AI can get details wrong, so check opening hours before you go.",
     placeholder: "e.g. Quiet cafe with power outlets near NUS, under $10",
-    fabLabel: "Ask AI for study spots",
+    fabLabel: "Ask AI for hangout and study spots",
     submit: "Find spots",
-    starters: STUDY_STARTERS,
+    starters: FRIENDS_STARTERS,
   },
   dating: {
     title: "AI Date Planner",
@@ -118,13 +120,13 @@ export const AI_COPY: Record<Mode, AiCopy> = {
 
 /** Under the matched names in the match modal. */
 export const matchedInText = (mode: Mode) =>
-  mode === "study" ? "📚 Matched in Study Mode" : "❤️ Matched in Dating Mode";
+  mode === "friends" ? "🤝 Matched in Friends Mode" : "❤️ Matched in Dating Mode";
 
 /** Compact badge next to a partner's name in the chat list. */
-export const shortBadgeText = (mode: Mode) => (mode === "study" ? "📚 Study" : "❤️ Dating");
+export const shortBadgeText = (mode: Mode) => (mode === "friends" ? "🤝 Friends" : "❤️ Dating");
 
-/** The main positive swipe button: Study Buddy for study, Like for dating. */
-export const positiveActionLabel = (mode: Mode) => (mode === "study" ? "Study Buddy" : "Like");
+/** The main positive swipe button: Add Friend for friends, Like for dating. */
+export const positiveActionLabel = (mode: Mode) => (mode === "friends" ? "Add Friend" : "Like");
 
 /**
  * Which mode a chat is shown in: the one passed to the screen, else the one the chat list knows for that match (a
@@ -139,5 +141,5 @@ export function resolveMatchMode(
 }
 
 /** Human name of a mode for copy such as the empty deck. */
-export const modeName = (mode: Mode) => (mode === "study" ? "Study Mode" : "Dating Mode");
+export const modeName = (mode: Mode) => (mode === "friends" ? "Friends Mode" : "Dating Mode");
 export const emptyDeckTitle = (mode: Mode) => `Out of profiles in ${modeName(mode)}`;

@@ -83,13 +83,13 @@ describe("seed students", () => {
 });
 
 describe("seed modes", () => {
-  it("half study and half dating, and both pools have both genders", () => {
-    expect(STUDENTS.filter((s) => s.mode === "study")).toHaveLength(10);
+  it("half friends and half dating, and both pools have both genders", () => {
+    expect(STUDENTS.filter((s) => s.mode === "friends")).toHaveLength(10);
     expect(STUDENTS.filter((s) => s.mode === "dating")).toHaveLength(10);
-    for (const mode of ["study", "dating"] as const)
+    for (const mode of ["friends", "dating"] as const)
       for (const gender of ["male", "female"] as const)
         expect(STUDENTS.filter((s) => s.mode === mode && s.gender === gender)).toHaveLength(5);
-    expect(STUDENTS.filter((s) => s.mode === "study").map((s) => s.email)).toEqual([
+    expect(STUDENTS.filter((s) => s.mode === "friends").map((s) => s.email)).toEqual([
       ...[1, 2, 3, 4, 5].map((i) => `male${i}@test.com`),
       ...[1, 2, 3, 4, 5].map((i) => `female${i}@test.com`),
     ]);

@@ -21,7 +21,7 @@ const deck = async (id: unknown, query = "") =>
   }[];
 const person = (gender: "male" | "female") =>
   seedProfiledUser({
-    mode: "study",
+    mode: "friends",
     gender,
     interestedIn: [gender === "male" ? "female" : "male"],
   });

@@ -3,7 +3,7 @@ import type { Mode } from "@hackrift/shared";
 import { themeFor } from "../mode/modeTheme";
 import { shortBadgeText } from "../mode/modeTheme";
 
-/** Compact "📚 Study" / "❤️ Dating" pill, coloured by the MATCH's mode (not the user's current one). */
+/** Compact "🤝 Friends" / "❤️ Dating" pill, coloured by the MATCH's mode (not the user's current one). */
 export function MatchModeBadge({ mode }: { mode: Mode }) {
   const t = themeFor(mode);
   return (

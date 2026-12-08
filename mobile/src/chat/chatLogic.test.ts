@@ -104,7 +104,7 @@ describe("chat list updates", () => {
   const match = (id: string, over: Partial<MatchSummaryDto> = {}): MatchSummaryDto => ({
     id,
     createdAt: "2026-11-30T00:00:00.000Z",
-    mode: "study",
+    mode: "friends",
     unreadCount: 0,
     user: { userId: `user-${id}`, displayName: id },
     ...over,
@@ -233,7 +233,7 @@ describe("removeMatch", () => {
   const m = (id: string) => ({
     id,
     createdAt: "2026-12-01T00:00:00.000Z",
-    mode: "study" as const,
+    mode: "friends" as const,
     unreadCount: 0,
     user: { userId: `u${id}`, displayName: id },
   });
@@ -258,11 +258,11 @@ describe("match mode in chat targets", () => {
   };
   it("the chat list forwards the match's mode", () => {
     expect(chatTargetFromMatch(summary).matchMode).toBe("dating");
-    expect(chatTargetFromMatch({ ...summary, mode: "study" }).matchMode).toBe("study");
+    expect(chatTargetFromMatch({ ...summary, mode: "friends" }).matchMode).toBe("friends");
   });
   it("the match modal forwards the mode it showed, and leaves it out when unknown", () => {
     const partner = { userId: summary.user.userId, displayName: "Bea" };
-    expect(chatTargetFromPartner(OID, partner, "study").matchMode).toBe("study");
+    expect(chatTargetFromPartner(OID, partner, "friends").matchMode).toBe("friends");
     expect(chatTargetFromPartner(OID, partner, "dating")).toMatchObject({
       matchId: OID,
       name: "Bea",

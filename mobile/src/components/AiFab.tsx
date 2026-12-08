@@ -6,7 +6,7 @@ import { colors } from "../theme";
 
 type Nav = { navigate: (screen: string) => void };
 
-/** Floating "Ask AI" button; opens the AI screen (study spots or date ideas, by mode) from any tab. */
+/** Floating "Ask AI" button; opens the AI screen (hangout and study spots or date ideas, by mode) from any tab. */
 export function AiFab() {
   const navigation = useNavigation<Nav>();
   const copy = AI_COPY[useTheme().mode];

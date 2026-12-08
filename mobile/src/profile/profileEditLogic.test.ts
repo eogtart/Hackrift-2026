@@ -26,7 +26,7 @@ const saved: ProfileDto = {
   gender: "female",
   interestedIn: ["male"],
   university: "NUS",
-  mode: "study",
+  mode: "friends",
   course: "Computer Science",
   yearOfStudy: 3,
   bio: "Coffee and climbing.",

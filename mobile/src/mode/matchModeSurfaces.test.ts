@@ -18,25 +18,25 @@ const read = (rel: string) =>
 
 describe("match mode wording", () => {
   it("the match modal badge, the chat list pill and the swipe button", () => {
-    expect(matchedInText("study")).toBe("📚 Matched in Study Mode");
+    expect(matchedInText("friends")).toBe("🤝 Matched in Friends Mode");
     expect(matchedInText("dating")).toBe("❤️ Matched in Dating Mode");
-    expect(shortBadgeText("study")).toBe("📚 Study");
+    expect(shortBadgeText("friends")).toBe("🤝 Friends");
     expect(shortBadgeText("dating")).toBe("❤️ Dating");
-    expect(positiveActionLabel("study")).toBe("Study Buddy");
+    expect(positiveActionLabel("friends")).toBe("Add Friend");
     expect(positiveActionLabel("dating")).toBe("Like");
   });
-  it("study drags tint blue on the right, dating keeps the green like", () => {
-    expect(swipeTintColors("study")[2]).toBe(themeFor("study").tint);
+  it("friends drags tint blue on the right, dating keeps the green like", () => {
+    expect(swipeTintColors("friends")[2]).toBe(themeFor("friends").tint);
     expect(swipeTintColors("dating")).toBe(SWIPE_TINT_COLORS);
-    expect(swipeTintColors("study")[0]).toBe(SWIPE_TINT_COLORS[0]);
+    expect(swipeTintColors("friends")[0]).toBe(SWIPE_TINT_COLORS[0]);
   });
 });
 
 describe("resolveMatchMode", () => {
   it("prefers the route param, then the chat list's copy, then the current mode", () => {
-    expect(resolveMatchMode("dating", "study", "study")).toBe("dating");
-    expect(resolveMatchMode(undefined, "dating", "study")).toBe("dating");
-    expect(resolveMatchMode(undefined, undefined, "study")).toBe("study");
+    expect(resolveMatchMode("dating", "friends", "friends")).toBe("dating");
+    expect(resolveMatchMode(undefined, "dating", "friends")).toBe("dating");
+    expect(resolveMatchMode(undefined, undefined, "friends")).toBe("friends");
     expect(resolveMatchMode(null, null, "dating")).toBe("dating");
   });
 });
@@ -55,7 +55,7 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     expect(room).not.toMatch(/useTheme/);
     const stack = read("navigation/ChatStack.tsx");
     expect(stack).toMatch(/useMatchMode\(matchId, matchMode\)/);
-    expect(stack).toMatch(/📚 Study Mode/);
+    expect(stack).toMatch(/🤝 Friends Mode/);
     expect(stack).toMatch(/❤️ Dating Mode/);
   });
   it("the chat list shows a badge per match and the swipe screen labels the button by mode", () => {

@@ -73,7 +73,7 @@ describe("mutual right swipe: realtime newMatch to both users", () => {
     // A (passive) is shown B; B (the swiper) is shown A. First photo only, university included.
     expect(await gotA).toEqual({
       matchId: res.body.matchId,
-      mode: "study", // these two profiles have the default mode
+      mode: "friends", // these two profiles have the default mode
       partner: {
         userId: bId,
         displayName: "Bea",
@@ -83,7 +83,7 @@ describe("mutual right swipe: realtime newMatch to both users", () => {
     });
     expect(await gotB).toEqual({
       matchId: res.body.matchId,
-      mode: "study",
+      mode: "friends",
       partner: {
         userId: aId,
         displayName: "Alex",

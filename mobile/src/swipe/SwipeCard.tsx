@@ -56,9 +56,9 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
 ) {
   const { width: screenWidth } = useWindowDimensions();
   const { mode, primary } = useTheme();
-  // Study mode: dragging right tints the card Study Blue; dating keeps the green like.
+  // Friends mode: dragging right tints the card Friends Blue; dating keeps the green like.
   const tint = swipeTintColors(mode);
-  const likeColor = mode === "study" ? primary : colors.like;
+  const likeColor = mode === "friends" ? primary : colors.like;
   const cardWidth = screenWidth - spacing.md * 2;
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -116,7 +116,7 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   );
 
   const cardStyle = useAnimatedStyle(() => ({
-    // The whole card surface shifts: soft red dragging left, white at rest, soft blue (study) or green (dating) dragging right.
+    // The whole card surface shifts: soft red dragging left, white at rest, soft blue (friends) or green (dating) dragging right.
     backgroundColor: interpolateColor(tx.value, tintInputRange(screenWidth), [...tint]),
     transform: [
       { translateX: tx.value },

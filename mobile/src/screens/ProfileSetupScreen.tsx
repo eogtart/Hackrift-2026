@@ -42,7 +42,7 @@ const EMPTY: Form = {
   gender: [],
   interestedIn: [],
   university: [],
-  mode: ["study"], // new users start in Study Mode
+  mode: ["friends"], // new users start in Friends Mode
   course: "",
   yearOfStudy: "",
   bio: "",
@@ -179,7 +179,7 @@ export function ProfileSetupScreen() {
           format={(m) => MODE_CHOICE_LABEL[m]}
           error={errors.mode}
         />
-        <Text style={styles.modeNote}>{MODE_DESCRIPTION[form.mode[0] ?? "study"]}</Text>
+        <Text style={styles.modeNote}>{MODE_DESCRIPTION[form.mode[0] ?? "friends"]}</Text>
         <Field
           label="Display name"
           value={form.displayName}

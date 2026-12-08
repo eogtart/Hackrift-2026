@@ -42,7 +42,7 @@ function PartnerHeader({
         }}
       >
         <Text style={{ color: t.primary, fontSize: 11, fontWeight: "800" }}>
-          {mode === "study" ? "📚 Study Mode" : "❤️ Dating Mode"}
+          {mode === "friends" ? "🤝 Friends Mode" : "❤️ Dating Mode"}
         </Text>
       </View>
     </View>

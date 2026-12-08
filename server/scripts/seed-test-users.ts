@@ -8,6 +8,8 @@
  * EVERYTHING is deleted first: users (your own login accounts too), profiles, values profiles, swipes, matches,
  * messages, saved date ideas, and the swipe / date-planner / interview quota rows and refresh tokens that belong to
  * those users (they are separate collections, not fields on the user, so wiping users alone would leave them behind).
+ * Existing (non-seed) data from before the "study" -> "friends" rename: `npm run db:migrate-friends -w @hackrift/server`
+ * (updateMany({ mode: "study" }, { $set: { mode: "friends" } }) on Profile, Swipe and Match).
  * Refuses to run when NODE_ENV=production, or when MONGODB_URI is not this machine unless SEED_ALLOW_REMOTE=true.
  */
 import "./silence-logs"; // import first: keeps request logs out of the output
@@ -136,10 +138,10 @@ async function run() {
   console.log(`\n${formatTable(header, rows)}`);
   const males = rows.filter((r) => r[3] === "male").length;
   const females = rows.filter((r) => r[3] === "female").length;
-  const study = rows.filter((r) => r[6] === "study").length;
+  const friends = rows.filter((r) => r[6] === "friends").length;
   console.log(
     `\nWiped everything and generated ${males} males and ${females} females with completed profiles, values and portraits ` +
-      `(${study} in study mode, ${rows.length - study} in dating mode).`,
+      `(${friends} in friends mode, ${rows.length - friends} in dating mode).`,
   );
   console.log(
     "Your own accounts were deleted too: register again in the app to test as yourself, or log in as a seeded user.",

@@ -59,7 +59,7 @@ export interface MatchSummaryDto {
   id: string;
   /** ISO timestamp of the match. */
   createdAt: string;
-  /** The mode the match was made in (immutable). Matches from before modes existed read as study. */
+  /** The mode the match was made in (immutable). Matches from before modes existed read as friends. */
   mode: Mode;
   lastMessageAt?: string;
   lastMessagePreview?: string;

@@ -2,13 +2,13 @@ export const UNIVERSITIES = ["NUS", "NTU", "SMU", "SUTD", "SIT", "SUSS", "OTHER"
 export type University = (typeof UNIVERSITIES)[number];
 
 /**
- * What a person is on the app for. "study" (the default for new users) is for finding study partners and friends: its
+ * What a person is on the app for. "friends" (the default for new users) is for finding friends, study partners and campus hangouts: its
  * pool ignores gender preferences. "dating" keeps the original behaviour. People only ever see and match with others in
  * the same mode.
  */
-export const MODES = ["study", "dating"] as const;
+export const MODES = ["friends", "dating"] as const;
 export type Mode = (typeof MODES)[number];
-export const DEFAULT_MODE: Mode = "study";
+export const DEFAULT_MODE: Mode = "friends";
 
 export const GENDERS = ["male", "female", "non_binary", "prefer_not_to_say"] as const;
 export type Gender = (typeof GENDERS)[number];

@@ -50,7 +50,7 @@ export async function announceMatch(
   io?.to(userRoom(userB)).emit("newMatch", { matchId, mode, partner: partnerOf(userA) });
 
   const data = { type: "match", matchId, mode } as const;
-  const modeName = mode === "study" ? "Study" : "Dating";
+  const modeName = mode === "friends" ? "Friends" : "Dating";
   const make = (to: string, other: string) => ({
     userId: to,
     payload: {

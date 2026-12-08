@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../mode/themeContext";
 
-/** "📚 Study Mode" (blue) or "❤️ Dating Mode" (pink): always shows which pool you are in. */
+/** "🤝 Friends Mode" (blue) or "❤️ Dating Mode" (pink): always shows which pool you are in. */
 export function ModePill() {
   const theme = useTheme();
   return (

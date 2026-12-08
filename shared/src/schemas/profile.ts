@@ -29,7 +29,7 @@ export const profileSchema = z.object({
   gender: z.enum(GENDERS),
   interestedIn: z.array(z.enum(GENDERS)).min(1, "Pick at least one").max(GENDERS.length),
   university: z.enum(UNIVERSITIES),
-  /** Study (friends, default) or dating. Chosen at setup and switchable later; decides whose profiles you see. */
+  /** Friends (default) or dating. Chosen at setup and switchable later; decides whose profiles you see. */
   mode: z.enum(MODES).default(DEFAULT_MODE),
   course: z.string().trim().max(100).optional(),
   yearOfStudy: z.number().int().min(1).max(8).optional(),

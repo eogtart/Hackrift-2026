@@ -8,7 +8,9 @@ const key = (userId: string) => `hackrift.mode.${userId}`;
 export async function loadCachedMode(userId: string): Promise<Mode | null> {
   try {
     const v = await SecureStore.getItemAsync(key(userId));
-    return v === "study" || v === "dating" ? v : null;
+    // "study" is what this was called before the rename to friends: read it as friends.
+    if (v === "study") return "friends";
+    return v === "friends" || v === "dating" ? v : null;
   } catch {
     return null; // a cache miss only costs one frame in the default colours
   }

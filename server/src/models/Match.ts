@@ -12,7 +12,7 @@ const matchSchema = new Schema(
     pairKey: { type: String, required: true },
     status: { type: String, enum: MATCH_STATUSES, default: "active" },
     /** The mode both people were in when they matched. Immutable: switching mode later never changes it. */
-    mode: { type: String, enum: MODES, required: true, default: "study", immutable: true },
+    mode: { type: String, enum: MODES, required: true, default: "friends", immutable: true },
     compatibilityScore: { type: Number, min: 0, max: 1 },
     unmatchedBy: { type: Schema.Types.ObjectId, ref: "User" },
     lastMessageAt: Date,

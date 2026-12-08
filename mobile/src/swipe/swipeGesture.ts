@@ -61,10 +61,10 @@ export function exitTarget(direction: SwipeDirection, width: number): number {
 /** Card background while dragging: pass (left) tint, neutral at rest, like (right) tint. */
 export const SWIPE_TINT_COLORS = ["#FCE8E8", "#FFFFFF", "#E6F7EC"] as const;
 
-/** Study mode tints a right drag Study Blue instead of green; dating keeps the like green. */
-export const STUDY_TINT_COLORS = ["#FCE8E8", "#FFFFFF", "#EBF5FF"] as const;
+/** Friends mode tints a right drag Friends Blue instead of green; dating keeps the like green. */
+export const FRIENDS_TINT_COLORS = ["#FCE8E8", "#FFFFFF", "#EBF5FF"] as const;
 export const swipeTintColors = (mode: Mode) =>
-  mode === "study" ? STUDY_TINT_COLORS : SWIPE_TINT_COLORS;
+  mode === "friends" ? FRIENDS_TINT_COLORS : SWIPE_TINT_COLORS;
 
 /**
  * Input range for interpolateColor: [-threshold, 0, threshold]. Always strictly increasing (monotonic), which

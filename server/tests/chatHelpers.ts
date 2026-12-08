@@ -100,7 +100,7 @@ export async function makeMatch(
   x: Types.ObjectId,
   y: Types.ObjectId,
   status: "active" | "unmatched" = "active",
-  mode: "study" | "dating" = "study",
+  mode: "friends" | "dating" = "friends",
 ) {
   const [first, second] = [x, y].sort((p, q) => String(p).localeCompare(String(q)));
   const m = await Match.create({

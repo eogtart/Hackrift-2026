@@ -19,7 +19,7 @@ export async function recommend(userId: string, prompt: string): Promise<Recomme
   const quota = await consumeRecommend(userId, now);
   if (!quota) {
     throw AppError.tooMany(
-      `You have used all of today's ${mode === "study" ? "study-spot" : "date-planner"} requests`,
+      `You have used all of today's ${mode === "friends" ? "campus-planner" : "date-planner"} requests`,
       {
         resetsAt: nextDayResetSGT(now).toISOString(),
       },

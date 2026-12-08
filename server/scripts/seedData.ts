@@ -15,7 +15,7 @@ export interface Student extends Persona {
   gender: Extract<Gender, "male" | "female">;
   /** 1-10 within the gender: male3@test.com is the third man. */
   n: number;
-  /** The first five of each gender are in study mode and the last five in dating mode, so both pools have both genders. */
+  /** The first five of each gender are in friends mode and the last five in dating mode, so both pools have both genders. */
   mode: Mode;
   email: string;
   traits: ValuesTraits;
@@ -293,7 +293,7 @@ function build(list: Persona[], gender: Student["gender"], seedBase: number): St
       ...p,
       gender,
       n: i + 1,
-      mode: i < 5 ? "study" : "dating",
+      mode: i < 5 ? "friends" : "dating",
       email: `${gender}${i + 1}@test.com`,
       traits,
       summary: summaryFor(traits),

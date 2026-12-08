@@ -18,14 +18,14 @@ import { announceMatch } from "./notify.service";
 interface Preferences {
   gender: string;
   interestedIn: string[];
-  /** Missing on profiles from before modes existed: treated as study. */
+  /** Missing on profiles from before modes existed: treated as friends. */
   mode?: string | null;
 }
 
 /**
  * Who `me` may see/swipe: an active, complete profile (>= 1 photo) in the SAME mode as me.
  * Dating mode also requires mutual preference: they are who I am interested in AND I am who they are interested in.
- * Study mode skips that gender filter: any study partner is fine.
+ * Friends mode skips that gender filter: any friends partner is fine.
  */
 const eligibility = (me: Preferences) => {
   const mode = modeOf(me);
@@ -176,7 +176,7 @@ async function buildDeck(
   const uid = new Types.ObjectId(userId);
   const mode = modeOf(me);
   const [swiped, partners, mine] = await Promise.all([
-    // Only swipes given in the viewer's CURRENT mode hide a candidate (legacy swipes without a mode count as study).
+    // Only swipes given in the viewer's CURRENT mode hide a candidate (legacy swipes without a mode count as friends).
     Swipe.distinct("targetId", {
       swiperId: uid,
       mode: modeFilter(mode),
@@ -224,7 +224,7 @@ async function buildDeck(
 
 /**
  * Atomic upsert on the unique (pairKey, mode), so concurrent mutual swipes yield exactly one Match per mode (a pair may
- * hold one study and one dating match). `created` is true only
+ * hold one friends and one dating match). `created` is true only
  * for the request that actually inserted it, so "It's a Match!" is pushed once, not once per simultaneous swipe.
  */
 async function upsertMatch(
@@ -283,7 +283,7 @@ export async function recordSwipe(
 
   const swipe = { id: swipeId, targetUserId: input.targetUserId, direction: input.direction, mode };
   // A match needs the other person's right swipe to have been given in THIS mode (swipes from before modes count as
-  // study), so a like from another mode can never turn into a match here.
+  // friends), so a like from another mode can never turn into a match here.
   if (
     input.direction === "right" &&
     (await Swipe.exists({
