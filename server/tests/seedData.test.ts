@@ -1,12 +1,12 @@
 import { profileSchema, TRAIT_KEYS, valuesTraitsSchema } from "@hackrift/shared";
 import { describe, expect, it } from "vitest";
 import {
-  FEMALE_AVATAR_IDS,
-  MALE_AVATAR_IDS,
   MOCK_EMAIL,
   STUDENTS,
   TRAIT_MAX,
   TRAIT_MIN,
+  formatTable,
+  portraitUrl,
   isLocalMongoUri,
   summaryFor,
   traitsFor,
@@ -49,23 +49,22 @@ describe("seed students", () => {
     );
   });
 
-  it("each has a different JPEG portrait URL, matched to the persona's gender", () => {
-    const urls = STUDENTS.map((s) => s.avatar);
-    expect(new Set(urls).size).toBe(20);
-    for (const u of urls) expect(u).toMatch(/^https:\/\/i\.pravatar\.cc\/400\?img=\d{1,2}$/);
-    expect(urls.join()).not.toMatch(/svg/i);
-    expect(STUDENTS.filter((s) => s.gender === "male").map((s) => s.avatar)).toEqual(
-      MALE_AVATAR_IDS.map((id) => `https://i.pravatar.cc/400?img=${id}`),
-    );
-    expect(new Set([...MALE_AVATAR_IDS, ...FEMALE_AVATAR_IDS]).size).toBe(20);
-    // children (2, 4), elderly (17), two-person (1) and face-paint (6) portraits are not used
-    for (const bad of [1, 2, 4, 6, 17])
-      expect([...MALE_AVATAR_IDS, ...FEMALE_AVATAR_IDS]).not.toContain(bad);
+  it("each has a deterministic gender-matched randomuser.me JPEG: men/<10+n>.jpg and women/<10+n>.jpg", () => {
+    expect(portraitUrl("male", 1)).toBe("https://randomuser.me/api/portraits/men/11.jpg");
+    expect(portraitUrl("female", 10)).toBe("https://randomuser.me/api/portraits/women/20.jpg");
+    for (const s of STUDENTS) {
+      expect(s.avatar).toBe(
+        `https://randomuser.me/api/portraits/${s.gender === "male" ? "men" : "women"}/${10 + s.n}.jpg`,
+      );
+      expect(s.avatar).toMatch(/\.jpg$/);
+      expect(s.avatar).not.toMatch(/svg|unsplash|thispersondoesnotexist/i);
+    }
+    expect(new Set(STUDENTS.map((s) => s.avatar)).size).toBe(20);
   });
 });
 
 describe("seed values", () => {
-  it("scores are integers in 20-95 for every canonical trait, and valid for the real schema", () => {
+  it("scores are integers in 25-95 for every canonical trait, and valid for the real schema", () => {
     for (const s of STUDENTS) {
       expect(Object.keys(s.traits).sort()).toEqual([...TRAIT_KEYS].sort());
       expect(valuesTraitsSchema.safeParse(s.traits).success).toBe(true);
@@ -94,6 +93,20 @@ describe("seed values", () => {
     expect(summaryFor(t)).toBe(
       "Mostly close to family and career-driven, and comfortable with change.",
     );
+  });
+});
+
+describe("formatTable", () => {
+  it("pads every column to its widest cell and adds a separator row", () => {
+    expect(
+      formatTable(
+        ["A", "Name"],
+        [
+          ["x", "Wei Ming"],
+          ["longer", "Li"],
+        ],
+      ),
+    ).toBe(["A      | Name", "-------|---------", "x      | Wei Ming", "longer | Li"].join("\n"));
   });
 });
 

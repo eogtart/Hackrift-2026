@@ -209,13 +209,12 @@ export const FEMALES: Persona[] = [
 ];
 
 /**
- * pravatar.cc portrait ids (JPEG, https://i.pravatar.cc/400?img=<id>), matched to each persona's gender. All 20 are
- * different. They are the adult, single-person portraits from the 70 pravatar offers: ids 2, 4 (children), 17
- * (elderly), 1 (two people) and 6 (face paint) from the 1-20 range are deliberately not used.
+ * Portraits from randomuser.me: fixed, gender-matched JPEG files (no redirects, no API key, no rate-limited search),
+ * https://randomuser.me/api/portraits/{men|women}/<10 + n>.jpg for the n-th man / woman. Raster only: React Native's
+ * <Image> on Android cannot draw SVGs. The files are 128x128, so they look soft on a full-width card.
  */
-export const MALE_AVATAR_IDS = [8, 11, 12, 13, 14, 15, 54, 59, 60, 68] as const;
-export const FEMALE_AVATAR_IDS = [5, 9, 10, 16, 19, 20, 25, 27, 32, 44] as const;
-export const avatarUrl = (id: number) => `https://i.pravatar.cc/400?img=${id}`;
+export const portraitUrl = (gender: Student["gender"], n: number) =>
+  `https://randomuser.me/api/portraits/${gender === "male" ? "men" : "women"}/${10 + n}.jpg`;
 
 /** Small seeded PRNG (mulberry32): "random" scores that are the same on every run, so a screenshot is repeatable. */
 export function mulberry32(seed: number): () => number {
@@ -229,11 +228,11 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-export const TRAIT_MIN = 20;
+export const TRAIT_MIN = 25;
 export const TRAIT_MAX = 95;
 const TRAIT_ORDER = ["family", "ambition", "openness", "adventurousness", "stability"] as const;
 
-/** Five integer scores in [20, 95]: the same for the same seed. */
+/** Five integer scores in [25, 95]: the same for the same seed. */
 export function traitsFor(seed: number): ValuesTraits {
   const rand = mulberry32(seed);
   const pick = () => TRAIT_MIN + Math.floor(rand() * (TRAIT_MAX - TRAIT_MIN + 1));
@@ -274,12 +273,7 @@ export function summaryFor(t: ValuesTraits): string {
 
 export const PASSWORD = "TestPass123!";
 
-function build(
-  list: Persona[],
-  gender: Student["gender"],
-  ids: readonly number[],
-  seedBase: number,
-): Student[] {
+function build(list: Persona[], gender: Student["gender"], seedBase: number): Student[] {
   return list.map((p, i) => {
     const traits = traitsFor(seedBase + i * 7919);
     return {
@@ -289,14 +283,14 @@ function build(
       email: `${gender}${i + 1}@test.com`,
       traits,
       summary: summaryFor(traits),
-      avatar: avatarUrl(ids[i]!),
+      avatar: portraitUrl(gender, i + 1),
     };
   });
 }
 
 export const STUDENTS: Student[] = [
-  ...build(MALES, "male", MALE_AVATAR_IDS, 1_000_003),
-  ...build(FEMALES, "female", FEMALE_AVATAR_IDS, 2_000_003),
+  ...build(MALES, "male", 1_000_003),
+  ...build(FEMALES, "female", 2_000_003),
 ];
 
 /** The email pattern of the accounts this script creates (the wipe itself is total, see the script). */
@@ -315,4 +309,15 @@ export function isLocalMongoUri(uri: string): boolean {
     const host = hp.startsWith("[") ? hp.slice(0, hp.indexOf("]") + 1) : hp.split(":")[0]!;
     return LOCAL_HOSTS.has(host.toLowerCase());
   });
+}
+
+/** A pipe-separated table with every column padded to its widest cell. */
+export function formatTable(header: string[], rows: string[][]): string {
+  const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? "").length)));
+  const line = (cells: string[]) =>
+    cells
+      .map((c, i) => c.padEnd(widths[i]!))
+      .join(" | ")
+      .trimEnd();
+  return [line(header), widths.map((w) => "-".repeat(w)).join("-|-"), ...rows.map(line)].join("\n");
 }

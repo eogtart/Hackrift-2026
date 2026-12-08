@@ -1,7 +1,7 @@
 /**
  * WIPES the dev database and seeds 20 mock Singapore university students (male1..10 / female1..10 @test.com), each
- * with a completed profile, a completed values profile and a JPEG portrait, so the matching ranking and the new
- * profile editor can be checked by hand.
+ * with a completed profile, a completed values profile and a gender-matched JPEG portrait, so swiping, compatibility
+ * ranking, matching and chat can be checked by hand. Prints a credentials table at the end.
  *
  *   npm run seed:test-users -w @hackrift/server
  *
@@ -28,7 +28,7 @@ import {
   ValuesProfile,
 } from "../src/models";
 import { hashPassword } from "../src/utils/password";
-import { PASSWORD, STUDENTS, isLocalMongoUri } from "./seedData";
+import { PASSWORD, STUDENTS, formatTable, isLocalMongoUri } from "./seedData";
 
 const SEED_PASSWORD = process.env.SEED_PASSWORD ?? PASSWORD;
 
@@ -103,21 +103,36 @@ async function run() {
     });
   }
 
-  // 3) Read back what is actually in the database and print it.
+  // 3) Read back what is actually in the database and print the credentials table.
   const users = await User.find({}).select("email").lean();
   const profiles = await Profile.find({}).lean();
   const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
   const rows = users
-    .map((u) => ({ email: u.email, p: byUser.get(String(u._id)) }))
-    .sort((a, b) => a.email.localeCompare(b.email, "en", { numeric: true }));
-  console.log(`\nSeeded ${rows.length} users (password for all: ${SEED_PASSWORD}):\n`);
-  for (const { email, p } of rows) {
-    console.log(
-      `${email.padEnd(18)} ${(p?.displayName ?? "?").padEnd(15)} ${(p?.university ?? "?").padEnd(5)} ${p?.photos?.[0] ?? "(no photo)"}`,
-    );
-  }
-  const males = rows.filter((r) => r.email.startsWith("male")).length;
-  const females = rows.filter((r) => r.email.startsWith("female")).length;
+    .map((u) => {
+      const p = byUser.get(String(u._id));
+      return [
+        u.email,
+        SEED_PASSWORD,
+        p?.displayName ?? "?",
+        p?.gender ?? "?",
+        (p?.interestedIn ?? []).join(", "),
+        p?.university ?? "?",
+        p?.photos?.[0] ?? "(no photo)",
+      ];
+    })
+    .sort((a, b) => a[0]!.localeCompare(b[0]!, "en", { numeric: true }));
+  const header = [
+    "Email",
+    "Password",
+    "Name",
+    "Gender",
+    "Interested In",
+    "University",
+    "Photo URL",
+  ];
+  console.log(`\n${formatTable(header, rows)}`);
+  const males = rows.filter((r) => r[3] === "male").length;
+  const females = rows.filter((r) => r[3] === "female").length;
   console.log(
     `\nWiped everything and generated ${males} males and ${females} females with completed profiles, values and portraits.`,
   );
