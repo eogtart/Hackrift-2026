@@ -205,3 +205,48 @@ describe("DELETE /api/v1/matches/:matchId", () => {
     expect(await Message.countDocuments({ matchId: match._id })).toBe(0);
   });
 });
+
+describe("either participant can unmatch, whichever way round they are stored", () => {
+  // Regression: a male account could not unmatch in the emulator. Cover every combination of who is stored first and
+  // who calls, with a raw insert so userIds keeps the order given here (not sorted by id).
+  const combos = [
+    { stored: "male first", maleFirst: true, caller: "male" },
+    { stored: "male first", maleFirst: true, caller: "female" },
+    { stored: "female first", maleFirst: false, caller: "male" },
+    { stored: "female first", maleFirst: false, caller: "female" },
+  ] as const;
+  it.each(combos)("$caller unmatches when $stored", async ({ maleFirst, caller }) => {
+    const { a: male, b: female } = await makePair(); // a: male, b: female
+    await Match.deleteMany({});
+    const ids = maleFirst ? [male._id, female._id] : [female._id, male._id];
+    const mode = "dating";
+    const inserted = await Match.collection.insertOne({
+      userIds: ids,
+      pairKey: [String(male._id), String(female._id)].sort().join("_"),
+      status: "active",
+      mode,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await insertMessages(inserted.insertedId, male._id, female._id, [{ text: "hi", at: at(1) }]);
+    for (const [from, to] of [
+      [male._id, female._id],
+      [female._id, male._id],
+    ] as const)
+      await Swipe.create({ swiperId: from, targetId: to, direction: "right", mode });
+    const other = caller === "male" ? female : male;
+    const onOther = recorder<{ matchId: string }>(
+      await connect(server.port, other.token),
+      "matchRemoved",
+    );
+
+    const res = await del((caller === "male" ? male : female).h, String(inserted.insertedId));
+    await sleep(200);
+
+    expect(res.status).toBe(200);
+    expect(await Match.countDocuments({})).toBe(0);
+    expect(await Message.countDocuments({})).toBe(0);
+    expect(await Swipe.countDocuments({})).toBe(0);
+    expect(onOther).toEqual([{ matchId: String(inserted.insertedId) }]);
+  });
+});

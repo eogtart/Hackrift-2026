@@ -232,8 +232,12 @@ export async function unmatch(
   userId: string,
   matchId: string,
 ): Promise<UnmatchResponse & { otherUserId: string }> {
-  const match = await Match.findOne({ _id: matchId, userIds: new Types.ObjectId(userId) }).lean();
-  if (!match) throw AppError.notFound("Match not found");
+  const match = await Match.findById(matchId).lean();
+  // Membership is checked against the whole participants array with normalised (string) ids, so it does not matter
+  // whether the caller is stored first or second, nor which gender they are.
+  if (!match || !match.userIds.some((id) => String(id) === userId)) {
+    throw AppError.notFound("Match not found");
+  }
   const [userA, userB] = match.userIds;
   await Message.deleteMany({ matchId: match._id });
   await Swipe.deleteMany({
