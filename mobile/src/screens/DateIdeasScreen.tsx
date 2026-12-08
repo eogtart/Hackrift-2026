@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import { describeRecommendError, promptProblem, quotaLabel, RESET_NOTE } from ".
 import { AiBadge } from "../components/AiBadge";
 import { AI_COPY } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
+import { PlaceListSkeleton } from "../components/Skeleton";
 import { PlaceCardView } from "../components/PlaceCardView";
 import { colors, spacing } from "../theme";
 
@@ -145,8 +145,8 @@ export function DateIdeasScreen() {
 
         {loading ? (
           <View style={styles.loading} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.ai} />
             <Text style={styles.loadingText}>AI is thinking… (This may take up to 30 seconds)</Text>
+            <PlaceListSkeleton />
           </View>
         ) : null}
 
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   askText: { color: colors.primaryText, fontWeight: "800", fontSize: 16 },
   notice: { color: colors.danger, fontWeight: "600" },
   error: { color: colors.danger },
-  loading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  loading: { gap: spacing.md },
   loadingText: { color: colors.muted },
   results: { gap: spacing.md },
   resultsTitle: { fontWeight: "700", color: colors.text, fontSize: 15 },

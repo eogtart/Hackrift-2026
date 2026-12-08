@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   type ListRenderItem,
@@ -16,6 +15,7 @@ import type { MatchSummaryDto } from "@hackrift/shared";
 import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
 import { AiFab } from "../components/AiFab";
+import { ChatListSkeleton } from "../components/Skeleton";
 import { Button, Centered } from "../components/ui";
 import { MatchModeBadge } from "../components/MatchModeBadge";
 import { ModePill } from "../components/ModePill";
@@ -108,9 +108,11 @@ export function ChatListScreen() {
 
   if (loading && matches.length === 0) {
     return (
-      <Centered>
-        <ActivityIndicator />
-      </Centered>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <ModePill />
+        <Text style={styles.title}>Chats</Text>
+        <ChatListSkeleton />
+      </SafeAreaView>
     );
   }
   if (error && matches.length === 0) {

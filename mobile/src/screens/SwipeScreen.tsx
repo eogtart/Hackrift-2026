@@ -1,13 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
@@ -16,6 +8,7 @@ import { interviewApi, swipeApi } from "../api/endpoints";
 import { partnerFromCard, toMatchId } from "../chat/chatLogic";
 import { AiFab } from "../components/AiFab";
 import { ValuesBanner } from "../components/ValuesBanner";
+import { SwipeDeckSkeleton } from "../components/Skeleton";
 import { Button, Centered } from "../components/ui";
 import { ModePill } from "../components/ModePill";
 import { useReloadOnModeChange } from "../mode/modeSwitch";
@@ -167,9 +160,11 @@ export function SwipeScreen() {
 
   if (view.kind === "loading") {
     return (
-      <Centered>
-        <ActivityIndicator />
-      </Centered>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <ModePill />
+        <Text style={styles.quota}> </Text>
+        <SwipeDeckSkeleton />
+      </SafeAreaView>
     );
   }
   if (view.kind === "incomplete") {

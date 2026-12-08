@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -19,13 +19,18 @@ import { flushPendingNavigation, navigationRef } from "./navigationRef";
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
-const icon = (glyph: string) => () => <Text style={{ fontSize: 20 }}>{glyph}</Text>;
+type IconProps = { color: string; focused: boolean; size: number };
+type IconName = keyof typeof Ionicons.glyphMap;
 // Created once: this component re-renders on every unread-count change, and a new function per render would be a
-// new tabBarIcon prop each time.
-const swipeIcon = icon("🔥");
-const chatIcon = icon("💬");
-const profileIcon = icon("👤");
-const settingsIcon = icon("⚙️");
+// new tabBarIcon prop each time. `color` is the navigator's active/inactive tint, which follows the mode.
+const tabIcon = (active: IconName, inactive: IconName) =>
+  function TabIcon({ color, focused, size }: IconProps) {
+    return <Ionicons name={focused ? active : inactive} size={size} color={color} />;
+  };
+const swipeIcon = tabIcon("flame", "flame-outline");
+const chatIcon = tabIcon("chatbubbles", "chatbubbles-outline");
+const profileIcon = tabIcon("person", "person-outline");
+const settingsIcon = tabIcon("settings", "settings-outline");
 
 const valuesInterviewOptions = {
   title: "Values Interview",
@@ -43,6 +48,7 @@ function Tabs() {
     () => ({
       headerShown: false,
       tabBarActiveTintColor: theme.primary,
+      tabBarInactiveTintColor: colors.pass,
       tabBarActiveBackgroundColor: theme.tint,
     }),
     [theme.primary, theme.tint],
