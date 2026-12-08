@@ -6,4 +6,4 @@ export * from "./schemas/swipe";
 export * from "./schemas/chat";
 export * from "./schemas/recommend";
 export * from "./schemas/push";
-export * from "./ai";
+export * from "./schemas/values";

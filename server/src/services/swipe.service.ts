@@ -55,6 +55,7 @@ const toCard = (r: DeckRow): DeckCard => ({
   ...(r.bio ? { bio: r.bio } : {}),
   interests: r.interests ?? [],
   photos: r.photos,
+  compatibilityScore: null, // filled in by the matching step
 });
 
 /** Up to DECK_SIZE random eligible users: not me, not soft-deleted, not already swiped on. */

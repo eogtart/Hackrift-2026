@@ -77,4 +77,6 @@ export interface DeckCard {
   bio?: string;
   interests: string[];
   photos: string[];
+  /** 0-100 values compatibility with the caller, or null when either of you has not completed the values interview. */
+  compatibilityScore: number | null;
 }

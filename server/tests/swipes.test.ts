@@ -114,6 +114,7 @@ describe("GET /swipes/deck", () => {
       [
         "age",
         "bio",
+        "compatibilityScore",
         "course",
         "displayName",
         "gender",
