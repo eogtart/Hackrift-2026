@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { profileSchema, profileUpdateSchema } from "@hackrift/shared";
+import { profileSchema, updateProfileSchema } from "@hackrift/shared";
 import { requireAuth } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import * as profiles from "../services/profile.service";
@@ -26,7 +26,7 @@ profileRouter.get(
 
 profileRouter.put(
   "/me",
-  validate({ body: profileUpdateSchema }),
+  validate({ body: updateProfileSchema }),
   asyncHandler(async (req, res) => {
     res.json({ profile: await profiles.updateProfile(req.userId!, req.body) });
   }),

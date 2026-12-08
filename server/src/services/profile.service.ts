@@ -4,7 +4,7 @@ import {
   isProfileComplete,
   type ProfileDto,
   type ProfileInput,
-  type ProfileUpdateInput,
+  type UpdateProfileInput,
 } from "@hackrift/shared";
 import { Profile, User } from "../models";
 import { AppError } from "../utils/errors";
@@ -79,7 +79,7 @@ export async function getMyProfile(userId: string): Promise<ProfileDto> {
 /** PUT /profile/me: partial update of an existing profile. */
 export async function updateProfile(
   userId: string,
-  patch: ProfileUpdateInput,
+  patch: UpdateProfileInput,
 ): Promise<ProfileDto> {
   await assertActiveUser(userId);
   const p = await Profile.findOneAndUpdate(

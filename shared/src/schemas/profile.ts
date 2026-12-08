@@ -32,10 +32,22 @@ export type ProfileInput = z.infer<typeof profileSchema>;
 /** Input type before defaults/coercion are applied (what a form holds). */
 export type ProfileFormInput = z.input<typeof profileSchema>;
 
-export const profileUpdateSchema = profileSchema
+/**
+ * PUT /profile/me: the fields a user may change after signing up. Everything else (birth date, gender, who they are
+ * interested in, university, course, year) is locked: sending it is a 400 rather than being silently ignored, so a
+ * client cannot believe a locked field was saved. `photos`, when present, must keep at least one photo, because a
+ * profile without one cannot swipe.
+ */
+export const updateProfileSchema = profileSchema
+  .pick({ displayName: true, bio: true, interests: true, photos: true })
+  .extend({ photos: z.array(z.string().url()).min(1, "Keep at least one photo").max(MAX_PHOTOS) })
   .partial()
+  .strict()
   .refine((o) => Object.keys(o).length > 0, "Provide at least one field to update");
-export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+/** The fields {@link updateProfileSchema} accepts, for clients that render the rest as locked. */
+export const EDITABLE_PROFILE_FIELDS = ["displayName", "bio", "interests", "photos"] as const;
 
 /** Required for swiping: displayName, birthDate, gender, university and at least one photo. */
 export function missingProfileFields(p: {
