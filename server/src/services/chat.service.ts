@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import {
   ageFromBirthDate,
+  labelOf,
+  type UpdateMatchLabelResponse,
   compatibilityScore,
   messagePreview,
   type MatchProfileResponse,
@@ -17,7 +19,12 @@ import { modeFilter, modeOf } from "../utils/mode";
 import { now } from "../utils/clock";
 import { readTraits } from "./interview.service";
 
-type MatchDoc = { _id: Types.ObjectId; userIds: Types.ObjectId[]; mode?: string | null };
+type MatchDoc = {
+  _id: Types.ObjectId;
+  userIds: Types.ObjectId[];
+  mode?: string | null;
+  label?: string | null;
+};
 
 const otherParticipant = (match: MatchDoc, userId: string): Types.ObjectId =>
   match.userIds.find((id) => String(id) !== userId)!;
@@ -58,12 +65,21 @@ export const toMessageDto = (m: MessageRow, clientId?: string): MessageDto => ({
 });
 
 /** Active matches, newest activity first (lastMessageAt, falling back to the match date). */
-export async function listMatches(userId: string): Promise<MatchSummaryDto[]> {
+export async function listMatches(
+  userId: string,
+  onlyMatchId?: string,
+): Promise<MatchSummaryDto[]> {
   const uid = new Types.ObjectId(userId);
   const matches = await Match.aggregate<
     MatchDoc & { createdAt: Date; lastMessageAt?: Date; lastMessagePreview?: string }
   >([
-    { $match: { userIds: uid, status: "active" } },
+    {
+      $match: {
+        userIds: uid,
+        status: "active",
+        ...(onlyMatchId ? { _id: new Types.ObjectId(onlyMatchId) } : {}),
+      },
+    },
     { $addFields: { sortAt: { $ifNull: ["$lastMessageAt", "$createdAt"] } } },
     { $sort: { sortAt: -1, _id: -1 } },
   ]);
@@ -87,6 +103,7 @@ export async function listMatches(userId: string): Promise<MatchSummaryDto[]> {
     return {
       id: String(m._id),
       mode: modeOf(m),
+      label: labelOf({ label: m.label, mode: modeOf(m) }),
       createdAt: m.createdAt.toISOString(),
       ...(m.lastMessageAt ? { lastMessageAt: m.lastMessageAt.toISOString() } : {}),
       ...(m.lastMessagePreview ? { lastMessagePreview: m.lastMessagePreview } : {}),
@@ -252,5 +269,32 @@ export async function unmatch(
     ok: true,
     matchId: String(match._id),
     otherUserId: String(otherParticipant(match, userId)),
+  };
+}
+
+/**
+ * PATCH /matches/:matchId/label. Either participant of an active match may rename it; the label is shared, so the other
+ * person sees the new name too. Returns the updated chat plus who to tell.
+ */
+export async function updateLabel(
+  userId: string,
+  matchId: string,
+  label: string,
+): Promise<{ response: UpdateMatchLabelResponse; otherUserId: string; actorName: string }> {
+  const match = await Match.findById(matchId).lean();
+  if (!match || match.status !== "active" || !match.userIds.some((id) => String(id) === userId)) {
+    throw AppError.notFound("Match not found");
+  }
+  await Match.updateOne({ _id: match._id }, { $set: { label } });
+  const [list, actor] = await Promise.all([
+    listMatches(userId, matchId),
+    Profile.findOne({ userId: new Types.ObjectId(userId) })
+      .select("displayName")
+      .lean(),
+  ]);
+  return {
+    response: { match: list[0]! },
+    otherUserId: String(otherParticipant(match, userId)),
+    actorName: actor?.displayName ?? "Someone",
   };
 }

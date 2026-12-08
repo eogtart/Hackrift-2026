@@ -35,3 +35,13 @@ export function goToChatList(): void {
     });
   }
 }
+
+/** Opens a match's full profile (Tabs > Chat > ViewProfile) from anywhere, e.g. from the chat actions sheet. */
+export function openViewProfile(params: { matchId: string; matchMode?: string }): void {
+  if (navigationRef.isReady()) {
+    (navigationRef.navigate as (name: string, params: object) => void)("Tabs", {
+      screen: "Chat",
+      params: { screen: "ViewProfile", params },
+    });
+  }
+}

@@ -6,7 +6,6 @@ import {
   createUnmatchTracker,
   handleMatchRemoved,
   isViewingMatch,
-  showMatchMenu,
   unmatchPrompt,
 } from "./unmatch";
 
@@ -41,26 +40,6 @@ describe("unmatch confirmation", () => {
     expect(onConfirm).not.toHaveBeenCalled();
     ok!.onPress!();
     expect(onConfirm).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("the options menu", () => {
-  it("has View Profile and Unmatch (destructive) and Cancel, each wired to its action", () => {
-    const alert = vi.fn();
-    const onViewProfile = vi.fn();
-    const onUnmatch = vi.fn();
-    showMatchMenu({ name: "Bea", alert, onViewProfile, onUnmatch });
-    expect(alert.mock.calls[0]![0]).toBe("Bea");
-    const b = buttons(alert);
-    expect(b.map((x) => [x.text, x.style])).toEqual([
-      ["View Profile", undefined],
-      ["Unmatch", "destructive"],
-      ["Cancel", "cancel"],
-    ]);
-    b[0]!.onPress!();
-    expect([onViewProfile.mock.calls.length, onUnmatch.mock.calls.length]).toEqual([1, 0]);
-    b[1]!.onPress!();
-    expect(onUnmatch).toHaveBeenCalledTimes(1);
   });
 });
 

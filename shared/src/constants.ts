@@ -17,6 +17,17 @@ export type Gender = (typeof GENDERS)[number];
 export const SWIPE_DIRECTIONS = ["left", "right"] as const;
 export type SwipeDirection = (typeof SWIPE_DIRECTIONS)[number];
 
+/** Longest custom chat label. */
+export const MAX_LABEL_LENGTH = 24;
+/** Quick picks in the Edit Label sheet. */
+export const LABEL_PRESETS = ["Friend", "Study Buddy", "Dating", "Hangout"] as const;
+/** What a chat is called until someone renames it: by the mode it was made in. */
+export const defaultLabelFor = (mode: string | null | undefined): string =>
+  mode === "dating" ? "Dating" : "Friend";
+/** A match's label, falling back to the default for matches that were made before labels existed. */
+export const labelOf = (m: { label?: string | null; mode?: string | null }): string =>
+  m.label?.trim() ? m.label : defaultLabelFor(m.mode);
+
 export const MATCH_STATUSES = ["active", "unmatched"] as const;
 export type MatchStatus = (typeof MATCH_STATUSES)[number];
 

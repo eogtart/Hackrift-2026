@@ -105,6 +105,7 @@ describe("chat list updates", () => {
     id,
     createdAt: "2026-11-30T00:00:00.000Z",
     mode: "friends",
+    label: "Friend",
     unreadCount: 0,
     user: { userId: `user-${id}`, displayName: id },
     ...over,
@@ -234,6 +235,7 @@ describe("removeMatch", () => {
     id,
     createdAt: "2026-12-01T00:00:00.000Z",
     mode: "friends" as const,
+    label: "Friend",
     unreadCount: 0,
     user: { userId: `u${id}`, displayName: id },
   });
@@ -253,6 +255,7 @@ describe("match mode in chat targets", () => {
     id: OID,
     createdAt: "2026-12-01T00:00:00.000Z",
     mode: "dating",
+    label: "Dating",
     unreadCount: 0,
     user: { userId: "6b16e1d2b57211d15f380770", displayName: "Bea" },
   };

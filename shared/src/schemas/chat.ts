@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   GENDERS,
+  MAX_LABEL_LENGTH,
   MAX_MESSAGE_LENGTH,
   MESSAGE_PAGE_DEFAULT,
   MESSAGE_PAGE_MAX,
@@ -28,6 +29,16 @@ export type MarkAsReadInput = z.infer<typeof markAsReadSchema>;
 
 export const joinRoomSchema = z.object({ matchId: objectIdSchema });
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;
+
+/** PATCH /matches/:matchId/label */
+export const updateMatchLabelSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "Enter a label")
+    .max(MAX_LABEL_LENGTH, `Use at most ${MAX_LABEL_LENGTH} characters`),
+});
+export type UpdateMatchLabelInput = z.infer<typeof updateMatchLabelSchema>;
 
 export const matchIdParamsSchema = z.object({ matchId: objectIdSchema });
 
@@ -64,6 +75,8 @@ export interface MatchSummaryDto {
   createdAt: string;
   /** The mode the match was made in (immutable). Matches from before modes existed read as friends. */
   mode: Mode;
+  /** What this chat is called (shared by both people): "Friend" / "Dating" until renamed. */
+  label: string;
   lastMessageAt?: string;
   lastMessagePreview?: string;
   /** Messages sent to the caller in this match that are still unread. */
@@ -169,7 +182,35 @@ export interface UnmatchResponse {
 export const matchRemovedPayloadSchema = z.object({ matchId: objectIdSchema });
 export type MatchRemovedPayload = z.infer<typeof matchRemovedPayloadSchema>;
 
+/** PATCH /matches/:matchId/label: the updated chat, as it appears in the chat list. */
+export interface UpdateMatchLabelResponse {
+  match: MatchSummaryDto;
+}
+
+/** Sent to the other person when someone renames the chat. */
+export const labelChangedPayloadSchema = z.object({
+  matchId: objectIdSchema,
+  label: z.string().min(1).max(MAX_LABEL_LENGTH),
+  updatedByName: z.string().min(1).max(50),
+});
+export type LabelChangedPayload = z.infer<typeof labelChangedPayloadSchema>;
+
+export const UNREAD_NOTIFICATION_TYPES = ["label_changed"] as const;
+/** Something that happened while the user was offline, shown once on the next launch. */
+export interface UnreadNotification {
+  id: string;
+  type: (typeof UNREAD_NOTIFICATION_TYPES)[number];
+  matchId: string;
+  message: string;
+  createdAt: string;
+}
+/** GET /notifications/unread. The notifications are marked read by this request. */
+export interface UnreadNotificationsResponse {
+  notifications: UnreadNotification[];
+}
+
 export interface ServerToClientEvents {
+  labelChanged: (payload: LabelChangedPayload) => void;
   matchRemoved: (payload: MatchRemovedPayload) => void;
   newMatch: (payload: NewMatchPayload) => void;
   newMessage: (message: MessageDto) => void;

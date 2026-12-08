@@ -135,11 +135,22 @@ describe("unmatch entry points", () => {
     expect(list).toMatch(/onLongPress=\{\(\) => openOptions\(item\)\}/);
     expect(list).toMatch(/useMatchActions\(\)/);
   });
+  it("the menu is a sheet with View Profile, Edit Label and Unmatch (Android alerts hold only three buttons)", () => {
+    const ctx = read("chat/MatchActionsContext.tsx");
+    expect(ctx).toMatch(/MATCH_MENU_ITEMS\.map/);
+    expect(ctx).toMatch(/testID="edit-label"/);
+    expect(ctx).toMatch(/updateLabel\(edit\.matchId, label\)/);
+    expect(ctx).toMatch(/notificationApi\s*\.unread\(\)/);
+    expect(ctx).toMatch(/AppState\.addEventListener\("change"/);
+    expect(read("../App.tsx")).toMatch(/<MatchActionsProvider>/);
+  });
   it("the chat room header has an ellipsis-vertical button on the right that returns to the list after unmatching", () => {
     const stack = read("navigation/ChatStack.tsx");
     expect(stack).toMatch(/headerRight: \(\) =>/);
     expect(stack).toMatch(/name="ellipsis-vertical"/);
-    expect(stack).toMatch(/navigation\.navigate\("ChatList"\)/);
+    expect(stack).toMatch(
+      /openMenu\(\{ matchId, name, matchMode: mode, label \}, \{ inRoom: true \}\)/,
+    );
   });
   it("the root navigator watches for removals by the other person", () => {
     const root = read("navigation/RootNavigator.tsx");

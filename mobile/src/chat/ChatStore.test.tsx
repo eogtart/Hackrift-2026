@@ -7,10 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   list: vi.fn(),
   unmatch: vi.fn(),
+  updateLabel: vi.fn(),
   socket: { on: vi.fn(), off: vi.fn() }, // one stable instance, like the real provider's socket
 }));
 vi.mock("../api/client", () => ({ isApiError: () => false }));
-vi.mock("../api/endpoints", () => ({ matchApi: { list: h.list, unmatch: h.unmatch } }));
+vi.mock("../api/endpoints", () => ({
+  matchApi: { list: h.list, unmatch: h.unmatch, updateLabel: h.updateLabel },
+}));
 vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
 vi.mock("../socket/SocketContext", () => ({
   useSocket: () => ({ socket: h.socket, connected: true }),
@@ -24,6 +27,7 @@ const match = (id: string, unreadCount = 0): MatchSummaryDto => ({
   id,
   createdAt: "2026-12-01T00:00:00.000Z",
   mode: "friends",
+  label: "Friend",
   unreadCount,
   user: { userId: `user-${id}`, displayName: id },
 });
@@ -63,6 +67,7 @@ beforeEach(() => {
   h.socket.on.mockReset();
   h.socket.off.mockReset();
   h.list.mockReset();
+  h.updateLabel.mockReset();
   h.unmatch.mockReset().mockResolvedValue({ ok: true, matchId: "x" });
   h.list.mockResolvedValue([match("m1", 2), match("m2", 3)]);
 });
@@ -234,5 +239,64 @@ describe("unmatching", () => {
     // so a later removal by the other person is announced as normal
     await act(async () => removedHandler()({ matchId: "m1" }));
     expect(latest.removal).toMatchObject({ matchId: "m1" });
+  });
+});
+
+describe("chat labels", () => {
+  const handler = (event: string) =>
+    h.socket.on.mock.calls.find((c) => c[0] === event)![1] as (p: unknown) => void;
+
+  it("a labelChanged event renames the chat in the list at once and queues a banner", async () => {
+    await mount(<Spy />);
+    await act(async () =>
+      handler("labelChanged")({ matchId: "m1", label: "Study Buddy", updatedByName: "Bea" }),
+    );
+    expect(latest.matches.map((m) => [m.id, m.label])).toEqual([
+      ["m1", "Study Buddy"],
+      ["m2", "Friend"],
+    ]);
+    expect(latest.notices.map((n) => n.message)).toEqual([
+      "Bea changed your chat label to Study Buddy.",
+    ]);
+    await act(async () => latest.dismissNotice(latest.notices[0]!.id));
+    expect(latest.notices).toEqual([]);
+  });
+
+  it("two quick changes make two distinct banners, and unsubscribes on unmount", async () => {
+    const r = await mount(<Spy />);
+    const call = h.socket.on.mock.calls.find((c) => c[0] === "labelChanged")!;
+    await act(async () => {
+      handler("labelChanged")({ matchId: "m1", label: "One", updatedByName: "Bea" });
+      handler("labelChanged")({ matchId: "m1", label: "Two", updatedByName: "Bea" });
+    });
+    expect(latest.notices).toHaveLength(2);
+    await act(async () => r.unmount());
+    mounted.splice(mounted.indexOf(r), 1);
+    expect(h.socket.off).toHaveBeenCalledWith("labelChanged", call[1]);
+  });
+
+  it("updateLabel() calls PATCH and shows the server's label; a refusal leaves the list alone", async () => {
+    await mount(<Spy />);
+    h.updateLabel.mockResolvedValueOnce({ match: { ...match("m2"), label: "Hangout" } });
+    await act(async () => latest.updateLabel("m2", "Hangout"));
+    expect(h.updateLabel).toHaveBeenCalledWith("m2", "Hangout");
+    expect(latest.matches.find((m) => m.id === "m2")!.label).toBe("Hangout");
+
+    h.updateLabel.mockRejectedValueOnce(new Error("nope"));
+    await act(async () => {
+      await expect(latest.updateLabel("m1", "X")).rejects.toThrow("nope");
+    });
+    expect(latest.matches.find((m) => m.id === "m1")!.label).toBe("Friend");
+  });
+
+  it("pushNotices adds notices (the ones collected while offline), without duplicates", async () => {
+    await mount(<Spy />);
+    await act(async () =>
+      latest.pushNotices([{ id: "unread-1", message: "Alex changed your chat label to Hangout." }]),
+    );
+    await act(async () =>
+      latest.pushNotices([{ id: "unread-1", message: "Alex changed your chat label to Hangout." }]),
+    );
+    expect(latest.notices).toHaveLength(1);
   });
 });

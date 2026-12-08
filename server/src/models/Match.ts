@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { MATCH_STATUSES, MODES } from "@hackrift/shared";
+import { MATCH_STATUSES, MAX_LABEL_LENGTH, MODES } from "@hackrift/shared";
 
 const matchSchema = new Schema(
   {
@@ -13,6 +13,8 @@ const matchSchema = new Schema(
     status: { type: String, enum: MATCH_STATUSES, default: "active" },
     /** The mode both people were in when they matched. Immutable: switching mode later never changes it. */
     mode: { type: String, enum: MODES, required: true, default: "friends", immutable: true },
+    /** What the chat is called. Unset on matches from before labels: read it through labelOf(). */
+    label: { type: String, trim: true, maxlength: MAX_LABEL_LENGTH },
     compatibilityScore: { type: Number, min: 0, max: 1 },
     unmatchedBy: { type: Schema.Types.ObjectId, ref: "User" },
     lastMessageAt: Date,

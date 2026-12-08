@@ -131,6 +131,7 @@ export const matchedInText = (mode: Mode) =>
   mode === "friends" ? "🤝 Matched in Friends Mode" : "❤️ Matched in Dating Mode";
 
 /** Compact badge next to a partner's name in the chat list. */
+export const badgeEmoji = (mode: Mode) => (mode === "friends" ? "🤝" : "❤️");
 export const shortBadgeText = (mode: Mode) => (mode === "friends" ? "🤝 Friends" : "❤️ Dating");
 
 /** The main positive swipe button: Add Friend for friends, Like for dating. */

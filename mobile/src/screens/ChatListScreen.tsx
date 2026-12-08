@@ -15,7 +15,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { MatchSummaryDto } from "@hackrift/shared";
 import { chatTargetFromMatch, formatChatTime } from "../chat/chatLogic";
 import { useChatStore } from "../chat/ChatStore";
-import { useMatchActions } from "../chat/useMatchActions";
+import { useMatchActions } from "../chat/MatchActionsContext";
 import { AiFab } from "../components/AiFab";
 import { ChatListSkeleton } from "../components/Skeleton";
 import { DefaultAvatar } from "../components/DefaultAvatar";
@@ -60,7 +60,12 @@ export function ChatListScreen() {
   );
   const openOptions = useCallback(
     (item: MatchSummaryDto) =>
-      openMenu({ matchId: item.id, name: item.user.displayName, matchMode: item.mode }),
+      openMenu({
+        matchId: item.id,
+        name: item.user.displayName,
+        matchMode: item.mode,
+        label: item.label,
+      }),
     [openMenu],
   );
   const onRefresh = useCallback(() => void refresh(), [refresh]);
@@ -92,7 +97,7 @@ export function ChatListScreen() {
               <Text style={styles.name} numberOfLines={1}>
                 {item.user.displayName}
               </Text>
-              <MatchModeBadge mode={item.mode} />
+              <MatchModeBadge mode={item.mode} label={item.label} />
             </View>
             <Text style={styles.time}>{formatChatTime(item.lastMessageAt ?? item.createdAt)}</Text>
           </View>

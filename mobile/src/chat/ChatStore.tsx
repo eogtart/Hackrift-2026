@@ -8,12 +8,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { MatchSummaryDto } from "@hackrift/shared";
+import type { LabelChangedPayload, MatchSummaryDto } from "@hackrift/shared";
 import { isApiError } from "../api/client";
 import { matchApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { useSocket } from "../socket/SocketContext";
 import { applyNewMessage, clearUnread, removeMatch, totalUnread } from "./chatLogic";
+import {
+  applyLabel,
+  dropNotice,
+  enqueueNotices,
+  labelChangedMessage,
+  type Notice,
+} from "./labelLogic";
 import { createUnmatchTracker, type RemovedMatchEvent } from "./unmatch";
 
 interface ChatStoreValue {
@@ -27,6 +34,12 @@ interface ChatStoreValue {
   markMatchRead: (matchId: string) => void;
   /** Unmatch (DELETE /matches/:matchId) and drop the chat from the list. Throws if the server refuses. */
   unmatch: (matchId: string) => Promise<void>;
+  /** Renames a chat (PATCH /matches/:matchId/label). Throws if the server refuses. */
+  updateLabel: (matchId: string, label: string) => Promise<void>;
+  /** Banner lines waiting to be shown (label changes by the other person), oldest first. */
+  notices: Notice[];
+  pushNotices: (incoming: Notice[]) => void;
+  dismissNotice: (id: string) => void;
   /** The latest match the OTHER person removed (unmatch or deleted account). Never set for this device's own unmatches. */
   removal: RemovedMatchEvent | null;
 }
@@ -43,10 +56,12 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
   const [matches, setMatches] = useState<MatchSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notices, setNotices] = useState<Notice[]>([]);
   const [removal, setRemoval] = useState<RemovedMatchEvent | null>(null);
   const openMatch = useRef<string | null>(null);
   const unmatched = useRef(createUnmatchTracker());
   const removalSeq = useRef(0);
+  const labelSeq = useRef(0);
   // Source of truth for event handlers: rapid successive socket events must build on each other, and React state
   // updates are asynchronous.
   const matchesRef = useRef<MatchSummaryDto[]>([]);
@@ -93,11 +108,23 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
     };
     socket.on("newMessage", onNew);
     socket.on("messagesRead", onRead);
+    // The other person renamed the chat: the list and the open chat update at once, and a banner says so.
+    const onLabel = (p: LabelChangedPayload) => {
+      commit(applyLabel(matchesRef.current, p.matchId, p.label));
+      labelSeq.current += 1;
+      const notice = {
+        id: `label-${p.matchId}-${labelSeq.current}`, // fixed now: the updater below runs later
+        message: labelChangedMessage(p),
+      };
+      setNotices((q) => enqueueNotices(q, [notice]));
+    };
     socket.on("matchRemoved", onRemoved);
+    socket.on("labelChanged", onLabel);
     return () => {
       socket.off("newMessage", onNew);
       socket.off("messagesRead", onRead);
       socket.off("matchRemoved", onRemoved);
+      socket.off("labelChanged", onLabel);
     };
   }, [socket, me, refresh, commit]);
 
@@ -114,6 +141,19 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
     (id: string) => commit(clearUnread(matchesRef.current, id)),
     [commit],
   );
+
+  const updateLabel = useCallback(
+    async (id: string, label: string) => {
+      const res = await matchApi.updateLabel(id, label);
+      commit(applyLabel(matchesRef.current, id, res.match.label));
+    },
+    [commit],
+  );
+  const pushNotices = useCallback(
+    (incoming: Notice[]) => setNotices((q) => enqueueNotices(q, incoming)),
+    [],
+  );
+  const dismissNotice = useCallback((id: string) => setNotices((q) => dropNotice(q, id)), []);
 
   const unmatch = useCallback(
     async (id: string) => {
@@ -139,9 +179,26 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
       setOpenMatch,
       markMatchRead,
       unmatch,
+      updateLabel,
+      notices,
+      pushNotices,
+      dismissNotice,
       removal,
     }),
-    [matches, loading, error, refresh, setOpenMatch, markMatchRead, unmatch, removal],
+    [
+      matches,
+      loading,
+      error,
+      refresh,
+      setOpenMatch,
+      markMatchRead,
+      unmatch,
+      updateLabel,
+      notices,
+      pushNotices,
+      dismissNotice,
+      removal,
+    ],
   );
   return <ChatStoreContext.Provider value={value}>{children}</ChatStoreContext.Provider>;
 }

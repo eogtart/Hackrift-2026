@@ -55,11 +55,15 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     expect(room).not.toMatch(/useTheme/);
     const stack = read("navigation/ChatStack.tsx");
     expect(stack).toMatch(/useMatchMode\(matchId, matchMode\)/);
-    expect(stack).toMatch(/🤝 Friends Mode/);
-    expect(stack).toMatch(/❤️ Dating Mode/);
+    // the pill shows the chat's label (default "Friend" / "Dating", or whatever it was renamed to), in the mode's colour
+    expect(stack).toMatch(/useMatchLabel\(matchId, mode\)/);
+    expect(stack).toMatch(/badgeEmoji\(mode\)\} \$\{label\}/);
+    expect(stack).toMatch(/backgroundColor: t\.tint/);
   });
   it("the chat list shows a badge per match and the swipe screen labels the button by mode", () => {
-    expect(read("screens/ChatListScreen.tsx")).toMatch(/<MatchModeBadge mode=\{item\.mode\} \/>/);
+    expect(read("screens/ChatListScreen.tsx")).toMatch(
+      /<MatchModeBadge mode=\{item\.mode\} label=\{item\.label\} \/>/,
+    );
     expect(read("screens/SwipeScreen.tsx")).toMatch(/positiveActionLabel\(mode\)/);
   });
   it("the match handed to the modal and chat carries the mode", () => {

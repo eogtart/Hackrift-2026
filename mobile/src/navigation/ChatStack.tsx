@@ -1,11 +1,11 @@
 import { Image, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { useMatchActions } from "../chat/useMatchActions";
+import { useMatchActions } from "../chat/MatchActionsContext";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Gender, Mode } from "@hackrift/shared";
-import { useMatchMode } from "../mode/useMatchMode";
-import { themeFor } from "../mode/modeTheme";
+import { useMatchLabel, useMatchMode } from "../mode/useMatchMode";
+import { badgeEmoji, themeFor } from "../mode/modeTheme";
 import { DefaultAvatar } from "../components/DefaultAvatar";
 import { ChatListScreen } from "../screens/ChatListScreen";
 import { ChatRoomScreen, type ChatStackParams } from "../screens/ChatRoomScreen";
@@ -24,8 +24,8 @@ function ChatOptionsButton({
   name: string;
   matchMode?: Mode;
 }) {
-  const navigation = useNavigation<{ navigate: (s: string) => void }>();
   const mode = useMatchMode(matchId, matchMode);
+  const label = useMatchLabel(matchId, mode);
   const { openMenu } = useMatchActions();
   return (
     <Pressable
@@ -33,9 +33,7 @@ function ChatOptionsButton({
       accessibilityRole="button"
       accessibilityLabel="Chat options"
       hitSlop={10}
-      onPress={() =>
-        openMenu({ matchId, name, matchMode: mode }, () => navigation.navigate("ChatList"))
-      }
+      onPress={() => openMenu({ matchId, name, matchMode: mode, label }, { inRoom: true })}
       style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}
     >
       <Ionicons name="ellipsis-vertical" size={22} color="#14141a" />
@@ -59,6 +57,7 @@ function PartnerHeader({
   // The match's own mode; falls back to the chat list's copy, then the current mode, when opened from a notification.
   const mode = useMatchMode(matchId, matchMode);
   const t = themeFor(mode);
+  const label = useMatchLabel(matchId, mode);
   const navigation = useNavigation<{ navigate: (s: "ViewProfile", p: object) => void }>();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -89,7 +88,7 @@ function PartnerHeader({
         </Text>
       </Pressable>
       <View
-        accessibilityLabel={`${t.label} match`}
+        accessibilityLabel={`${label} chat, ${t.label}`}
         style={{
           backgroundColor: t.tint,
           borderColor: t.primary,
@@ -100,7 +99,7 @@ function PartnerHeader({
         }}
       >
         <Text style={{ color: t.primary, fontSize: 11, fontWeight: "800" }}>
-          {mode === "friends" ? "🤝 Friends Mode" : "❤️ Dating Mode"}
+          {`${badgeEmoji(mode)} ${label}`}
         </Text>
       </View>
     </View>

@@ -3,6 +3,7 @@ import {
   DECK_SIZE,
   ageFromBirthDate,
   compatibilityScore,
+  defaultLabelFor,
   type DeckCard,
   type Mode,
   type SwipeInput,
@@ -236,7 +237,14 @@ async function upsertMatch(
   try {
     const res = await Match.findOneAndUpdate(
       { pairKey, mode },
-      { $setOnInsert: { userIds: [first, second], status: "active", mode } },
+      {
+        $setOnInsert: {
+          userIds: [first, second],
+          status: "active",
+          mode,
+          label: defaultLabelFor(mode),
+        },
+      },
       { upsert: true, new: true, includeResultMetadata: true },
     );
     return { id: String(res.value!._id), created: res.lastErrorObject?.updatedExisting === false };

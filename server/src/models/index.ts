@@ -9,3 +9,4 @@ export * from "./Message";
 export * from "./PlaceRecommendation";
 export * from "./RecommendQuota";
 export * from "./InterviewQuota";
+export * from "./UnreadNotification";

@@ -3,6 +3,8 @@ import type {
   MatchesResponse,
   MatchProfileResponse,
   UnmatchResponse,
+  UnreadNotificationsResponse,
+  UpdateMatchLabelResponse,
   InterviewQuestionsResponse,
   InterviewStatusResponse,
   InterviewSubmission,
@@ -67,8 +69,18 @@ export const matchApi = {
     api.get<MessagesPage>(
       `/matches/${matchId}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     ),
+  updateLabel: (matchId: string, label: string) =>
+    api.request<UpdateMatchLabelResponse>(`/matches/${matchId}/label`, {
+      method: "PATCH",
+      body: { label },
+    }),
   unmatch: (matchId: string) => api.delete<UnmatchResponse>(`/matches/${matchId}`),
   profile: (matchId: string) => api.get<MatchProfileResponse>(`/matches/${matchId}/profile`),
+};
+
+export const notificationApi = {
+  /** What happened while the app was closed. The server marks them read, so call this once per launch / foreground. */
+  unread: () => api.get<UnreadNotificationsResponse>("/notifications/unread"),
 };
 
 export const recommendApi = {

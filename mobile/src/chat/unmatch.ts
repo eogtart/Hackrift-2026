@@ -22,20 +22,6 @@ export function confirmUnmatch(opts: {
   ]);
 }
 
-/** The "..." menu of a chat: View Profile, Unmatch, Cancel. */
-export function showMatchMenu(opts: {
-  name: string;
-  alert: AlertFn;
-  onViewProfile: () => void;
-  onUnmatch: () => void;
-}): void {
-  opts.alert(opts.name, undefined, [
-    { text: "View Profile", onPress: opts.onViewProfile },
-    { text: "Unmatch", style: "destructive", onPress: opts.onUnmatch },
-    { text: "Cancel", style: "cancel" },
-  ]);
-}
-
 /**
  * Match ids this device unmatched itself. When the server (or another of this person's devices) reports the same match
  * removed, the passive "this user has unmatched you" alert must not show: nobody unmatched this person here.

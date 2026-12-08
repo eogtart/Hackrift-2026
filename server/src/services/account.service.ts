@@ -12,6 +12,7 @@ import {
   PlaceRecommendation,
   RecommendQuota,
   InterviewQuota,
+  UnreadNotification,
   User,
   ValuesProfile,
 } from "../models";
@@ -60,6 +61,7 @@ export async function deleteAccount(userId: string): Promise<{ deletedAt: Date }
     PlaceRecommendation.deleteMany({ userId: uid }), // contains free-text prompts the user wrote
     RecommendQuota.deleteMany({ userId: uid }),
     InterviewQuota.deleteMany({ userId: uid }),
+    UnreadNotification.deleteMany({ userId: uid }),
     Match.updateMany({ userIds: uid }, { status: "unmatched", unmatchedBy: uid }),
     Message.updateMany({ senderId: uid }, { text: "[deleted]" }),
   ]);

@@ -4,10 +4,15 @@ import {
   messagesQuerySchema,
   type MatchesResponse,
   type MatchProfileResponse,
+  type LabelChangedPayload,
   type MatchRemovedPayload,
+  updateMatchLabelSchema,
+  type UpdateMatchLabelInput,
+  type UpdateMatchLabelResponse,
   type UnmatchResponse,
   type MessagesQuery,
 } from "@hackrift/shared";
+import { saveLabelChanged } from "../services/notification.service";
 import { getIo } from "../realtime/registry";
 import { matchRoom, userRoom } from "../realtime/rooms";
 import { requireAuth } from "../middleware/auth";
@@ -58,6 +63,38 @@ matchesRouter.delete(
     io?.to(userRoom(otherUserId)).emit("matchRemoved", payload);
     io?.in(matchRoom(body.matchId)).socketsLeave(matchRoom(body.matchId)); // nobody keeps listening to a deleted chat
     const out: UnmatchResponse = body;
+    res.json(out);
+  }),
+);
+
+matchesRouter.patch(
+  "/:matchId/label",
+  validate({ params: matchIdParamsSchema, body: updateMatchLabelSchema }),
+  asyncHandler(async (req, res) => {
+    const { label } = req.body as UpdateMatchLabelInput;
+    const { response, otherUserId, actorName } = await chat.updateLabel(
+      req.userId!,
+      String(req.params.matchId),
+      label,
+    );
+    const newLabel = response.match.label;
+    const io = getIo();
+    const payload: LabelChangedPayload = {
+      matchId: response.match.id,
+      label: newLabel,
+      updatedByName: actorName,
+    };
+    io?.to(userRoom(otherUserId)).emit("labelChanged", payload);
+    // Nobody online to see the live event: keep it for the next launch (GET /notifications/unread).
+    const online = (io?.sockets.adapter.rooms.get(userRoom(otherUserId))?.size ?? 0) > 0;
+    if (!online) {
+      await saveLabelChanged(
+        otherUserId,
+        response.match.id,
+        `${actorName} changed your chat label to ${newLabel}.`,
+      );
+    }
+    const out: UpdateMatchLabelResponse = response;
     res.json(out);
   }),
 );
