@@ -14,6 +14,10 @@ import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
 import { colors, spacing } from "../theme";
 
 const noop = () => undefined;
+const quotaLabel = (q: SwipeQuotaStatus) =>
+  q.limit > 1000
+    ? "Unlimited swipes (test mode)"
+    : `${q.remaining} swipe${q.remaining === 1 ? "" : "s"} left this week`;
 
 type View_ =
   | { kind: "loading" }
@@ -126,7 +130,7 @@ export function SwipeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <Text style={styles.quota} accessibilityLiveRegion="polite">
-        {quota ? `${quota.remaining} swipe${quota.remaining === 1 ? "" : "s"} left this week` : ""}
+        {quota ? quotaLabel(quota) : ""}
       </Text>
       {!valuesDone && !bannerDismissed ? (
         <ValuesBanner

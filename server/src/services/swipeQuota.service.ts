@@ -1,8 +1,18 @@
 import { Types } from "mongoose";
 import { SWIPES_PER_WEEK, type SwipeQuotaStatus } from "@hackrift/shared";
+import { env } from "../config/env";
 import { SwipeQuota } from "../models";
 import { now as clockNow } from "../utils/clock";
 import { nextResetSGT, startOfWeekSGT } from "../utils/sgtTime";
+
+/** What the app sees while UNLIMITED_SWIPES is on. The app shows "Unlimited" for any limit above this threshold. */
+export const UNLIMITED_LIMIT = 9999;
+const unlimitedStatus = (resetsAt: Date): SwipeQuotaStatus => ({
+  limit: UNLIMITED_LIMIT,
+  used: 0,
+  remaining: UNLIMITED_LIMIT,
+  resetsAt: resetsAt.toISOString(),
+});
 
 const toStatus = (used: number, resetsAt: Date): SwipeQuotaStatus => ({
   limit: SWIPES_PER_WEEK,
@@ -12,6 +22,7 @@ const toStatus = (used: number, resetsAt: Date): SwipeQuotaStatus => ({
 });
 
 export async function getSwipeQuota(userId: string, now = clockNow()): Promise<SwipeQuotaStatus> {
+  if (env.UNLIMITED_SWIPES) return unlimitedStatus(nextResetSGT(now));
   const doc = await SwipeQuota.findOne({ userId, weekStart: startOfWeekSGT(now) }).lean();
   return toStatus(doc?.used ?? 0, nextResetSGT(now));
 }
@@ -28,6 +39,7 @@ export async function consumeSwipe(
 ): Promise<SwipeQuotaStatus | null> {
   const weekStart = startOfWeekSGT(now);
   const resetsAt = nextResetSGT(now);
+  if (env.UNLIMITED_SWIPES) return unlimitedStatus(resetsAt); // nothing is counted
   const uid = new Types.ObjectId(userId);
   const increment = () =>
     SwipeQuota.findOneAndUpdate(

@@ -27,6 +27,11 @@ export const envSchema = z.object({
     .int()
     .positive()
     .default(AUTH_RATE_LIMIT_WINDOW_MS_DEFAULT),
+  // Dev/test aid: ignore the 3-swipes-per-week limit. Refused in production (see loadEnv).
+  UNLIMITED_SWIPES: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   SWIPE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
@@ -48,6 +53,11 @@ export function loadEnv(source: NodeJS.ProcessEnv) {
     Object.entries(source).filter(([, v]) => v !== undefined && v !== ""),
   );
   const parsed = envSchema.parse(cleaned);
+  if (parsed.NODE_ENV === "production" && parsed.UNLIMITED_SWIPES) {
+    throw new z.ZodError([
+      { code: "custom", path: ["UNLIMITED_SWIPES"], message: "Must not be enabled in production" },
+    ]);
+  }
   // Required everywhere but tests, so a missing key fails at boot with a clear message instead of on the first request.
   if (parsed.NODE_ENV !== "test" && !parsed.GEMINI_API_KEY) {
     throw new z.ZodError([

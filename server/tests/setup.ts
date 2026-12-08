@@ -7,3 +7,4 @@ delete process.env.AUTH_RATE_LIMIT_MAX;
 process.env.SWIPE_RATE_LIMIT_MAX = "1000";
 process.env.LOG_LEVEL = "silent";
 process.env.GEMINI_API_KEY = "test-gemini-key-SECRET-0123"; // a fake key: the SDK is always mocked in tests
+process.env.UNLIMITED_SWIPES = "false"; // a local .env with the dev flag on must not change test behaviour
