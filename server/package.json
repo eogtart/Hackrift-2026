@@ -13,6 +13,7 @@
     "test": "vitest run",
     "smoke": "tsx scripts/smoke-test.ts",
     "test:quota": "tsx scripts/test-quota.ts",
+    "seed:test-users": "tsx scripts/seed-test-users.ts",
     "db:sync-indexes": "node dist/scripts/syncIndexes.js",
     "db:sync-indexes:dev": "tsx src/scripts/syncIndexes.ts",
     "deploy:prepare": "npm run db:sync-indexes",
