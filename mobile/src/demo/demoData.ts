@@ -13,7 +13,9 @@ export const DEMO_PROFILE: ProfileFormInput = {
   yearOfStudy: 3,
   bio: "CS student who runs on kopi and good playlists. Always down for a hawker supper after a late study session, or a lazy weekend at East Coast Park.",
   interests: ["Coffee", "Gaming", "Hiking", "Board games", "Music", "Photography"],
-  photos: ["https://randomuser.me/api/portraits/men/32.jpg"],
+  photos: [
+    "https://images.pexels.com/photos/5225509/pexels-photo-5225509.jpeg?auto=compress&cs=tinysrgb&w=600&h=600&fit=crop",
+  ],
 };
 
 /** Typed-out answers to the five values questions, so the account has a completed values profile. */

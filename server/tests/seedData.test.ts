@@ -2,8 +2,8 @@ import { profileSchema, TRAIT_KEYS, valuesTraitsSchema } from "@hackrift/shared"
 import { describe, expect, it } from "vitest";
 import {
   FEMALE_PORTRAIT_IDS,
+  MALE_PORTRAIT_IDS,
   MOCK_EMAIL,
-  PORTRAIT_OVERRIDES,
   STUDENTS,
   TRAIT_MAX,
   TRAIT_MIN,
@@ -51,12 +51,18 @@ describe("seed students", () => {
     );
   });
 
-  it("men keep their deterministic randomuser.me JPEG (10 + n unless hand-picked)", () => {
-    expect(portraitUrl("male", 1)).toBe("https://randomuser.me/api/portraits/men/11.jpg");
-    for (const s of STUDENTS.filter((x) => x.gender === "male")) {
-      const id = PORTRAIT_OVERRIDES.male[s.n] ?? 10 + s.n;
-      expect(s.avatar).toBe(`https://randomuser.me/api/portraits/men/${id}.jpg`);
+  it("men have a unique 600x600 Pexels portrait each", () => {
+    const men = STUDENTS.filter((x) => x.gender === "male");
+    expect(MALE_PORTRAIT_IDS).toHaveLength(10);
+    expect(new Set(MALE_PORTRAIT_IDS).size).toBe(10);
+    for (const s of men) {
+      expect(s.avatar).toBe(portraitUrl("male", s.n));
+      expect(s.avatar).toMatch(
+        /^https:\/\/images\.pexels\.com\/photos\/\d+\/pexels-photo-\d+\.jpeg\?[^ ]*w=600&h=600&fit=crop$/,
+      );
+      expect(s.avatar).not.toMatch(/svg|randomuser|thispersondoesnotexist/i);
     }
+    expect(new Set(men.map((s) => s.avatar)).size).toBe(10);
   });
 
   it("women have a unique 600x600 face-cropped Unsplash portrait each", () => {
@@ -90,20 +96,20 @@ describe("seed students", () => {
     ]);
   });
 
-  it("the unrealistic male photos are replaced: no duplicate face, no suit-and-tie", () => {
-    const urls = STUDENTS.map((s) => s.avatar);
-    for (const bad of ["men/13", "men/15", "men/17"]) {
-      expect(
-        urls.some((u) => u.includes(`/${bad}.jpg`)),
-        bad,
-      ).toBe(false);
-    }
-    const byEmail = Object.fromEntries(STUDENTS.map((s) => [s.email, s.avatar]));
-    expect(byEmail["male3@test.com"]).toContain("/men/4.jpg");
-    expect(byEmail["male5@test.com"]).toContain("/men/45.jpg");
-    expect(byEmail["male7@test.com"]).toContain("/men/42.jpg");
-    // men/15 and men/17 are the same photo: a replaced id must not bring one back
-    expect(urls.filter((u) => /\/men\/(15|17)\.jpg$/.test(u))).toHaveLength(0);
+  it("the men have Singaporean Chinese names", () => {
+    const names = STUDENTS.filter((s) => s.gender === "male").map((s) => s.name);
+    expect(names).toEqual([
+      "Lau Wei Ming",
+      "Marcus Lim",
+      "Lee Jun Hao",
+      "Ryan Tan",
+      "Aaron Chua",
+      "Darren Ng",
+      "Ethan Goh",
+      "Koh Kai Xuan",
+      "Wong Wei Jie",
+      "Isaac Yeo",
+    ]);
   });
 });
 

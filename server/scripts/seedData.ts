@@ -26,7 +26,7 @@ export interface Student extends Persona {
 
 export const MALES: Persona[] = [
   {
-    name: "Wei Ming",
+    name: "Lau Wei Ming",
     born: "2003-02-14",
     university: "NUS",
     course: "Computer Science",
@@ -44,7 +44,7 @@ export const MALES: Persona[] = [
     interests: ["Gym", "Investing", "Coffee", "Podcasts"],
   },
   {
-    name: "Jun Hao",
+    name: "Lee Jun Hao",
     born: "2004-05-21",
     university: "SMU",
     course: "Accountancy",
@@ -53,7 +53,7 @@ export const MALES: Persona[] = [
     interests: ["Hawker food", "Running", "Movies", "Finance"],
   },
   {
-    name: "Ryan Koh",
+    name: "Ryan Tan",
     born: "2003-11-09",
     university: "SIT",
     course: "Mechanical Engineering",
@@ -62,7 +62,7 @@ export const MALES: Persona[] = [
     interests: ["Football", "Gaming", "Cycling", "Cars"],
   },
   {
-    name: "Aiden Chua",
+    name: "Aaron Chua",
     born: "2004-01-30",
     university: "SUTD",
     course: "Design and Artificial Intelligence",
@@ -71,7 +71,7 @@ export const MALES: Persona[] = [
     interests: ["Travel", "Photography", "Hackathons", "Rock climbing"],
   },
   {
-    name: "Darren Teo",
+    name: "Darren Ng",
     born: "2002-07-17",
     university: "NUS",
     course: "Life Sciences",
@@ -89,7 +89,7 @@ export const MALES: Persona[] = [
     interests: ["Surfing", "Festivals", "Street food", "Travel"],
   },
   {
-    name: "Kai Xuan",
+    name: "Koh Kai Xuan",
     born: "2003-08-26",
     university: "SUSS",
     course: "Social Work",
@@ -98,7 +98,7 @@ export const MALES: Persona[] = [
     interests: ["Volunteering", "Cooking", "Church choir", "Cafes"],
   },
   {
-    name: "Zhi Hao",
+    name: "Wong Wei Jie",
     born: "2002-12-12",
     university: "SMU",
     course: "Economics",
@@ -225,23 +225,35 @@ export const FEMALE_PORTRAIT_IDS = [
 ] as const;
 
 /**
- * Portraits. Men: randomuser.me, fixed JPEG files, https://randomuser.me/api/portraits/men/<10 + n>.jpg for the n-th
- * man (see PORTRAIT_OVERRIDES). Women: 600x600 face-cropped JPEGs from images.unsplash.com (FEMALE_PORTRAIT_IDS), so the
- * seed looks like a Singapore campus. Raster only: React Native's <Image> on Android cannot draw SVGs.
+ * Pexels photo ids (free licence, no attribution needed) of young East/Southeast Asian men, checked by eye: one
+ * single-person portrait each, face clear, no sunglasses, no repeated person. One per man, in order.
+ */
+export const MALE_PORTRAIT_IDS = [
+  "34970889",
+  "6214311",
+  "5384450",
+  "8392621",
+  "34970891",
+  "4579681",
+  "29885762",
+  "30436001",
+  "5225308",
+  "5370426",
+] as const;
+
+/** 600x600 JPEG from Pexels' image CDN (centre crop). Same shape for every man. */
+const pexelsPortrait = (id: string) =>
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600&h=600&fit=crop`;
+
+/**
+ * Portraits, all 600x600 JPEGs so full-width swipe cards stay sharp. Men: images.pexels.com (MALE_PORTRAIT_IDS).
+ * Women: face-cropped images.unsplash.com (FEMALE_PORTRAIT_IDS). Raster only: React Native's <Image> on Android
+ * cannot draw SVGs.
  */
 export const portraitUrl = (gender: Student["gender"], n: number) =>
   gender === "male"
-    ? `https://randomuser.me/api/portraits/men/${PORTRAIT_OVERRIDES.male[n] ?? 10 + n}.jpg`
+    ? pexelsPortrait(MALE_PORTRAIT_IDS[n - 1]!)
     : `https://images.unsplash.com/${FEMALE_PORTRAIT_IDS[n - 1]}?w=600&h=600&fit=crop&crop=faces&auto=format&q=80`;
-
-/**
- * Men whose default portrait (10 + n) looked wrong, so they use a hand-picked file instead (checked by eye):
- * men/13 (male3) is an older man in a suit; men/15 (male5) and men/17 (male7) are the same photo.
- */
-export const PORTRAIT_OVERRIDES: Record<Student["gender"], Record<number, number>> = {
-  male: { 3: 4, 5: 45, 7: 42 },
-  female: {},
-};
 
 /** Small seeded PRNG (mulberry32): "random" scores that are the same on every run, so a screenshot is repeatable. */
 export function mulberry32(seed: number): () => number {
