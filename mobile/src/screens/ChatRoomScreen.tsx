@@ -339,7 +339,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
   },
-  bubbleRow: { marginVertical: 3, maxWidth: "80%" },
+  // A short message never stretches across a wide window: 75% of the (phone-sized) column on web, 80% on native.
+  bubbleRow: { marginVertical: 3, maxWidth: Platform.OS === "web" ? "75%" : "80%" },
   rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
   bubble: {

@@ -15,6 +15,7 @@ import { AuthScreen } from "./src/screens/AuthScreen";
 import { DemoProvider } from "./src/demo/DemoContext";
 import { SwipeFiltersProvider } from "./src/swipe/SwipeFiltersContext";
 import { SocketProvider } from "./src/socket/SocketContext";
+import { WebShell } from "./src/components/WebShell";
 
 function Root() {
   const { status, error, retry } = useAuth();
@@ -62,13 +63,15 @@ function Root() {
 
 export default function App() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <AuthProvider>
-          <Root />
-          <StatusBar style="auto" />
-        </AuthProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <WebShell>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <AuthProvider>
+            <Root />
+            <StatusBar style="auto" />
+          </AuthProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </WebShell>
   );
 }

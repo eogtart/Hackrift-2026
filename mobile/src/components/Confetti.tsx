@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { useAppWidth } from "../platform/useAppWidth";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -97,7 +98,8 @@ export function ConfettiBurst({
   colors: readonly string[];
   count?: number;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useAppWidth();
   const pieces = useMemo(
     () => makePieces(count, colors, width, height),
     [count, colors, width, height],

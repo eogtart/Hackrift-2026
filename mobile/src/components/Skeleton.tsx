@@ -1,11 +1,5 @@
 import { useEffect } from "react";
-import {
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type DimensionValue,
-  type ViewStyle,
-} from "react-native";
+import { StyleSheet, View, type DimensionValue, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -13,6 +7,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { useAppWidth } from "../platform/useAppWidth";
 import { colors, spacing } from "../theme";
 
 const PULSE_MS = 800;
@@ -47,7 +42,7 @@ export function SkeletonBox({
 
 /** Same geometry as SwipeCard / DeckCardView: bordered card, inset photo (1.1 x width), name, meta, bio, tags. */
 export function SwipeDeckSkeleton() {
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const photoWidth = width - spacing.md * 2 - 2 - spacing.sm * 2;
   return (
     <View

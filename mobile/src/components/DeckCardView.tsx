@@ -1,22 +1,15 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { formatYearOfStudy, type DeckCard } from "@hackrift/shared";
 import { DefaultAvatar } from "./DefaultAvatar";
 import { matchBadgeText } from "../interview/interviewLogic";
 import { useTheme } from "../mode/themeContext";
+import { useAppWidth } from "../platform/useAppWidth";
 import { colors, spacing } from "../theme";
 
 export function DeckCardView({ card }: { card: DeckCard }) {
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const theme = useTheme();
   // card width minus the card border and the photo's inset on both sides
   const photoWidth = width - spacing.md * 2 - 2 - spacing.sm * 2;

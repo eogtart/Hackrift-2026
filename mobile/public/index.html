@@ -31,16 +31,10 @@
         height: 100%;
         flex: 1;
       }
-      /* On a laptop or tablet show the app as a phone-sized column in the middle instead of stretching it edge to edge. */
-      @media (min-width: 600px) {
+      /* On a laptop or tablet the app is drawn by WebShell as a centred, rounded phone column; the page behind it is dark grey. */
+      @media (min-width: 601px) {
         body {
-          background: #eef0f5;
-        }
-        #root {
-          max-width: 480px;
-          margin: 0 auto;
-          background: #ffffff;
-          box-shadow: 0 0 40px rgba(20, 20, 26, 0.14);
+          background: #333333;
         }
       }
     </style>

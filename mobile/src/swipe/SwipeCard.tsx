@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   interpolateColor,
@@ -11,6 +11,7 @@ import Animated, {
 import type { DeckCard } from "@hackrift/shared";
 import { DeckCardView } from "../components/DeckCardView";
 import { useTheme } from "../mode/themeContext";
+import { useAppWidth } from "../platform/useAppWidth";
 import { colors, spacing } from "../theme";
 import {
   decideSwipe,
@@ -54,7 +55,7 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   { card, active, enabled, onSwiped },
   ref,
 ) {
-  const { width: screenWidth } = useWindowDimensions();
+  const screenWidth = useAppWidth();
   const { mode, primary } = useTheme();
   // Friends mode: dragging right tints the card Friends Blue; dating keeps the green like.
   const tint = swipeTintColors(mode);

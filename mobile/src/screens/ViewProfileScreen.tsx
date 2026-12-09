@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +28,7 @@ import {
   profileSubtitle,
   type ViewProfileParams,
 } from "../profile/viewProfileLogic";
+import { useAppWidth } from "../platform/useAppWidth";
 import { colors, spacing } from "../theme";
 
 type Route = RouteProp<{ ViewProfile: ViewProfileParams }, "ViewProfile">;
@@ -42,7 +42,7 @@ export function ViewProfileScreen({ route }: { route: Route }) {
   const { matchId, matchMode } = route.params;
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const [data, setData] = useState<MatchProfileResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
