@@ -33,6 +33,7 @@ import {
   pickDemoPlaces,
   withDemoPartner,
   type EnterDemoDeps,
+  startDemoChat,
 } from "./demoLogic";
 
 describe("when the demo exists", () => {
@@ -285,6 +286,44 @@ describe("enterDemoMode", () => {
   });
 });
 
+describe("startDemoChat (the real chat with Sarah)", () => {
+  const ID = "6b1803b27f10053c52259046";
+  it("returns the chat's id once the server has created it", async () => {
+    const created = vi.fn();
+    const id = await startDemoChat(async () => ({ matchId: ID }), created, 500);
+    expect(id).toBe(ID);
+    expect(created).toHaveBeenCalledWith(ID);
+  });
+  it("a slow server never delays the confetti: null after the wait, and the late chat is announced afterwards", async () => {
+    const created = vi.fn();
+    const id = await startDemoChat(
+      () => new Promise((r) => setTimeout(() => r({ matchId: ID }), 60)),
+      created,
+      10,
+    );
+    expect(id).toBeNull();
+    expect(created).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(created).toHaveBeenCalledWith(ID); // the app refreshes the chat list then
+  });
+  it("a failing server (offline, old build without the endpoint) gives null and never throws", async () => {
+    const created = vi.fn();
+    const id = await startDemoChat(
+      async () => {
+        throw Object.assign(new Error("Not found"), { status: 404 });
+      },
+      created,
+      500,
+    );
+    expect(id).toBeNull();
+    expect(created).not.toHaveBeenCalled();
+  });
+  it("the API call is the demo-only endpoint", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "api/endpoints.ts"), "utf8");
+    expect(src).toMatch(/"\/demo\/match"/);
+  });
+});
+
 describe("logging out of the demo", () => {
   const readSrc = (rel: string) =>
     fs
@@ -327,16 +366,25 @@ describe("wiring (everything is behind the demo checks)", () => {
     expect(ideas.indexOf("if (demo.fakeAi)")).toBeLessThan(ideas.indexOf("recommendApi.ask("));
     expect(read("components/DemoToggle.tsx")).toMatch(/Demo Mode/);
   });
-  it("the swipe deck adds Sarah and fakes the match only for the demo account, without a request", () => {
+  it("the swipe deck adds Sarah and creates her REAL chat only for the demo account, with no swipe request", () => {
     const swipe = read("screens/SwipeScreen.tsx");
     expect(swipe).toMatch(/demoRef\.current\.partnerPending/);
     expect(swipe).toMatch(/if \(demoRef\.current\.active && isDemoPartner\(card\)\)/);
     expect(swipe.indexOf("isDemoPartner(card)")).toBeLessThan(
       swipe.indexOf("await swipeApi.swipe("),
     );
+    // the real chat is created first (startDemoChat -> POST /demo/match), then the confetti opens that chat
+    expect(swipe).toMatch(/startDemoChat\(demoApi\.match,/);
     expect(swipe).toMatch(
-      /showMatch\(\{ matchId: null, mode, partner: partnerFromCard\(card\) \}\)/,
+      /showMatch\(\{ matchId: toMatchId\(matchId\), mode, partner: partnerFromCard\(card\) \}\)/,
     );
+    // ...and that happens before (so never alongside) the real swipe request
+    expect(swipe.indexOf("startDemoChat(")).toBeLessThan(swipe.indexOf("await swipeApi.swipe("));
+  });
+  it("the chat list is refreshed so the new chat is listed when the modal closes", () => {
+    const swipe = read("screens/SwipeScreen.tsx");
+    expect(swipe).toMatch(/const refreshChats = chatStore\.refresh/);
+    expect(swipe).toMatch(/void refreshChats\(\);/);
   });
   it("the demo provider is mounted in the signed-in tree", () => {
     expect(read("../App.tsx")).toMatch(/<DemoProvider>/);

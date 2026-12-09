@@ -4,8 +4,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { DeckCard, SwipeInput, SwipeQuotaStatus } from "@hackrift/shared";
 import { isApiError } from "../api/client";
-import { interviewApi, swipeApi } from "../api/endpoints";
+import { demoApi, interviewApi, swipeApi } from "../api/endpoints";
 import { partnerFromCard, toMatchId } from "../chat/chatLogic";
+import { useChatStore } from "../chat/ChatStore";
 import { AiHeaderButton } from "../components/AiHeaderButton";
 import { ValuesBanner } from "../components/ValuesBanner";
 import { SwipeDeckSkeleton } from "../components/Skeleton";
@@ -18,7 +19,7 @@ import { emptyDeckTitle, positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
 import { useDemo } from "../demo/DemoContext";
-import { fakeSwipeOutcome, isDemoPartner, withDemoPartner } from "../demo/demoLogic";
+import { fakeSwipeOutcome, isDemoPartner, startDemoChat, withDemoPartner } from "../demo/demoLogic";
 import { useProfile } from "../profile/ProfileContext";
 import { hasActiveFilters } from "../swipe/filterLogic";
 import { useSwipeFilters } from "../swipe/SwipeFiltersContext";
@@ -58,6 +59,8 @@ export function SwipeScreen() {
   // Demo Mode (recording the hackathon video): Sarah first in the deck, and a guaranteed match with her. Off for everyone
   // else. A ref keeps load() stable, so this never re-fetches the deck by itself.
   const demo = useDemo();
+  const chatStore = useChatStore();
+  const refreshChats = chatStore.refresh;
   const demoRef = useRef(demo);
   demoRef.current = demo;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -186,11 +189,15 @@ export function SwipeScreen() {
     const drop = (d: DeckCard[]) => d.filter((c) => c.userId !== card.userId);
     try {
       if (demoRef.current.active && isDemoPartner(card)) {
-        // Demo Mode: no request, no quota. Right = instant match (confetti); left = just move on.
+        // Demo Mode: Sarah is not in the real deck, so there is no swipe request and no quota. Right = a match: the
+        // server creates the REAL chat with her (welcome message included) so the Chat tab lists it. Left = move on.
         setDeck(drop);
         demoRef.current.consumePartner();
-        if (fakeSwipeOutcome(direction).isMatch)
-          showMatch({ matchId: null, mode, partner: partnerFromCard(card) });
+        if (fakeSwipeOutcome(direction).isMatch) {
+          const matchId = await startDemoChat(demoApi.match, () => void refreshChats());
+          void refreshChats(); // the chat list shows it as soon as the modal closes
+          showMatch({ matchId: toMatchId(matchId), mode, partner: partnerFromCard(card) });
+        }
         return;
       }
       const res = await swipeApi.swipe({ targetUserId: card.userId, direction });

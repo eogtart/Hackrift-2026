@@ -124,7 +124,7 @@ Android push needs an Expo development build on a real device (not Expo Go), a F
 Run a development build, or any build made with `EXPO_PUBLIC_DEMO_MODE=true`. This is made for screen recordings, so nothing waits on the network or on Gemini.
 
 1. On the login screen, tap **Enter Demo Mode**. It signs in as the demo account (creating and filling in the profile the first time) and lands on **Swipe**.
-2. The first card is always **Sarah, 21, NTU, 92% Values Match**. Swipe right and the confetti match modal appears at once. No request is made and no swipe is used.
+2. The first card is always **Sarah, 21, NTU, 92% Values Match**. Swipe right and the confetti match modal appears at once. A real chat with Sarah, with her welcome message, is created behind the scenes, so it is in the **Chat** tab when you close the modal. No swipe is used. Logging out (or tapping Enter Demo Mode again) resets everything, so the next run starts the same way.
 3. Tap **Ask AI**. The **Demo Mode** switch in the header is already on: choose a starter chip, watch a two-second "thinking" spinner, and get a ready-made answer such as _The Book Cafe (Somerset)_.
 4. Flip the mode pill between Friends and Dating to show the colour change.
 5. Log in as a seeded user such as `female1@test.com` to show real swiping, chat, labels and unmatch.

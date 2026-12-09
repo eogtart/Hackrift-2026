@@ -8,6 +8,8 @@ export const DEMO_PASSWORD = "TestPass123!";
 
 /** How long the fake AI "thinks" before showing the hardcoded answer. */
 export const DEMO_THINKING_MS = 2000;
+/** The most the match confetti waits for the server to create Sarah's chat before showing without its id. */
+export const DEMO_CHAT_WAIT_MS = 1500;
 /** The most the one-time values interview may delay entering the app. */
 export const DEMO_VALUES_WAIT_MS = 25_000;
 

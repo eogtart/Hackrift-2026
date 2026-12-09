@@ -12,7 +12,7 @@ import type {
   LoginInput,
   SwipeInput,
 } from "@hackrift/shared";
-import { DEMO_VALUES_WAIT_MS, DEMO_EMAIL, DEMO_PASSWORD } from "./demoConfig";
+import { DEMO_CHAT_WAIT_MS, DEMO_VALUES_WAIT_MS, DEMO_EMAIL, DEMO_PASSWORD } from "./demoConfig";
 import {
   DATING_PLACES,
   DEMO_INTERVIEW,
@@ -62,7 +62,27 @@ export function withDemoPartner(deck: DeckCard[], enabled: boolean): DeckCard[] 
   return [DEMO_PARTNER, ...deck.filter((c) => !isDemoPartner(c))];
 }
 
-/** What swiping on Sarah does without calling the server: right is always a match. */
+/**
+ * Creates the real chat with Sarah on the server and returns its id, so the match modal can open it and the Chat tab
+ * lists it. Waits only briefly (`waitMs`): on a slow or sleeping server the confetti still shows at once (with no id, so
+ * the modal's button opens the chat list) and the chat appears as soon as the request finishes. Never throws.
+ */
+export async function startDemoChat(
+  create: () => Promise<{ matchId: string }>,
+  onCreated?: (matchId: string) => void,
+  waitMs = DEMO_CHAT_WAIT_MS,
+): Promise<string | null> {
+  const request = create().then(
+    (r) => {
+      onCreated?.(r.matchId);
+      return r.matchId;
+    },
+    () => null,
+  );
+  return Promise.race([request, sleep(waitMs).then(() => null)]);
+}
+
+/** What swiping on Sarah does in the deck: right is always a match, left just moves on. */
 export function fakeSwipeOutcome(direction: SwipeInput["direction"]): { isMatch: boolean } {
   return { isMatch: direction === "right" };
 }

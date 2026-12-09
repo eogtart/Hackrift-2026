@@ -11,6 +11,7 @@ import type {
   InterviewSubmission,
   InterviewSubmitResponse,
   MessagesPage,
+  Mode,
   DeckResponse,
   LoginInput,
   ProfileDto,
@@ -95,6 +96,8 @@ export const demoApi = {
   /** Demo account only (403 for anyone else): clears its swipes, matches, chats, quotas and planner history. */
   reset: () =>
     api.post<{ reset: { matches: number; messages: number; swipes: number } }>("/demo/reset"),
+  /** Demo account only: creates the real chat with Sarah (with her welcome message) after the demo swipe. */
+  match: () => api.post<{ matchId: string; mode: Mode }>("/demo/match"),
 };
 
 export const pushApi = {
