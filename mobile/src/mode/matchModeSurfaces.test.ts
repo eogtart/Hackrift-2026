@@ -83,9 +83,9 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     const stack = read("navigation/ChatStack.tsx");
     expect(stack).toMatch(/headerLeft: \(\) => <ChatBackButton \/>/);
     expect(stack).toMatch(/accessibilityLabel="Back to chats"/);
-    expect(stack).toMatch(
-      /canGoBack\(\) \? navigation\.goBack\(\) : navigation\.navigate\("ChatList"\)/,
-    );
+    // always the list, never goBack(): with a one-screen stack goBack() would land on the Swipe tab
+    expect(stack).toMatch(/onPress=\{\(\) => navigation\.navigate\("ChatList"\)\}/);
+    expect(stack).not.toMatch(/goBack|canGoBack/);
     // nothing hides the bottom tabs inside a chat
     expect(read("navigation/ChatStack.tsx")).not.toMatch(/tabBarStyle/);
     expect(read("screens/ChatRoomScreen.tsx")).not.toMatch(/tabBarStyle|setOptions/);

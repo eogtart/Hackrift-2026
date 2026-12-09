@@ -42,25 +42,20 @@ function ChatOptionsButton({
 }
 
 /**
- * The back arrow at the left of the chat header: returns to the chat list (the tab bar stays visible, so Swipe and
- * its "Ask AI" button are one tap away). If the room was opened with nothing behind it (e.g. from a notification),
- * it goes to the list instead of doing nothing.
+ * The back arrow at the left of the chat header: ALWAYS goes to the chat list, whatever is in the history (the tab
+ * bar stays visible, so Swipe and its "Ask AI" button are one tap away). It does not use goBack(): when the room was
+ * opened from the match modal or a notification it can be the only screen in the Chat stack, and goBack() then leaves
+ * the stack for the previous tab (Swipe).
  */
 export function ChatBackButton() {
-  const navigation = useNavigation<{
-    canGoBack: () => boolean;
-    goBack: () => void;
-    navigate: (s: "ChatList") => void;
-  }>();
+  const navigation = useNavigation<{ navigate: (s: "ChatList") => void }>();
   return (
     <Pressable
       testID="chat-back"
       accessibilityRole="button"
       accessibilityLabel="Back to chats"
       hitSlop={12}
-      onPress={() =>
-        navigation.canGoBack() ? navigation.goBack() : navigation.navigate("ChatList")
-      }
+      onPress={() => navigation.navigate("ChatList")}
       style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}
     >
       <Ionicons name="arrow-back" size={24} color="#14141a" />
