@@ -113,6 +113,16 @@ describe("seed students", () => {
   });
 });
 
+describe("seed years", () => {
+  it("mixes years 1-4 with Graduate (5), across both genders", () => {
+    const years = new Set(STUDENTS.map((s) => s.year));
+    expect([...years].sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(new Set(STUDENTS.filter((s) => s.year === 5).map((s) => s.gender))).toEqual(
+      new Set(["male", "female"]),
+    );
+  });
+});
+
 describe("seed modes", () => {
   it("half friends and half dating, and both pools have both genders", () => {
     expect(STUDENTS.filter((s) => s.mode === "friends")).toHaveLength(10);
