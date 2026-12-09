@@ -11,11 +11,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loginSchema, registerSchema } from "@hackrift/shared";
 import { isApiError } from "../api/client";
-import { authApi, interviewApi, profileApi } from "../api/endpoints";
+import { authApi, demoApi, interviewApi, profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { clearTokens, saveTokens } from "../auth/tokenStorage";
 import { DEMO_AVAILABLE } from "../demo/demoConfig";
 import { enterDemoMode } from "../demo/demoLogic";
+import { saveCachedMode } from "../mode/modeCache";
 import { Button, Field } from "../components/ui";
 import { colors, spacing } from "../theme";
 
@@ -40,8 +41,9 @@ export function AuthScreen() {
         register: authApi.register,
         saveTokens,
         clearTokens,
-        getProfile: profileApi.get,
         createProfile: profileApi.save,
+        resetDemo: demoApi.reset,
+        cacheMode: saveCachedMode,
         interviewStatus: interviewApi.status,
         submitInterview: interviewApi.submit,
         signIn: login,

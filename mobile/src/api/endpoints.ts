@@ -91,6 +91,12 @@ export const recommendApi = {
   history: () => api.get<RecommendHistoryResponse>("/recommend/history"),
 };
 
+export const demoApi = {
+  /** Demo account only (403 for anyone else): clears its swipes, matches, chats, quotas and planner history. */
+  reset: () =>
+    api.post<{ reset: { matches: number; messages: number; swipes: number } }>("/demo/reset"),
+};
+
 export const pushApi = {
   register: (token: string) => api.post<void>("/users/push-token", { token }),
   /** With a token, only that device's registration is removed. */

@@ -7,7 +7,6 @@ import type {
   InterviewSubmitResponse,
   Mode,
   PlaceCard,
-  ProfileDto,
   ProfileFormInput,
   RegisterInput,
   LoginInput,
@@ -75,8 +74,12 @@ export interface EnterDemoDeps {
   register: (input: RegisterInput) => Promise<AuthResponse>;
   saveTokens: (tokens: AuthTokens) => Promise<void>;
   clearTokens: () => Promise<void>;
-  getProfile: () => Promise<ProfileDto | null>;
+  /** Creates or REPLACES the profile, so it is always back to the canonical demo profile. */
   createProfile: (input: ProfileFormInput) => Promise<unknown>;
+  /** Clears the demo account's swipes, matches, chats and quotas (POST /demo/reset). Best effort. */
+  resetDemo?: () => Promise<unknown>;
+  /** Writes the mode cache so the first frame after sign-in is already in the demo's colours. */
+  cacheMode?: (userId: string, mode: Mode) => Promise<void>;
   interviewStatus: () => Promise<InterviewStatusResponse>;
   submitInterview: (input: InterviewSubmission) => Promise<InterviewSubmitResponse>;
   /** Signs the app in (the auth context), which moves it to the Swipe screen. */
@@ -90,8 +93,9 @@ const statusOf = (e: unknown): number | undefined => (e as { status?: number } |
 
 /**
  * Signs in as demo@test.com, creating everything it is missing: the account (registered on the fly), a full profile
- * with a photo, bio and interests, and a completed values profile. Setup happens BEFORE the app signs in, so the app
- * opens straight on the Swipe screen instead of the profile form. On a second run it only logs in. The values
+ * with a photo, bio and interests, and a completed values profile. Each entry also resets the account to its first
+ * step (see resetDemo), so every presentation starts the same. Setup happens BEFORE the app signs in, so the app
+ * opens straight on the Swipe screen instead of the profile form.  The values
  * interview calls the AI once, so it is waited for only briefly: if it is slow or fails the demo still opens (the swipe
  * screen then shows its normal "take the interview" banner).
  */
@@ -109,10 +113,12 @@ export async function enterDemoMode(deps: EnterDemoDeps): Promise<void> {
     }
     await deps.saveTokens(session.tokens);
 
-    if (!(await deps.getProfile())) {
-      deps.onStep?.("Creating the demo profile…");
-      await deps.createProfile(DEMO_PROFILE);
-    }
+    // Every entry starts from the same first step, even if the last demo ended without logging out (app killed,
+    // edited profile, leftover matches): wipe what the demo account did, then put the canonical profile back.
+    deps.onStep?.("Resetting the demo…");
+    await deps.resetDemo?.().catch(() => undefined); // an older server without the endpoint must not block the demo
+    await deps.createProfile(DEMO_PROFILE);
+    await deps.cacheMode?.(session.user.id, DEMO_PROFILE.mode ?? "friends").catch(() => undefined);
 
     const status = await deps.interviewStatus().catch(() => null);
     if (status && status.profile.status !== "completed") {

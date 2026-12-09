@@ -169,8 +169,9 @@ describe("enterDemoMode", () => {
       register: vi.fn(async () => (calls.push("register"), session)),
       saveTokens: vi.fn(async () => void calls.push("saveTokens")),
       clearTokens: vi.fn(async () => void calls.push("clearTokens")),
-      getProfile: vi.fn(async () => (calls.push("getProfile"), {} as never)),
       createProfile: vi.fn(async () => void calls.push("createProfile")),
+      resetDemo: vi.fn(async () => void calls.push("reset")),
+      cacheMode: vi.fn(async () => void calls.push("cacheMode")),
       interviewStatus: vi.fn(async () => (calls.push("status"), done)),
       submitInterview: vi.fn(async () => (calls.push("submit"), {} as never)),
       signIn: vi.fn(async () => void calls.push("signIn")),
@@ -180,13 +181,22 @@ describe("enterDemoMode", () => {
     return { d, calls };
   }
 
-  it("an existing, complete demo account: just logs in", async () => {
+  it("an existing, complete demo account: logs in, resets to the first step, restores the profile", async () => {
     const { d, calls } = deps();
     await enterDemoMode(d);
     expect(d.login).toHaveBeenCalledWith({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
-    expect(calls).toEqual(["login", "saveTokens", "getProfile", "status", "signIn"]);
+    expect(calls).toEqual([
+      "login",
+      "saveTokens",
+      "reset",
+      "createProfile",
+      "cacheMode",
+      "status",
+      "signIn",
+    ]);
     expect(d.register).not.toHaveBeenCalled();
-    expect(d.createProfile).not.toHaveBeenCalled();
+    expect(d.createProfile).toHaveBeenCalledWith(DEMO_PROFILE);
+    expect(d.cacheMode).toHaveBeenCalledWith("u1", "friends");
     expect(d.submitInterview).not.toHaveBeenCalled();
   });
 
@@ -195,7 +205,6 @@ describe("enterDemoMode", () => {
       login: vi.fn(async () => {
         throw unauthorized;
       }),
-      getProfile: vi.fn(async () => null),
       interviewStatus: vi.fn(async () => (calls.push("status"), pending)),
     });
     await enterDemoMode(d);
@@ -211,11 +220,15 @@ describe("enterDemoMode", () => {
     expect(calls.indexOf("saveTokens")).toBeLessThan(calls.indexOf("signIn"));
   });
 
-  it("an account without a profile gets one", async () => {
-    const { d } = deps({ getProfile: vi.fn(async () => null) });
+  it("a failing reset (an older server without the endpoint) never blocks entering the demo", async () => {
+    const { d } = deps({
+      resetDemo: vi.fn(async () => {
+        throw Object.assign(new Error("Not found"), { status: 404 });
+      }),
+    });
     await enterDemoMode(d);
     expect(d.createProfile).toHaveBeenCalledTimes(1);
-    expect(d.register).not.toHaveBeenCalled();
+    expect(d.signIn).toHaveBeenCalledTimes(1);
   });
 
   it("a slow or failing AI never blocks entering the demo", async () => {
@@ -259,7 +272,6 @@ describe("enterDemoMode", () => {
     const steps: string[] = [];
     const { d } = deps({
       login: vi.fn(async () => Promise.reject(unauthorized)),
-      getProfile: vi.fn(async () => null),
       interviewStatus: vi.fn(async () => pending),
       onStep: (s) => steps.push(s),
     });
@@ -267,9 +279,30 @@ describe("enterDemoMode", () => {
     expect(steps).toEqual([
       "Signing in…",
       "Creating the demo account…",
-      "Creating the demo profile…",
+      "Resetting the demo…",
       "Completing the values profile…",
     ]);
+  });
+});
+
+describe("logging out of the demo", () => {
+  const readSrc = (rel: string) =>
+    fs
+      .readFileSync(path.join(__dirname, "..", rel), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+  const ctx = readSrc("demo/DemoContext.tsx");
+  it("resets the local demo state (Sarah first again, planner switch on default) when the user changes", () => {
+    expect(ctx).toMatch(
+      /useEffect\(\(\) => \{\s*setOverride\(null\);\s*setPartnerDone\(false\);\s*\}, \[userId\]\)/,
+    );
+  });
+  it("wipes the demo account on the server through a logout hook, only for the demo account", () => {
+    expect(ctx).toMatch(/if \(!active\) return;\s*return registerLogoutHook\(/);
+    expect(ctx).toMatch(/demoApi\.reset\(\)/);
+  });
+  it("the reset endpoint is the demo route", () => {
+    expect(readSrc("api/endpoints.ts")).toMatch(/"\/demo\/reset"/);
   });
 });
 
