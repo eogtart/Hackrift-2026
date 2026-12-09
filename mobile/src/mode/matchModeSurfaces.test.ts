@@ -49,13 +49,15 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     expect(src).toMatch(/matchedInText\(mode\)/);
     expect(src).toMatch(/color=\{theme\.primary\}/);
   });
-  it("the chat room bubbles and header pill use the match mode, with a safe fallback", () => {
+  it("the chat room resolves the match mode and label (bubbles follow the label), the header pill too", () => {
     const room = read("screens/ChatRoomScreen.tsx");
-    expect(room).toMatch(/themeFor\(useMatchMode\(matchId, route\.params\.matchMode\)\)/);
+    expect(room).toMatch(/useMatchMode\(matchId, route\.params\.matchMode\)/);
+    expect(room).toMatch(/useMatchLabel\(matchId, matchMode\)/);
+    expect(room).toMatch(/bubbleColorsFor\(label, matchMode\)/);
     expect(room).not.toMatch(/useTheme/);
     const stack = read("navigation/ChatStack.tsx");
     expect(stack).toMatch(/useMatchMode\(matchId, matchMode\)/);
-    // the pill is the shared label pill (preset emoji + colour, or the mode's colour for custom text); bubbles stay on the mode
+    // the pill is the shared label pill (preset emoji + colour, or the mode's colour for custom text); bubbles use the same label colour
     expect(stack).toMatch(/useMatchLabel\(matchId, mode\)/);
     expect(stack).toMatch(/<ChatLabelPill label=\{label\} mode=\{mode\} \/>/);
   });

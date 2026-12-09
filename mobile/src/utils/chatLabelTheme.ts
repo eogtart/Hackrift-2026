@@ -50,8 +50,8 @@ export const darkenForText = (primary: string) => mix(primary, [0, 0, 0], 0.45);
 /**
  * How a chat's label looks, the same in the chat list, the chat header and the Edit Label sheet. Presets match
  * case-insensitively after trimming ("  study buddy " is Study Buddy) and show their emoji and colour; any other text
- * is shown as typed in the colour of the chat's mode. Pure: no React, no theme context. (The chat bubbles are NOT
- * coloured by this: they follow the match's mode only.)
+ * is shown as typed in the colour of the chat's mode. Pure: no React, no theme context. (The chat bubbles use the same
+ * accent, see `bubbleColorsFor`.)
  */
 export function getChatLabelBadge(
   label: string | null | undefined,
@@ -72,4 +72,38 @@ export function getChatLabelBadge(
     borderColor: primary,
     isPreset: !!preset,
   };
+}
+
+export interface BubbleColors {
+  /** Background of the sent bubbles and the send button: the label's accent, darkened until white text reads on it. */
+  bubble: string;
+  /** Text and icon on `bubble` (always white). */
+  onBubble: string;
+  /** Soft wash for the chat background and notices. */
+  tint: string;
+  /** The label's accent, for notice text and borders. */
+  accent: string;
+}
+
+const luminance = (hex: string) => {
+  const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const [r, g, b] = hexToRgb(hex);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+/** WCAG contrast ratio of white text on `bg`. */
+const whiteContrast = (bg: string) => 1.05 / (luminance(bg) + 0.05);
+
+/**
+ * Chat bubble colours follow the chat's LABEL (Study Buddy green, Hangout purple, Friend blue, Dating pink); a custom
+ * label uses the chat's mode colour. The accent is darkened in small steps until white text on it has 4.5:1 contrast
+ * (WCAG AA), so `#4CAF50` becomes a deeper green rather than a washed-out bubble. Pure.
+ */
+export function bubbleColorsFor(label: string | null | undefined, matchMode: Mode): BubbleColors {
+  const { primary } = getChatLabelBadge(label, matchMode);
+  let bubble = primary;
+  for (let i = 0; i < 40 && whiteContrast(bubble) < 4.5; i++) bubble = mix(bubble, [0, 0, 0], 0.04);
+  return { bubble, onBubble: "#FFFFFF", tint: tintOf(primary), accent: primary };
 }

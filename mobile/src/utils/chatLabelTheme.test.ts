@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LABEL_PRESETS } from "@hackrift/shared";
-import { LABEL_PRESET_STYLES, getChatLabelBadge } from "./chatLabelTheme";
+import { LABEL_PRESET_STYLES, bubbleColorsFor, getChatLabelBadge } from "./chatLabelTheme";
 
 const channel = (v: number) => {
   const c = v / 255;
@@ -106,5 +106,40 @@ describe("getChatLabelBadge styling", () => {
     expect(getChatLabelBadge("Hangout", "friends")).toEqual(
       getChatLabelBadge("Hangout", "friends"),
     );
+  });
+});
+
+describe("bubbleColorsFor", () => {
+  it("follows the label, not the chat's mode", () => {
+    expect(bubbleColorsFor("Study Buddy", "dating").accent).toBe("#4CAF50");
+    expect(bubbleColorsFor("Hangout", "friends").accent).toBe("#9C27B0");
+    expect(bubbleColorsFor("Friend", "dating").accent).toBe("#1E90FF");
+    expect(bubbleColorsFor("Dating", "friends").accent).toBe("#FF4B6B");
+  });
+  it("a custom, blank or missing label uses the mode colour", () => {
+    expect(bubbleColorsFor("Gym Bro", "dating").accent).toBe("#FF4B6B");
+    expect(bubbleColorsFor("Gym Bro", "friends").accent).toBe("#1E90FF");
+    expect(bubbleColorsFor(null, "friends").accent).toBe("#1E90FF");
+    expect(bubbleColorsFor("  ", "dating").accent).toBe("#FF4B6B");
+  });
+  it("matches presets case-insensitively", () => {
+    expect(bubbleColorsFor(" study buddy ", "friends").accent).toBe("#4CAF50");
+  });
+  it("white text on every bubble has at least 4.5:1 contrast", () => {
+    for (const l of [...LABEL_PRESETS, "Gym Bro"]) {
+      for (const mode of ["friends", "dating"] as const) {
+        const c = bubbleColorsFor(l, mode);
+        expect(contrast(c.onBubble, c.bubble), `${l}/${mode}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+  it("stays the same hue family: the bubble is the accent darkened, never lighter", () => {
+    const c = bubbleColorsFor("Study Buddy", "friends");
+    expect(c.bubble).not.toBe(c.accent);
+    expect(luminance(c.bubble)).toBeLessThan(luminance(c.accent));
+    expect(c.bubble).toMatch(/^#[0-9A-F]{6}$/);
+  });
+  it("the background tint is light", () => {
+    expect(luminance(bubbleColorsFor("Hangout", "friends").tint)).toBeGreaterThan(0.8);
   });
 });

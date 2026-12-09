@@ -38,8 +38,8 @@ import { useChatStore, useOpenMatch } from "../chat/ChatStore";
 import { Button, Centered } from "../components/ui";
 import { waitForConnect } from "../socket/connectivity";
 import { emitAck, useSocket } from "../socket/SocketContext";
-import { themeFor } from "../mode/modeTheme";
-import { useMatchMode } from "../mode/useMatchMode";
+import { bubbleColorsFor } from "../utils/chatLabelTheme";
+import { useMatchLabel, useMatchMode } from "../mode/useMatchMode";
 import { systemMessageText } from "@hackrift/shared";
 import type { ViewProfileParams } from "../profile/viewProfileLogic";
 import { colors, spacing } from "../theme";
@@ -65,9 +65,14 @@ const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(3
 
 export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "ChatRoom"> }) {
   const { matchId, otherUserId } = route.params;
-  // Sent bubbles use the MATCH's colour (a string, so renderItem is stable), whatever mode the user is in now.
-  const matchTheme = themeFor(useMatchMode(matchId, route.params.matchMode));
-  const { primary, tint } = matchTheme;
+  // Bubbles, send button and background wash follow the chat's LABEL colour (live: the label can change while open).
+  const matchMode = useMatchMode(matchId, route.params.matchMode);
+  const label = useMatchLabel(matchId, matchMode);
+  const {
+    bubble: primary,
+    tint,
+    accent,
+  } = useMemo(() => bubbleColorsFor(label, matchMode), [label, matchMode]);
   const { user } = useAuth();
   const me = user!.id;
   const partnerName =
@@ -226,7 +231,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
       if (item.type === "system") {
         return (
           <View style={styles.noticeRow} testID="system-message">
-            <Text style={[styles.noticeText, { color: primary, backgroundColor: tint }]}>
+            <Text style={[styles.noticeText, { color: accent, backgroundColor: tint }]}>
               {systemMessageText(item.text, partnerName)}
             </Text>
           </View>
@@ -254,7 +259,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
         </View>
       );
     },
-    [me, readId, retry, primary, tint, partnerName],
+    [me, readId, retry, primary, tint, accent, partnerName],
   );
 
   if (loading) {
@@ -275,7 +280,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: tint }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={headerHeight}
     >
