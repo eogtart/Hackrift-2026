@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { colors } from "../theme";
 import {
   matchedInText,
   positiveActionLabel,
@@ -60,6 +61,23 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     // the pill is the shared label pill (preset emoji + colour, or the mode's colour for custom text); bubbles use the same label colour
     expect(stack).toMatch(/useMatchLabel\(matchId, mode\)/);
     expect(stack).toMatch(/<ChatLabelPill label=\{label\} mode=\{mode\} \/>/);
+  });
+  it("only the sent bubbles and send button take the label colour; background, received bubbles and notices are neutral", () => {
+    const room = read("screens/ChatRoomScreen.tsx");
+    // sent: dynamic label colour
+    expect(room).toMatch(/mine \? \{ backgroundColor: primary \} : styles\.bubbleTheirs/);
+    expect(room).toMatch(/styles\.sendBtn, \{ backgroundColor: primary \}/);
+    // container, received bubbles and notices: fixed theme colours
+    expect(room).toMatch(/KeyboardAvoidingView\s+style=\{styles\.flex\}/);
+    expect(room).toMatch(/flex: \{ flex: 1, backgroundColor: colors\.bg \}/);
+    expect(room).toMatch(/bubbleTheirs: \{ backgroundColor: colors\.chip \}/);
+    expect(room).toMatch(/style=\{styles\.noticeText\}/);
+    expect(colors.bg).toBe("#ffffff");
+    expect(colors.chip).toBe("#f1f1f5");
+    // nothing neutral is derived from the label
+    expect(room).not.toMatch(/tint|accent/);
+    // the header stays default (white); only the pill is label-coloured
+    expect(read("navigation/ChatStack.tsx")).not.toMatch(/headerStyle/);
   });
   it("the chat list shows a badge per match and the swipe screen labels the button by mode", () => {
     expect(read("screens/ChatListScreen.tsx")).toMatch(

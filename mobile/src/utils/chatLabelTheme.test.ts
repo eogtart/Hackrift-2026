@@ -139,7 +139,11 @@ describe("bubbleColorsFor", () => {
     expect(luminance(c.bubble)).toBeLessThan(luminance(c.accent));
     expect(c.bubble).toMatch(/^#[0-9A-F]{6}$/);
   });
-  it("the background tint is light", () => {
-    expect(luminance(bubbleColorsFor("Hangout", "friends").tint)).toBeGreaterThan(0.8);
+  it("exposes only sent-bubble colours: no background tint to wash the screen with", () => {
+    expect(Object.keys(bubbleColorsFor("Hangout", "friends")).sort()).toEqual([
+      "accent",
+      "bubble",
+      "onBubble",
+    ]);
   });
 });

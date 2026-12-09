@@ -79,9 +79,7 @@ export interface BubbleColors {
   bubble: string;
   /** Text and icon on `bubble` (always white). */
   onBubble: string;
-  /** Soft wash for the chat background and notices. */
-  tint: string;
-  /** The label's accent, for notice text and borders. */
+  /** The label's own accent, before darkening. */
   accent: string;
 }
 
@@ -105,5 +103,5 @@ export function bubbleColorsFor(label: string | null | undefined, matchMode: Mod
   const { primary } = getChatLabelBadge(label, matchMode);
   let bubble = primary;
   for (let i = 0; i < 40 && whiteContrast(bubble) < 4.5; i++) bubble = mix(bubble, [0, 0, 0], 0.04);
-  return { bubble, onBubble: "#FFFFFF", tint: tintOf(primary), accent: primary };
+  return { bubble, onBubble: "#FFFFFF", accent: primary };
 }

@@ -65,14 +65,11 @@ const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(3
 
 export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "ChatRoom"> }) {
   const { matchId, otherUserId } = route.params;
-  // Bubbles, send button and background wash follow the chat's LABEL colour (live: the label can change while open).
+  // Only the SENT bubbles and the send button follow the chat's LABEL colour (live: the label can change while open).
+  // The screen background, received bubbles and notices stay neutral.
   const matchMode = useMatchMode(matchId, route.params.matchMode);
   const label = useMatchLabel(matchId, matchMode);
-  const {
-    bubble: primary,
-    tint,
-    accent,
-  } = useMemo(() => bubbleColorsFor(label, matchMode), [label, matchMode]);
+  const { bubble: primary } = useMemo(() => bubbleColorsFor(label, matchMode), [label, matchMode]);
   const { user } = useAuth();
   const me = user!.id;
   const partnerName =
@@ -231,9 +228,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
       if (item.type === "system") {
         return (
           <View style={styles.noticeRow} testID="system-message">
-            <Text style={[styles.noticeText, { color: accent, backgroundColor: tint }]}>
-              {systemMessageText(item.text, partnerName)}
-            </Text>
+            <Text style={styles.noticeText}>{systemMessageText(item.text, partnerName)}</Text>
           </View>
         );
       }
@@ -259,7 +254,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
         </View>
       );
     },
-    [me, readId, retry, primary, tint, accent, partnerName],
+    [me, readId, retry, primary, partnerName],
   );
 
   if (loading) {
@@ -280,7 +275,7 @@ export function ChatRoomScreen({ route }: { route: RouteProp<ChatStackParams, "C
 
   return (
     <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: tint }]}
+      style={styles.flex}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={headerHeight}
     >
@@ -335,6 +330,8 @@ const styles = StyleSheet.create({
   noticeRow: { alignItems: "center", marginVertical: spacing.md, paddingHorizontal: spacing.md },
   noticeText: {
     textAlign: "center",
+    color: colors.muted,
+    backgroundColor: colors.chip,
     fontSize: 13,
     fontWeight: "700",
     paddingVertical: 8,
