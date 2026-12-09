@@ -6,6 +6,12 @@ const MAX_AGE_YEARS = 100;
 /** Earliest date the picker offers (1 January 1970). */
 export const MIN_BIRTHDATE_PICK = new Date(1970, 0, 1);
 
+/** min / max attributes ("YYYY-MM-DD") for the browser's <input type="date">. */
+export const webDateBounds = (now: Date, earliest: Date = MIN_BIRTHDATE_PICK) => ({
+  min: formatLocalDate(earliest),
+  max: formatLocalDate(now),
+});
+
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 
 /**

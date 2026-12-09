@@ -1,10 +1,12 @@
 // Renders assets/logo.svg into the real PNGs Expo needs. Run: npm run assets -w @hackrift/mobile
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 
-const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const assets = join(root, "assets");
+const publicDir = join(root, "public"); // copied as-is into the web build
 const svg = readFileSync(join(assets, "logo.svg"), "utf8");
 const BG = /<rect id="bg"[^>]*\/>/;
 const MARK = /<g id="mark"/;
@@ -29,7 +31,13 @@ const targets = [
   // Splash: transparent mark; blue comes from the splash backgroundColor.
   ["splash-icon.png", 1024, { background: false, scale: 0.9 }],
   ["favicon.png", 48, { background: true, scale: 1 }],
+  // PWA (web app manifest, add to home screen). Maskable icons get extra padding: platforms crop them to a circle/squircle.
+  ["../public/icon-192.png", 192, { background: true, scale: 1 }],
+  ["../public/icon-512.png", 512, { background: true, scale: 1 }],
+  ["../public/icon-maskable-512.png", 512, { background: true, scale: 0.8 }],
+  ["../public/apple-touch-icon.png", 180, { background: true, scale: 1 }],
 ];
+mkdirSync(publicDir, { recursive: true });
 
 for (const [file, size, opts] of targets) {
   const png = new Resvg(variant(opts), { fitTo: { mode: "width", value: size } }).render().asPng();

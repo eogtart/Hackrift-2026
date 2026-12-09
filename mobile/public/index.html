@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+    />
+    <title>%WEB_TITLE%</title>
+    <!-- PWA: installable on phones and desktops. The theme-color meta tag is added from app.json (web.themeColor). -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="KakiCampus" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- The react-native-web recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        background: #ffffff;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* On a laptop or tablet show the app as a phone-sized column in the middle instead of stretching it edge to edge. */
+      @media (min-width: 600px) {
+        body {
+          background: #eef0f5;
+        }
+        #root {
+          max-width: 480px;
+          margin: 0 auto;
+          background: #ffffff;
+          box-shadow: 0 0 40px rgba(20, 20, 26, 0.14);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to run KakiCampus.</noscript>
+    <div id="root"></div>
+    <script>
+      // Offline-tolerant app shell. Needs https (or localhost); silently skipped otherwise.
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/sw.js").catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>

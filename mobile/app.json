@@ -45,7 +45,18 @@
       "backgroundColor": "#1E90FF"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "KakiCampus",
+      "shortName": "KakiCampus",
+      "description": "Find friends and dates on campus.",
+      "themeColor": "#1E90FF",
+      "backgroundColor": "#ffffff",
+      "display": "standalone",
+      "orientation": "portrait",
+      "startUrl": "/",
+      "lang": "en"
     },
     "extra": {
       "eas": {

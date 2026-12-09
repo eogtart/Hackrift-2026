@@ -114,7 +114,7 @@ export function BirthdatePickerField({
 
 const styles = StyleSheet.create({
   field: { marginBottom: spacing.md },
-  label: { fontSize: 14, fontWeight: "700", color: colors.text, marginBottom: spacing.xs },
+  label: { fontSize: 13, fontWeight: "600", color: colors.muted, marginBottom: spacing.xs },
   input: {
     minHeight: 48,
     flexDirection: "row",

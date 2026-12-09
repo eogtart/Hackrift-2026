@@ -2,7 +2,8 @@ import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { MAX_PHOTOS } from "@hackrift/shared";
-import { appendPhoto, canAddPhoto, photoDataUri } from "../profile/profileEditLogic";
+import { pickedPhotoToDataUri } from "../profile/pickedPhoto";
+import { appendPhoto, canAddPhoto } from "../profile/profileEditLogic";
 import { colors, spacing } from "../theme";
 import { Button } from "./ui";
 
@@ -76,7 +77,7 @@ export function PhotoListEditor({
         base64: true,
       });
       if (res.canceled) return;
-      const uri = res.assets[0] ? photoDataUri(res.assets[0]) : null;
+      const uri = res.assets[0] ? await pickedPhotoToDataUri(res.assets[0]) : null;
       if (!uri) return setLocalError("Could not read that photo. Please try another.");
       setLocalError(null);
       onChange(appendPhoto(photos, uri));

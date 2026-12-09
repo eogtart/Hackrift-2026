@@ -76,6 +76,8 @@ const DATA_URI_TYPES = new Set([
 export interface PickedAsset {
   base64?: string | null;
   mimeType?: string | null;
+  /** On the web the picker also gives a data: URI here. */
+  uri?: string | null;
 }
 
 /**

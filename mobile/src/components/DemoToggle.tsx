@@ -18,6 +18,8 @@ export function DemoToggle({
         onValueChange={onChange}
         trackColor={{ true: colors.ai, false: colors.border }}
         thumbColor="#FFFFFF"
+        // react-native-web draws the "on" thumb with its own prop (teal by default)
+        {...({ activeThumbColor: "#FFFFFF" } as object)}
         style={styles.switch}
       />
     </View>

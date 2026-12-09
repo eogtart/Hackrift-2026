@@ -1,0 +1,17 @@
+[build]
+  command = "npm run build:shared && npm run build:web -w @hackrift/mobile"
+  publish = "mobile/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# One-page app: every path serves index.html (the static file itself still wins when it exists).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
