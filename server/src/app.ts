@@ -3,7 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
-import { isOriginAllowed } from "./config/cors";
+import { allowedOrigins, createCorsOptions } from "./config/cors";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { errorHandler, notFoundHandler } from "./middleware/error";
@@ -28,12 +28,11 @@ export function createApp() {
     }),
   );
   app.use(helmet());
-  app.use(
-    cors({
-      // Native Expo builds send no Origin header, so they pass; browsers (Expo web) must be listed.
-      origin: (origin, cb) => cb(null, isOriginAllowed(origin)),
-    }),
-  );
+  // CORS must run before every route. The explicit OPTIONS handler answers preflights itself (204 plus the
+  // Access-Control-* headers) so they can never fall through to a route, the rate limiter or a 404.
+  const corsOptions = createCorsOptions(allowedOrigins);
+  app.options("*", cors(corsOptions));
+  app.use(cors(corsOptions));
   app.use(express.json({ limit: "10mb" }));
 
   app.use(healthRouter);

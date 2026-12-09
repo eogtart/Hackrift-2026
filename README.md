@@ -1,176 +1,275 @@
-# KakiCampus
+<p align="center">
+  <img src="mobile/assets/icon.png" alt="KakiCampus logo" width="96" height="96" />
+</p>
 
-Matchmaking mobile app for Singapore university students.
-TypeScript monorepo (npm workspaces): Expo (React Native) + Express + MongoDB.
+<h1 align="center">KakiCampus</h1>
 
-```
-shared/   Zod schemas, types, constants, AI service contracts (Phases 2-3)
-server/   Express API, Mongoose models, services, scripts, tests
-mobile/   Expo app shell (no screens yet)
-docs/     PDPA.md, DEPLOY.md
-```
+<p align="center">
+  <em>Swipe for a study buddy. Swipe for a date. Let AI pick the spot.</em>
+</p>
 
-## Prerequisites
+<p align="center">
+  <a href="https://github.com/eogtart/Hackrift-2026/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eogtart/Hackrift-2026/actions/workflows/ci.yml/badge.svg" /></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-400%2B%20server%20%7C%20395%20mobile-brightgreen" />
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
+  <img alt="Android, iOS, Web" src="https://img.shields.io/badge/runs%20on-Android%20%7C%20iOS%20%7C%20Web%20PWA-1E90FF" />
+</p>
 
-Node >= 20, npm >= 10, Docker (for local MongoDB).
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#try-the-demo">Try the demo</a> ·
+  <a href="#how-its-built">How it's built</a> ·
+  <a href="#api-cheat-sheet">API</a> ·
+  <a href="#ship-it">Deploy</a>
+</p>
 
-## Local setup
+---
+
+KakiCampus is a campus social app for university students in Singapore, made for HackRift 2026. _Kaki_ is Singlish for "friend", and the app covers both kinds of meeting up: a **Friends** mode (blue) and a **Dating** mode (pink). You swipe, match, chat live, and when it's time to actually meet, an AI planner suggests somewhere to go.
+
+It ships as an Android/iOS app and as an installable web app, so anyone can try it from a link.
+
+> **Heads up:** this is a hackathon prototype. AI-suggested venues come from a language model rather than a places database and can be wrong. All seeded and demo people are fictional.
+
+## At a glance
+
+|               |                                                                                 |
+| ------------- | ------------------------------------------------------------------------------- |
+| **For**       | University students in Singapore (18+)                                          |
+| **Modes**     | Friends (anyone) and Dating (mutual gender preference), switchable with one tap |
+| **Matching**  | Swipe deck, weekly swipe allowance, optional values-based compatibility score   |
+| **Talking**   | One real-time chat per pair, coloured labels, offline catch-up                  |
+| **AI**        | Gemini scores a 5-question values interview and suggests hangout or date spots  |
+| **Platforms** | Android, iOS and the browser (PWA) from a single Expo codebase                  |
+| **Stack**     | Expo 52 · React Native · Express · MongoDB · Socket.io · Zod · TypeScript       |
+
+## What you can do
+
+**Find people**
+
+- Swipe cards with drag gestures and a confetti match moment.
+- Narrow the deck by university, year (Year 1-4 or Graduate), course and shared interests.
+- Take the values interview to see a "NN% Values Match" on each card.
+
+**Talk to them**
+
+- Live chat with read receipts, retry on failure and an unread badge.
+- Tag a chat as Friend 🤝, Dating ❤️, Study Buddy 📚, Hangout 🥳 or anything you type.
+- Match the same person in the other mode and the _same_ chat upgrades, with a system message and a new colour theme.
+- Unmatch or view a full profile from the chat menu.
+
+**Meet them**
+
+- Ask the AI planner in plain English ("quiet cafe with power outlets near Kent Ridge") and get three or four places, with prices and a short why.
+
+**Make it yours**
+
+- Upload photos from your gallery (or keep the default avatar), add up to 15 custom interest tags, pick your birth date from a calendar.
+
+**Stay in control**
+
+- Consent recorded at sign-up, a one-tap JSON data export and account erasure.
+
+## Quick start
+
+You need Node 20+, npm 10+, Docker, and (for the AI features) a Gemini key from [Google AI Studio](https://aistudio.google.com/).
 
 ```bash
+git clone https://github.com/eogtart/Hackrift-2026.git
+cd Hackrift-2026
 npm install
-cp .env.example .env              # first time only; defaults work, secrets are dev placeholders
+
+cp .env.example .env              # then paste your GEMINI_API_KEY
 cp mobile/.env.example mobile/.env
-npm run db:up                     # docker compose up: MongoDB on :27017
-npm run dev:server                # API on http://localhost:4000
-npm run dev:mobile                # Expo dev server (separate terminal)
+
+npm run db:up                     # MongoDB in Docker, port 27017
+npm run dev:server                # API at http://localhost:4000
+npm run dev:mobile                # Expo dev server (second terminal)
+npm run seed:test-users -w @hackrift/server   # optional: 20 fictional students
 ```
 
-**After pulling changes, run `npm run env:sync`.** `.env` is git-ignored, so it does not pick up new variables on its own.
-`env:sync` appends any keys that are new in `.env.example` to your `.env` and never overwrites existing values (required keys with
-no default come back empty with a `# TODO: fill` marker; optional keys that are commented out in the example are skipped).
-`npm run dev` and `npm start` run an env check first and stop with a clear message naming any missing required variable
-(`MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`). `npm run env:check` runs it on its own. Real environment variables count
-as well as `.env`, so deployed environments need no file.
+Want the browser version? `npm run web -w @hackrift/mobile` for a dev server, or `npm run build:web -w @hackrift/mobile` for a static build in `mobile/dist`.
 
-`shared` compiles to `shared/dist`; the scripts build it first. Re-run `npm run build:shared` after editing it.
-On a physical device, set `EXPO_PUBLIC_API_URL` to your machine's LAN IP.
+<details>
+<summary><strong>Environment variables</strong></summary>
 
-## Checks
+| Variable                                  | What it does                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `MONGODB_URI`                             | **Required.** Mongo connection string                                        |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | **Required.** 32+ characters each, and different from each other             |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`          | AI features; the model defaults to `gemini-3.5-flash`                        |
+| `ALLOWED_ORIGINS`                         | Browser origins allowed by CORS (needed for the web app)                     |
+| `TRUST_PROXY`                             | `0` locally, `1` behind Render or Fly, so rate limiting sees real client IPs |
+| `UNLIMITED_SWIPES`                        | `true` lifts the weekly swipe cap for testing (refused in production)        |
+| `EXPO_PUBLIC_API_URL`                     | Where the app finds the API; use your LAN IP on a physical phone             |
+| `EXPO_PUBLIC_DEMO_MODE`                   | `true` shows the "Enter Demo Mode" button in that build                      |
 
-| Command                                  | What it does                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------ |
-| `npm run lint` / `lint:fix`              | ESLint (flat config, typescript-eslint) across all packages                    |
-| `npm run format` / `format:check`        | Prettier                                                                       |
-| `npm run typecheck`                      | `tsc` for shared, server (incl. scripts/tests), mobile                         |
-| `npm test`                               | Vitest + supertest integration tests on `mongodb-memory-server` (no Docker)    |
-| `npm run smoke`                          | Auth lifecycle against a **running** server + DB (needs `db:up`, `dev:server`) |
-| `npm run test:quota -w @hackrift/server` | Swipe quota + SGT reset against the local DB, in-process                       |
+`.env` is git-ignored, so after pulling run `npm run env:sync`. It adds any new keys from `.env.example` and never overwrites yours. `npm run dev` also checks for missing required variables and tells you which.
 
-The first `npm test` downloads a MongoDB binary (cached afterwards). A husky pre-commit hook runs lint-staged (eslint + prettier) and the typecheck.
-CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests, then the smoke test against a `mongo:7` service container.
+The Android emulator reaches your computer at `10.0.2.2` (the default). `shared/` compiles to `shared/dist`; the dev scripts build it for you, but run `npm run build:shared` after editing it by hand.
 
-## API (`/api/v1`, errors are `{ "error": { "code", "message", "details?" } }`)
+</details>
 
-| Method | Path              | Notes                                                                                                                           |
-| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`         | Outside the prefix; 503 if DB is down                                                                                           |
-| POST   | `/auth/register`  | `{email, password(10+), pdpaConsent: true}`; user + tokens                                                                      |
-| POST   | `/auth/login`     | user + tokens                                                                                                                   |
-| POST   | `/auth/refresh`   | Rotates the refresh token; reuse revokes the family                                                                             |
-| POST   | `/auth/logout`    | 204, idempotent                                                                                                                 |
-| GET    | `/me`             | Current user                                                                                                                    |
-| GET    | `/me/data-export` | PDPA access request (JSON attachment)                                                                                           |
-| DELETE | `/me`             | PDPA erasure: soft delete + anonymise (see `docs/PDPA.md`)                                                                      |
-| POST   | `/profile`        | Create or replace your profile (201 / 200). Age >= 18, `interests[]`, `photos[]` (URLs)                                         |
-| GET    | `/profile/me`     | Your profile (+ `age`, `profileComplete`); 404 until created                                                                    |
-| PUT    | `/profile/me`     | Partial update                                                                                                                  |
-| GET    | `/swipes/deck`    | Up to 10 eligible profiles + quota. 403 `PROFILE_INCOMPLETE` until displayName, birthDate, gender, university and a photo exist |
-| POST   | `/swipes`         | `{targetUserId, direction: "left"\|"right"}` -> `{swipe, isMatch, matchId?, quota}`; 3/week per user, **429** when exceeded     |
-| GET    | `/swipes/quota`   | `{limit, used, remaining, resetsAt}`                                                                                            |
+<details>
+<summary><strong>Seed data and push notifications</strong></summary>
 
-Rate limits: `/auth/*` is per IP per 15 min with a per-`NODE_ENV` default (**development 100, test 1000, production 10**); `/swipes` is 20 req / min per user.
-Precedence: explicit `AUTH_RATE_LIMIT_MAX` env var > `NODE_ENV` default. The smoke script prints a hint if it ever gets a 429.
+`seed:test-users` **wipes the database**, then creates ten men and ten women (`male1@test.com` to `male10@test.com`, `female1` to `female10`), half in each mode, with completed profiles, values scores and 600x600 portraits. It prints every email, the shared dev password and each photo URL. Register again afterwards to use your own account.
 
-## Mobile app (Phase 2)
+Android push needs an Expo development build on a real device (not Expo Go), a Firebase `google-services.json` and an EAS project id. Without them the app just logs a warning; swiping and chat are unaffected.
 
-Expo + React Navigation bottom tabs: **Swipe**, **Chat** and **Profile**. Sign up / log in first (PDPA consent switch on sign-up).
+</details>
 
-- **Profile:** form validated with the shared `profileSchema`, chip pickers (gender, interested in, university, interests), 18+ birth date, and a placeholder "add random photo" button (picsum.photos URLs; real uploads come later). A photo is required before swiping.
-- **Swipe:** loads `GET /swipes/deck`, shows a card (photos, name, age, uni, course, bio, interests) with Like / Pass buttons, "X swipes left this week", a clear "out of swipes" state, and a match modal when `isMatch` is true. Swipe gestures (Reanimated) are not implemented; the buttons are the interaction.
-- **Auth/API:** tokens are kept in `expo-secure-store`; the fetch client refreshes on 401 with a single-flight queue, so concurrent 401s trigger one refresh. A rejected refresh signs the user out.
-- Android emulator reaches the host API at `10.0.2.2` (default); on a physical device set `EXPO_PUBLIC_API_URL` in `mobile/.env` to your machine's LAN IP.
+## Try the demo
 
-## Chat (Phase 3)
+Run a development build, or any build made with `EXPO_PUBLIC_DEMO_MODE=true`. This is made for screen recordings, so nothing waits on the network or on Gemini.
 
-Matched users chat in real time. REST serves the chat list and history, socket.io carries live messages, typing of the protocol is in
-`shared/src/schemas/chat.ts` and the full event reference is in [`docs/CHAT.md`](docs/CHAT.md).
+1. On the login screen, tap **Enter Demo Mode**. It signs in as the demo account (creating and filling in the profile the first time) and lands on **Swipe**.
+2. The first card is always **Sarah, 21, NTU, 92% Values Match**. Swipe right and the confetti match modal appears at once. No request is made and no swipe is used.
+3. Tap **Ask AI**. The **Demo Mode** switch in the header is already on: choose a starter chip, watch a two-second "thinking" spinner, and get a ready-made answer such as _The Book Cafe (Somerset)_.
+4. Flip the mode pill between Friends and Dating to show the colour change.
+5. Log in as a seeded user such as `female1@test.com` to show real swiping, chat, labels and unmatch.
 
-| Method | Path                                      | Notes                                                                                          |
-| ------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| GET    | `/matches`                                | Active matches with the other user's name/photo/university, last message preview, unread count |
-| GET    | `/matches/:matchId/messages?before&limit` | Cursor-paginated history, newest first (404 for non-members)                                   |
+The demo code is compiled in only when the flag is set (or in development), so ordinary production builds don't contain it. The planner's venue details in demo mode are illustrative.
 
-Socket events: `joinRoom`, `leaveRoom`, `sendMessage`, `markAsRead` (client to server) and `newMessage`, `messagesRead` (server to client). Connect with the JWT access
-token in `handshake.auth.token`. In the app, the **Chat** tab lists matches with live previews and an unread badge, and opens a room with optimistic sends, retry and a
-"Read" indicator. `EXPO_PUBLIC_SOCKET_URL` is optional (defaults to the API origin).
+## How it's built
 
-## AI date planner (Phase 4)
+```mermaid
+flowchart LR
+    subgraph App["Expo app: one codebase"]
+      N["Android / iOS"]
+      W["Web PWA"]
+    end
+    App -- "REST + JWT" --> API
+    App -- "Socket.io" --> API
+    subgraph Backend["Express API on Node 20"]
+      API["Routes, Zod validation"] --> SVC["Services"]
+    end
+    SVC --> DB[("MongoDB")]
+    SVC -- "key stays on server" --> AI["Google Gemini"]
+    SVC --> PUSH["Expo push"]
+    SH[["shared/: Zod schemas and types"]] -.-> App
+    SH -.-> Backend
+```
 
-`POST /api/v1/recommend` asks Google Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`, low thinking, JSON schema output) for 3-4 date spots in
-Singapore. The key is **server-only** (`GEMINI_API_KEY`, required outside tests; the app never sees it).
+The app and the server import the same Zod schemas from `shared/`, so a request can't mean one thing on the phone and another on the server.
 
-| Method | Path                 | Notes                                                                                                                                  |
-| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/recommend`         | `{prompt}` (5-500 chars) -> `{places: PlaceCard[], remainingToday, resetsAt}`. **5 per user per day**, resets 00:00 SGT; **429** after |
-| GET    | `/recommend/quota`   | `{limit, used, remaining, resetsAt}`                                                                                                   |
-| GET    | `/recommend/history` | `?limit=1..50` your saved answers, newest first                                                                                        |
+| Layer   | Choices                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------ |
+| App     | Expo SDK 52, React Native 0.76, React Navigation, Reanimated, `react-native-web` for the PWA           |
+| Server  | Express 4, Socket.io 4, Mongoose 8, Helmet, `express-rate-limit`                                       |
+| Auth    | argon2id hashes; 15-minute access token and a 30-day rotating refresh token with reuse detection       |
+| AI      | Gemini with JSON-schema output, re-checked against Zod before anything is saved or shown               |
+| Data    | MongoDB (Docker locally, Atlas in production); tokens in the device keychain, or `localStorage` on web |
+| Tooling | npm workspaces, strict TypeScript, ESLint, Prettier, Vitest, husky, GitHub Actions                     |
 
-A request that fails (Gemini busy or unreachable, malformed answer) is refunded and returns 503 `AI_BUSY` or 502 `AI_UNAVAILABLE` / `AI_BAD_RESPONSE`. Validation errors cost nothing.
-Model output is re-validated against the shared Zod schema before anything is saved. Venues come from the model, not a places database, so details can be wrong (the app says so).
-In the app, tap **Ask AI** on the Swipe tab or the Chat list.
+**Decisions worth knowing about**
 
-## Values interview and compatibility (Phase 6)
+- **No cron jobs for quotas.** The swipe allowance (3 per week, resetting Monday 00:00 SGT), the planner (5 per day) and the interview (2 per day) are worked out when read, from an atomic counter. Failed AI calls are refunded.
+- **One match per pair, enforced by the database.** A unique `pairKey` index guarantees it, and an idempotent start-up merge (`matchMerge.ts`) folds any older duplicates into the newest match without losing a message.
+- **Deck eligibility.** Not you, not deleted, not already swiped, an active profile with a photo, and in Dating mode matching preferences both ways. Everyone gets a random 10, or the 10 best compatibility scores from a pool of 200 if they took the interview.
+- **Browser fallbacks that don't touch native builds.** Metro picks `*.web.ts(x)` files on the web only, which is how storage, push, the date picker and photo handling differ there.
 
-Users answer 5 scenario questions (`GET /api/v1/interview/questions`); `POST /api/v1/interview/submit` has Gemini score five traits (family, ambition, openness, adventurousness, stability; integers 1-100) and write a 1-2 sentence summary.
-**2 submissions per user per SGT day** (429 on the 3rd, a failed AI call is refunded); `GET /api/v1/interview/me` returns the profile (pending until completed) and the remaining attempts.
+**Safety and privacy**
 
-`GET /api/v1/swipes/deck` ranks candidates by `compatibilityScore = round(mean over the 5 traits of (100 - |u_k - c_k|))` when you have completed the interview: it scores a random pool of up to 200 eligible candidates and returns the best 10,
-scored first (highest to lowest), then people without a completed interview (`compatibilityScore: null`). Without a completed profile the deck is a random sample, as before. Only the number is shared, never anyone's traits or answers.
-In the app, a banner on the Swipe tab (and the Profile screen) opens the interview, and cards show a "NN% Values Match" badge.
+- The Gemini key lives only on the server, never in the app bundle.
+- Other users only ever see a compatibility percentage, never your trait scores or interview answers.
+- `/auth/*` is rate-limited per IP (development 100, production 10 per 15 minutes) and `/swipes` per user (20 per minute).
+- Passwords, refresh-token ids and the values embedding are excluded from queries by default.
+- PDPA basics: versioned consent, data export, erasure. Details in [`docs/PDPA.md`](docs/PDPA.md).
 
-## Swipe gestures and push notifications (Phase 5)
+## API cheat sheet
 
-The swipe deck is a drag-to-swipe card (`react-native-gesture-handler` + `react-native-reanimated`): drag past about a third of the screen, or flick, to like (right) or pass (left); release early and it springs back. The Pass / Like buttons run the same animation and the same `POST /swipes`.
+Base path `/api/v1`. Errors look like `{ "error": { "code", "message", "details?" } }`. Everything except `/health` and `/auth/*` needs `Authorization: Bearer <access token>`.
 
-Push notifications use Expo's push service. The app registers its token with `POST /api/v1/users/push-token` after login and clears it with `DELETE /api/v1/users/push-token` on logout. The server pushes:
+| Area     | Endpoints                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Health   | `GET /health` (outside the prefix; 503 if the DB is down)                                                                  |
+| Auth     | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`                                                      |
+| Account  | `GET /me`, `GET /me/data-export`, `DELETE /me`                                                                             |
+| Profile  | `POST /profile`, `GET /profile/me`, `PUT /profile/me`                                                                      |
+| Swiping  | `GET /swipes/deck` (filters: `university`, `yearOfStudy`, `course`, `interests`), `POST /swipes`, `GET /swipes/quota`      |
+| Matches  | `GET /matches`, `GET /matches/:id/messages`, `GET /matches/:id/profile`, `PATCH /matches/:id/label`, `DELETE /matches/:id` |
+| Catch-up | `GET /notifications/unread`                                                                                                |
+| Values   | `GET /interview/questions`, `GET /interview/me`, `POST /interview/submit`                                                  |
+| Planner  | `POST /recommend`, `GET /recommend/quota`, `GET /recommend/history`                                                        |
+| Push     | `POST /users/push-token`, `DELETE /users/push-token`                                                                       |
 
-- **"It's a Match!"** to both people when a mutual right swipe creates a match.
-- **A chat message** to the receiver, but only when none of their sockets is inside that chat's `room:<matchId>` (someone reading the chat already gets it live).
+**Real time.** Connect with the access token in `handshake.auth.token`. You send `joinRoom`, `leaveRoom`, `sendMessage` and `markAsRead`; the server sends `newMessage`, `messagesRead`, `newMatch`, `matchUpgraded`, `matchRemoved` and `labelChanged`. The full protocol is in [`docs/CHAT.md`](docs/CHAT.md).
 
-Tapping a notification opens that chat, also when the app was closed.
+<details>
+<summary><strong>Limits and status codes</strong></summary>
 
-> **Android push needs an Expo development build, not Expo Go.** Remote push was removed from Expo Go on Android in SDK 53, so the supported way to test it is
-> `npx expo run:android` (a real device; emulators cannot receive remote push). A development build also needs (1) a Firebase project with `google-services.json`, referenced as
-> `android.googleServicesFile` in `mobile/app.json`, and (2) an EAS project id (`npx eas init`, which writes `extra.eas.projectId`). Without these the app logs a warning and runs normally without push.
-> This repo is on SDK 52, where Expo Go may still deliver pushes, but do not rely on it. The `android.package` / `ios.bundleIdentifier` (`com.hackrift.app`) in `app.json` exist for `expo run:android`; change them if your team picks a different id.
-> Swiping and chat do not need any of this.
+- `POST /swipes` returns `{ swipe, isMatch, matchId?, quota }` and **429** when the weekly allowance is used up. `GET /swipes/deck` returns **403 `PROFILE_INCOMPLETE`** until name, birth date, gender, university and a photo exist.
+- `POST /recommend` takes a 5-500 character prompt and returns `{ places, remainingToday, resetsAt }`. It answers **429** after 5 a day, **503 `AI_BUSY`** or **502** when Gemini fails (and refunds the use).
+- `POST /interview/submit` is limited to 2 per SGT day.
+- Chat labels are limited to 24 characters.
 
-## Deck and matching rules
+</details>
 
-- **Eligible** = not you, not soft-deleted, not already swiped, active profile with a photo, and **mutual preference** (their gender is in your `interestedIn` and yours is in theirs). The deck is a random sample of 10.
-- A **right** swipe on someone who already swiped right on you creates the `Match` (atomic upsert on the sorted `pairKey`, so simultaneous mutual swipes yield exactly one) and returns `isMatch: true, matchId`.
-- A failed swipe (duplicate, ineligible target) gives the weekly swipe back before the response is sent.
-
-## Design notes
-
-- **Auth:** argon2id; access JWT (15m) + refresh JWT (30d) tracked in `RefreshToken`, rotated on every use.
-- **Swipe quota:** 3 per user per week, resetting Monday 00:00 SGT. It is computed on read from the current SGT week with an atomic counter (`SwipeQuota`, unique on user+week, TTL cleanup), so there's no cron job. The clock is injectable (`utils/clock.ts`) for tests.
-- **Secrets in the DB:** `passwordHash`, refresh token `jti`/`family`, and the values embedding are `select: false`.
-- **Phases 2/3:** contracts in `shared/src/ai.ts`; stub services in `server/src/services` that throw "not implemented".
-
-## Indexes in production
-
-Dev/test servers call `mongoose.syncIndexes()` at boot. **Production does not**: it runs with `autoIndex: false`, and the deploy step builds indexes instead
-(idempotent, fail-fast, logs per model; the Render start command runs it before the server):
+## Quality checks
 
 ```bash
-npm run build -w @hackrift/server && npm run deploy:prepare -w @hackrift/server
+npm run lint            # ESLint, all packages
+npm run format:check    # Prettier
+npm run typecheck       # shared, server (with scripts and tests) and mobile
+npm test                # server (supertest on an in-memory Mongo, no Docker) and mobile
+npm run smoke           # auth lifecycle against a RUNNING server and database
 ```
 
-## Deploy
+| Check              | Last result                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Server tests       | 400+ passing (the full suite last ran green at 425)                                       |
+| Mobile tests       | 395 of 395 passing                                                                        |
+| Lint and typecheck | Zero errors                                                                               |
+| Native bundles     | Android and iOS `expo export` succeed, about 4.1 MB each                                  |
+| Web bundle         | `expo export --platform web` succeeds; sign-in, demo, planner and match checked in Chrome |
+| Still to do        | Test the web app on iOS Safari and a full pass on real devices                            |
 
-Dockerfile at `server/Dockerfile` (build context = repo root), Render Blueprint in `render.yaml`. See `docs/DEPLOY.md`.
+The first `npm test` downloads a MongoDB binary and caches it. A husky pre-commit hook runs lint-staged and the typecheck, and CI adds a smoke test against a `mongo:7` container. One server test (`env.test.ts`) has failed once under heavy load and passed on re-run.
 
-## Phase 1.5 complete when...
+## Ship it
 
-- [ ] `npm run smoke` prints all PASS against a local server (section 1)
-- [ ] `npm run test:quota -w @hackrift/server` passes: 3 swipes OK, 4th is 429, resets at Monday 00:00 SGT (section 2)
-- [ ] helmet, restricted CORS (`ALLOWED_ORIGINS`), rate limits, pino request logging with request id, `select: false` on secrets, dev-only `syncIndexes` (section 3)
-- [ ] `npm run lint`, `format:check`, `typecheck` are clean; the pre-commit hook and CI workflow are in place (section 4)
-- [ ] `npm test` passes: auth, quota, and account/PDPA integration tests (section 5)
-- [ ] `DELETE /me`, `GET /me/data-export`, and `docs/PDPA.md` exist; the legal TODOs are reviewed (section 6)
-- [ ] The Docker image builds and `/health` is healthy; `render.yaml` and `docs/DEPLOY.md` are done and the staging checklist is ticked (section 7)
+**API.** Render (Docker, via the `render.yaml` Blueprint) plus MongoDB Atlas M0 in Singapore. Full walkthrough: [`docs/DEPLOY.md`](docs/DEPLOY.md). Render's free tier sleeps after about 15 idle minutes, so open it once before a demo.
 
-## Not yet done
+**Web app.** Any static host works, and the settings are already in `vercel.json` and `netlify.toml` ([`docs/WEB_DEPLOY.md`](docs/WEB_DEPLOY.md)):
 
-Email verification flow, the matching algorithm and the AI values interview.
+| Setting           | Value                                                           |
+| ----------------- | --------------------------------------------------------------- |
+| Root directory    | repository root                                                 |
+| Install           | `npm install`                                                   |
+| Build             | `npm run build:shared && npm run build:web -w @hackrift/mobile` |
+| Publish directory | `mobile/dist`                                                   |
+| Rewrite           | `/*` to `/index.html`, status 200                               |
+
+Set `EXPO_PUBLIC_API_URL` (HTTPS, ending in `/api/v1`) on the host, and add the site's address to `ALLOWED_ORIGINS` on the API. These variables are baked in at build time, so redeploy without the build cache after changing them.
+
+**Android APK.** `eas build -p android --profile preview`. The `preview` profile turns Demo Mode on; `production` does not.
+
+## Project map
+
+```
+shared/            Zod schemas, types and constants used by both sides
+server/
+  src/routes/      auth, profile, swipes, matches, interview, recommend, notifications
+  src/services/    swipe, chat, matchMerge, interview, recommend, notification, push
+  src/models/      User, Profile, Match, Message, Swipe, ValuesProfile, quotas
+  src/realtime/    Socket.io chat
+  scripts/         seed-test-users, smoke-test, quota test
+  tests/           Vitest integration tests
+mobile/
+  App.tsx  app.json  eas.json
+  public/          PWA shell: index.html, manifest, service worker, icons
+  src/screens/     Auth, Swipe, Chat list and room, Date ideas, Profile, Settings
+  src/components/  Mode pill, filters, chips, skeletons, confetti
+  src/demo/        Demo Mode
+  src/platform, storage, push/   native and *.web.ts implementations
+docs/              CHAT, DEPLOY, WEB_DEPLOY, PDPA, MAINTENANCE
+```
+
+Internal names such as the `@hackrift/*` packages, the `com.hackrift.app` bundle id and the `hackrift` database keep the project's original name on purpose.
+
+---
+
+<p align="center">
+  Made for HackRift 2026. A prototype for demonstration, not a production dating or safety service.
+</p>
