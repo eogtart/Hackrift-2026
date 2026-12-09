@@ -41,6 +41,33 @@ function ChatOptionsButton({
   );
 }
 
+/**
+ * The back arrow at the left of the chat header: returns to the chat list (the tab bar stays visible, so Swipe and
+ * its "Ask AI" button are one tap away). If the room was opened with nothing behind it (e.g. from a notification),
+ * it goes to the list instead of doing nothing.
+ */
+export function ChatBackButton() {
+  const navigation = useNavigation<{
+    canGoBack: () => boolean;
+    goBack: () => void;
+    navigate: (s: "ChatList") => void;
+  }>();
+  return (
+    <Pressable
+      testID="chat-back"
+      accessibilityRole="button"
+      accessibilityLabel="Back to chats"
+      hitSlop={12}
+      onPress={() =>
+        navigation.canGoBack() ? navigation.goBack() : navigation.navigate("ChatList")
+      }
+      style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name="arrow-back" size={24} color="#14141a" />
+    </Pressable>
+  );
+}
+
 function PartnerHeader({
   matchId,
   name,
@@ -102,6 +129,8 @@ export function ChatStack() {
         getId={({ params }) => params.matchId}
         options={({ route }) => ({
           title: route.params.name,
+          headerBackVisible: false,
+          headerLeft: () => <ChatBackButton />,
           headerRight: () => (
             <ChatOptionsButton
               matchId={route.params.matchId}

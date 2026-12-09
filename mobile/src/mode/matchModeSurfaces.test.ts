@@ -79,6 +79,17 @@ describe("surfaces use the match's mode, not the user's current theme", () => {
     // the header stays default (white); only the pill is label-coloured
     expect(read("navigation/ChatStack.tsx")).not.toMatch(/headerStyle/);
   });
+  it("the chat room header has its own back arrow that returns to the chat list, with the tab bar left visible", () => {
+    const stack = read("navigation/ChatStack.tsx");
+    expect(stack).toMatch(/headerLeft: \(\) => <ChatBackButton \/>/);
+    expect(stack).toMatch(/accessibilityLabel="Back to chats"/);
+    expect(stack).toMatch(
+      /canGoBack\(\) \? navigation\.goBack\(\) : navigation\.navigate\("ChatList"\)/,
+    );
+    // nothing hides the bottom tabs inside a chat
+    expect(read("navigation/ChatStack.tsx")).not.toMatch(/tabBarStyle/);
+    expect(read("screens/ChatRoomScreen.tsx")).not.toMatch(/tabBarStyle|setOptions/);
+  });
   it("the chat list shows a badge per match and the swipe screen labels the button by mode", () => {
     expect(read("screens/ChatListScreen.tsx")).toMatch(
       /<ChatLabelPill mode=\{item\.mode\} label=\{item\.label\} \/>/,
