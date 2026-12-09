@@ -12,6 +12,7 @@ import { ProfileProvider } from "./src/profile/ProfileContext";
 import { ThemeProvider } from "./src/mode/ThemeProvider";
 import { PushNotificationProvider } from "./src/push/PushNotificationProvider";
 import { AuthScreen } from "./src/screens/AuthScreen";
+import { DemoProvider } from "./src/demo/DemoContext";
 import { SwipeFiltersProvider } from "./src/swipe/SwipeFiltersContext";
 import { SocketProvider } from "./src/socket/SocketContext";
 
@@ -39,19 +40,21 @@ function Root() {
   return (
     <ProfileProvider onModeSwitchFailed={(title, message) => Alert.alert(title, message)}>
       <SwipeFiltersProvider>
-        <ThemeProvider>
-          <SocketProvider>
-            <ChatStoreProvider>
-              <PushNotificationProvider>
-                <MatchProvider>
-                  <MatchActionsProvider>
-                    <RootNavigator />
-                  </MatchActionsProvider>
-                </MatchProvider>
-              </PushNotificationProvider>
-            </ChatStoreProvider>
-          </SocketProvider>
-        </ThemeProvider>
+        <DemoProvider>
+          <ThemeProvider>
+            <SocketProvider>
+              <ChatStoreProvider>
+                <PushNotificationProvider>
+                  <MatchProvider>
+                    <MatchActionsProvider>
+                      <RootNavigator />
+                    </MatchActionsProvider>
+                  </MatchProvider>
+                </PushNotificationProvider>
+              </ChatStoreProvider>
+            </SocketProvider>
+          </ThemeProvider>
+        </DemoProvider>
       </SwipeFiltersProvider>
     </ProfileProvider>
   );

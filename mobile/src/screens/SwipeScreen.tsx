@@ -17,7 +17,10 @@ import { useDeckForModeSwitch } from "../mode/modeSwitch";
 import { emptyDeckTitle, positiveActionLabel } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
 import { useMatch } from "../match/MatchContext";
+import { useDemo } from "../demo/DemoContext";
+import { fakeSwipeOutcome, isDemoPartner, withDemoPartner } from "../demo/demoLogic";
 import { useProfile } from "../profile/ProfileContext";
+import { hasActiveFilters } from "../swipe/filterLogic";
 import { useSwipeFilters } from "../swipe/SwipeFiltersContext";
 import { cardSwipeAction, removeLikeDialog } from "../swipe/likedCard";
 import { SwipeCard, type SwipeCardHandle } from "../swipe/SwipeCard";
@@ -52,6 +55,11 @@ export function SwipeScreen() {
   // Filters live above the tabs, so they are still on when you come back to this tab.
   const { filters, active: filtersActive, setFilters, resetFilters } = useSwipeFilters();
   const { profile } = useProfile();
+  // Demo Mode (recording the hackathon video): Sarah first in the deck, and a guaranteed match with her. Off for everyone
+  // else. A ref keeps load() stable, so this never re-fetches the deck by itself.
+  const demo = useDemo();
+  const demoRef = useRef(demo);
+  demoRef.current = demo;
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   // `reset` asks the server to recycle this mode's past swipes when nothing is left (matches/quota are untouched).
@@ -64,7 +72,12 @@ export function SwipeScreen() {
         .catch(() => undefined);
       try {
         const res = await swipeApi.deck(reset, filters);
-        setDeck(res.deck);
+        setDeck(
+          withDemoPartner(
+            res.deck,
+            demoRef.current.partnerPending && !hasActiveFilters(filters), // demo only: never changes a real deck
+          ),
+        );
         setQuota(res.quota);
         setView({ kind: "ready" });
       } catch (e) {
@@ -138,8 +151,10 @@ export function SwipeScreen() {
     />
   );
 
-  const outOfSwipes = quota !== null && quota.remaining <= 0;
   const top = deck[0];
+  // The demo partner can always be swiped, even with no real swipes left this week.
+  const demoTop = demo.active && !!top && isDemoPartner(top);
+  const outOfSwipes = quota !== null && quota.remaining <= 0 && !demoTop;
   const next = deck[1];
 
   // Runs after the card has finished flying off screen (drag or button).
@@ -170,6 +185,14 @@ export function SwipeScreen() {
     setNotice(null);
     const drop = (d: DeckCard[]) => d.filter((c) => c.userId !== card.userId);
     try {
+      if (demoRef.current.active && isDemoPartner(card)) {
+        // Demo Mode: no request, no quota. Right = instant match (confetti); left = just move on.
+        setDeck(drop);
+        demoRef.current.consumePartner();
+        if (fakeSwipeOutcome(direction).isMatch)
+          showMatch({ matchId: null, mode, partner: partnerFromCard(card) });
+        return;
+      }
       const res = await swipeApi.swipe({ targetUserId: card.userId, direction });
       setQuota(res.quota);
       const rest = drop(deck);

@@ -13,7 +13,7 @@ const read = (rel: string) =>
 describe("Ask AI follows the mode", () => {
   const screen = read("screens/DateIdeasScreen.tsx");
   it("the screen takes its heading, intro, placeholder, chips and button from the mode's copy", () => {
-    expect(screen).toMatch(/AI_COPY\[useTheme\(\)\.mode\]/);
+    expect(screen).toMatch(/const \{ mode \} = useTheme\(\);\s*const copy = AI_COPY\[mode\]/);
     for (const field of [
       "copy.heading",
       "copy.intro",

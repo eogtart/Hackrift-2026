@@ -11,7 +11,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loginSchema, registerSchema } from "@hackrift/shared";
 import { isApiError } from "../api/client";
+import { authApi, interviewApi, profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
+import { clearTokens, saveTokens } from "../auth/tokenStorage";
+import { DEMO_AVAILABLE } from "../demo/demoConfig";
+import { enterDemoMode } from "../demo/demoLogic";
 import { Button, Field } from "../components/ui";
 import { colors, spacing } from "../theme";
 
@@ -24,6 +28,38 @@ export function AuthScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [demoStep, setDemoStep] = useState<string | null>(null);
+
+  // Demo Mode (hackathon recording): one tap signs in as demo@test.com, creating the account and profile on first use.
+  const enterDemo = async () => {
+    setFormError(null);
+    setBusy(true);
+    try {
+      await enterDemoMode({
+        login: authApi.login,
+        register: authApi.register,
+        saveTokens,
+        clearTokens,
+        getProfile: profileApi.get,
+        createProfile: profileApi.save,
+        interviewStatus: interviewApi.status,
+        submitInterview: interviewApi.submit,
+        signIn: login,
+        onStep: setDemoStep,
+      });
+    } catch (e) {
+      setFormError(
+        isApiError(e)
+          ? e.message
+          : e instanceof Error && e.message
+            ? e.message
+            : "Could not reach the server. Check your connection.",
+      );
+    } finally {
+      setBusy(false);
+      setDemoStep(null);
+    }
+  };
 
   const submit = async () => {
     setFormError(null);
@@ -102,6 +138,17 @@ export function AuthScreen() {
               setFormError(null);
             }}
           />
+          {DEMO_AVAILABLE ? (
+            <View style={styles.demo} testID="enter-demo-mode">
+              <Button
+                variant="outline"
+                title={demoStep ?? "Enter Demo Mode"}
+                onPress={() => void enterDemo()}
+                loading={busy && demoStep !== null}
+                disabled={busy}
+              />
+            </View>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -121,4 +168,5 @@ const styles = StyleSheet.create({
   },
   consentText: { flex: 1, fontSize: 13, color: colors.muted },
   error: { color: colors.danger, marginBottom: spacing.md },
+  demo: { marginTop: spacing.lg },
 });

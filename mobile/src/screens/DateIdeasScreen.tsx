@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,9 +9,14 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { RECOMMEND_PROMPT_MAX, type PlaceCard } from "@hackrift/shared";
 import { recommendApi } from "../api/endpoints";
 import { describeRecommendError, promptProblem, quotaLabel, RESET_NOTE } from "../ai/dateIdeas";
+import { DemoToggle } from "../components/DemoToggle";
+import { DEMO_THINKING_MS } from "../demo/demoConfig";
+import { useDemo } from "../demo/DemoContext";
+import { pickDemoPlaces, sleep } from "../demo/demoLogic";
 import { AiBadge } from "../components/AiBadge";
 import { AI_COPY } from "../mode/modeTheme";
 import { useTheme } from "../mode/themeContext";
@@ -20,7 +25,18 @@ import { PlaceCardView } from "../components/PlaceCardView";
 import { colors, spacing } from "../theme";
 
 export function DateIdeasScreen() {
-  const copy = AI_COPY[useTheme().mode];
+  const { mode } = useTheme();
+  const copy = AI_COPY[mode];
+  const demo = useDemo();
+  const navigation = useNavigation();
+  // Demo Mode switch in the header's top right (only in builds that include the demo features).
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: demo.available
+        ? () => <DemoToggle value={demo.fakeAi} onChange={demo.setFakeAi} />
+        : undefined,
+    });
+  }, [navigation, demo.available, demo.fakeAi, demo.setFakeAi]);
   const [prompt, setPrompt] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
   const [outOfQuota, setOutOfQuota] = useState(false);
@@ -45,28 +61,39 @@ export function DateIdeasScreen() {
     };
   }, []);
 
-  const ask = useCallback(async (text: string) => {
-    const problem = promptProblem(text);
-    if (problem) return setError(problem);
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await recommendApi.ask(text.trim());
-      setPlaces(res.places);
-      setAskedAbout(text.trim());
-      setRemaining(res.remainingToday);
-      setOutOfQuota(res.remainingToday === 0);
-    } catch (e) {
-      const d = describeRecommendError(e);
-      setError(d.message);
-      if (d.outOfQuota) {
-        setOutOfQuota(true);
-        setRemaining(0);
+  const ask = useCallback(
+    async (text: string) => {
+      const problem = promptProblem(text);
+      if (problem) return setError(problem);
+      setLoading(true);
+      setError(null);
+      if (demo.fakeAi) {
+        // Demo Mode: no Gemini call. A short fake "thinking" spinner, then a hardcoded, realistic answer.
+        await sleep(DEMO_THINKING_MS);
+        setPlaces(pickDemoPlaces(text, mode));
+        setAskedAbout(text.trim());
+        setLoading(false);
+        return;
       }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      try {
+        const res = await recommendApi.ask(text.trim());
+        setPlaces(res.places);
+        setAskedAbout(text.trim());
+        setRemaining(res.remainingToday);
+        setOutOfQuota(res.remainingToday === 0);
+      } catch (e) {
+        const d = describeRecommendError(e);
+        setError(d.message);
+        if (d.outOfQuota) {
+          setOutOfQuota(true);
+          setRemaining(0);
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [demo.fakeAi, mode],
+  );
 
   const pickStarter = useCallback(
     (text: string) => {

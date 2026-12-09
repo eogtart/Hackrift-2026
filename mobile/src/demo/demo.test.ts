@@ -1,0 +1,316 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import {
+  INTERVIEW_ANSWER_MIN,
+  INTERVIEW_QUESTION_IDS,
+  interviewSubmissionSchema,
+  placeCardsSchema,
+  profileSchema,
+  type AuthResponse,
+  type DeckCard,
+  type InterviewStatusResponse,
+} from "@hackrift/shared";
+import {
+  DEMO_EMAIL,
+  DEMO_PASSWORD,
+  DEMO_THINKING_MS,
+  demoAvailable,
+  isDemoAccount,
+  isDemoMode,
+} from "./demoConfig";
+import {
+  DATING_PLACES,
+  DEMO_INTERVIEW,
+  DEMO_PARTNER,
+  DEMO_PROFILE,
+  FRIENDS_PLACES,
+} from "./demoData";
+import {
+  enterDemoMode,
+  fakeSwipeOutcome,
+  isDemoPartner,
+  pickDemoPlaces,
+  withDemoPartner,
+  type EnterDemoDeps,
+} from "./demoLogic";
+
+describe("when the demo exists", () => {
+  it("only in development or when the build sets EXPO_PUBLIC_DEMO_MODE=true", () => {
+    expect(demoAvailable(undefined, false)).toBe(false); // a normal production build
+    expect(demoAvailable("false", false)).toBe(false);
+    expect(demoAvailable("1", false)).toBe(false);
+    expect(demoAvailable("true", false)).toBe(true);
+    expect(demoAvailable(undefined, true)).toBe(true);
+  });
+  it("is active only for the demo account, and only when available", () => {
+    expect(isDemoAccount("demo@test.com")).toBe(true);
+    expect(isDemoAccount(" Demo@Test.com ")).toBe(true);
+    expect(isDemoAccount("chris@test.com")).toBe(false);
+    expect(isDemoAccount(undefined)).toBe(false);
+    expect(isDemoMode(true, DEMO_EMAIL)).toBe(true);
+    expect(isDemoMode(false, DEMO_EMAIL)).toBe(false);
+    expect(isDemoMode(true, "someone@u.nus.edu")).toBe(false);
+  });
+  it("the fake AI thinks for 2 seconds", () => {
+    expect(DEMO_THINKING_MS).toBe(2000);
+  });
+});
+
+describe("fake AI answers", () => {
+  const sets = [...Object.values(FRIENDS_PLACES), ...Object.values(DATING_PLACES)];
+  it("every hardcoded set is a valid AI answer (3 to 4 complete place cards)", () => {
+    for (const s of sets) expect(placeCardsSchema.safeParse(s).success).toBe(true);
+  });
+  it("friends mode picks by topic and defaults to study spots", () => {
+    expect(pickDemoPlaces("Quiet cafe with power outlets near Kent Ridge", "friends")).toBe(
+      FRIENDS_PLACES.study,
+    );
+    expect(pickDemoPlaces("Exam-week study spots near Bugis that stay open late", "friends")).toBe(
+      FRIENDS_PLACES.study,
+    );
+    expect(pickDemoPlaces("Cheap hawker dinner with friends near Clementi", "friends")).toBe(
+      FRIENDS_PLACES.food,
+    );
+    expect(pickDemoPlaces("Chill park or waterfront to hang out near NTU", "friends")).toBe(
+      FRIENDS_PLACES.outdoor,
+    );
+    expect(pickDemoPlaces("Fun student activity near Tampines after class", "friends")).toBe(
+      FRIENDS_PLACES.activity,
+    );
+    expect(pickDemoPlaces("something random", "friends")).toBe(FRIENDS_PLACES.study);
+  });
+  it("dating mode picks by vibe and defaults to a quiet cafe", () => {
+    expect(pickDemoPlaces("Quiet cafe near Kent Ridge under $20", "dating")).toBe(
+      DATING_PLACES.quietCafe,
+    );
+    expect(pickDemoPlaces("Rainy day date around Bugis", "dating")).toBe(DATING_PLACES.rainy);
+    expect(pickDemoPlaces("Cheap hawker dinner then a walk near Clementi", "dating")).toBe(
+      DATING_PLACES.cheapEats,
+    );
+    expect(pickDemoPlaces("Sunset spots near NTU reachable by MRT", "dating")).toBe(
+      DATING_PLACES.sunset,
+    );
+    expect(pickDemoPlaces("Late-night supper near Tampines after class", "dating")).toBe(
+      DATING_PLACES.supper,
+    );
+    expect(pickDemoPlaces("Fun first date near SMU on a student budget", "dating")).toBe(
+      DATING_PLACES.cheapEats,
+    );
+  });
+  it("includes the 'The Book Cafe (Somerset)' example and real-looking details", () => {
+    const first = FRIENDS_PLACES.study[0]!;
+    expect([first.name, first.neighborhood]).toEqual(["The Book Cafe", "Somerset"]);
+    expect(first.description).toMatch(/quiet study/);
+    for (const p of sets.flat()) expect(p.priceRange.length).toBeGreaterThan(0);
+  });
+});
+
+describe("demo partner", () => {
+  const real = (id: string): DeckCard => ({ ...DEMO_PARTNER, userId: id, displayName: id });
+  it("goes first when on, once, ahead of the real cards", () => {
+    const deck = [real("a"), real("b")];
+    const out = withDemoPartner(deck, true);
+    expect(out.map((c) => c.displayName)).toEqual(["Sarah", "a", "b"]);
+    expect(withDemoPartner(out, true).map((c) => c.displayName)).toEqual(["Sarah", "a", "b"]); // never twice
+  });
+  it("leaves a real deck exactly as it is when off", () => {
+    const deck = [real("a")];
+    expect(withDemoPartner(deck, false)).toBe(deck);
+  });
+  it("is recognised by id, and a right swipe on her is always a match", () => {
+    expect(isDemoPartner(DEMO_PARTNER)).toBe(true);
+    expect(isDemoPartner(real("a"))).toBe(false);
+    expect(fakeSwipeOutcome("right")).toEqual({ isMatch: true });
+    expect(fakeSwipeOutcome("left")).toEqual({ isMatch: false });
+  });
+  it("her card is complete and compatible", () => {
+    expect(DEMO_PARTNER).toMatchObject({
+      displayName: "Sarah",
+      gender: "female",
+      alreadyLiked: false,
+    });
+    expect(DEMO_PARTNER.photos[0]).toMatch(/^https:\/\//);
+    expect(DEMO_PARTNER.compatibilityScore).toBeGreaterThan(80);
+  });
+});
+
+describe("demo data", () => {
+  it("the interview answers satisfy the server's rules", () => {
+    expect(interviewSubmissionSchema.safeParse(DEMO_INTERVIEW).success).toBe(true);
+    expect(DEMO_INTERVIEW.answers.map((a) => a.questionId).sort()).toEqual(
+      [...INTERVIEW_QUESTION_IDS].sort(),
+    );
+    for (const a of DEMO_INTERVIEW.answers)
+      expect(a.answer.length).toBeGreaterThanOrEqual(INTERVIEW_ANSWER_MIN);
+  });
+  it("the demo profile is a complete 18+ profile with a photo and a bio", () => {
+    const res = profileSchema.safeParse(DEMO_PROFILE);
+    expect(res.success).toBe(true);
+    expect(DEMO_PROFILE.photos?.length).toBe(1);
+    expect(DEMO_PROFILE.bio).toBeTruthy();
+  });
+});
+
+describe("enterDemoMode", () => {
+  const tokens = { accessToken: "a", refreshToken: "r".repeat(30), expiresIn: 900 };
+  const session = {
+    user: { id: "u1", email: DEMO_EMAIL, emailVerified: false },
+    tokens,
+  } as AuthResponse;
+  const pending = { profile: { status: "pending" } } as unknown as InterviewStatusResponse;
+  const done = { profile: { status: "completed" } } as unknown as InterviewStatusResponse;
+  const unauthorized = Object.assign(new Error("Invalid email or password"), { status: 401 });
+
+  function deps(over: Partial<EnterDemoDeps> = {}) {
+    const calls: string[] = [];
+    const d: EnterDemoDeps = {
+      login: vi.fn(async () => (calls.push("login"), session)),
+      register: vi.fn(async () => (calls.push("register"), session)),
+      saveTokens: vi.fn(async () => void calls.push("saveTokens")),
+      clearTokens: vi.fn(async () => void calls.push("clearTokens")),
+      getProfile: vi.fn(async () => (calls.push("getProfile"), {} as never)),
+      createProfile: vi.fn(async () => void calls.push("createProfile")),
+      interviewStatus: vi.fn(async () => (calls.push("status"), done)),
+      submitInterview: vi.fn(async () => (calls.push("submit"), {} as never)),
+      signIn: vi.fn(async () => void calls.push("signIn")),
+      valuesWaitMs: 20,
+      ...over,
+    };
+    return { d, calls };
+  }
+
+  it("an existing, complete demo account: just logs in", async () => {
+    const { d, calls } = deps();
+    await enterDemoMode(d);
+    expect(d.login).toHaveBeenCalledWith({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
+    expect(calls).toEqual(["login", "saveTokens", "getProfile", "status", "signIn"]);
+    expect(d.register).not.toHaveBeenCalled();
+    expect(d.createProfile).not.toHaveBeenCalled();
+    expect(d.submitInterview).not.toHaveBeenCalled();
+  });
+
+  it("no account yet: registers it with consent, builds the profile and values, THEN signs the app in", async () => {
+    const { d, calls } = deps({
+      login: vi.fn(async () => {
+        throw unauthorized;
+      }),
+      getProfile: vi.fn(async () => null),
+      interviewStatus: vi.fn(async () => (calls.push("status"), pending)),
+    });
+    await enterDemoMode(d);
+    expect(d.register).toHaveBeenCalledWith({
+      email: DEMO_EMAIL,
+      password: DEMO_PASSWORD,
+      pdpaConsent: true,
+    });
+    expect(d.createProfile).toHaveBeenCalledWith(DEMO_PROFILE);
+    expect(d.submitInterview).toHaveBeenCalledWith(DEMO_INTERVIEW);
+    // sign-in is the last step, so the app opens on Swipe, not on the profile form
+    expect(calls.at(-1)).toBe("signIn");
+    expect(calls.indexOf("saveTokens")).toBeLessThan(calls.indexOf("signIn"));
+  });
+
+  it("an account without a profile gets one", async () => {
+    const { d } = deps({ getProfile: vi.fn(async () => null) });
+    await enterDemoMode(d);
+    expect(d.createProfile).toHaveBeenCalledTimes(1);
+    expect(d.register).not.toHaveBeenCalled();
+  });
+
+  it("a slow or failing AI never blocks entering the demo", async () => {
+    const slow = deps({
+      interviewStatus: vi.fn(async () => pending),
+      submitInterview: vi.fn(() => new Promise<never>(() => undefined)), // never answers
+    });
+    await enterDemoMode(slow.d);
+    expect(slow.d.signIn).toHaveBeenCalledTimes(1);
+
+    const failing = deps({
+      interviewStatus: vi.fn(async () => pending),
+      submitInterview: vi.fn(async () => {
+        throw new Error("Gemini is down");
+      }),
+    });
+    await enterDemoMode(failing.d);
+    expect(failing.d.signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("other login errors are not treated as 'no account' (no account is created)", async () => {
+    const offline = new Error("Network request failed");
+    const { d } = deps({ login: vi.fn(async () => Promise.reject(offline)) });
+    await expect(enterDemoMode(d)).rejects.toBe(offline);
+    expect(d.register).not.toHaveBeenCalled();
+    expect(d.clearTokens).toHaveBeenCalled();
+    expect(d.signIn).not.toHaveBeenCalled();
+  });
+
+  it("an email taken with another password gives a clear message and leaves no session", async () => {
+    const taken = Object.assign(new Error("Email already registered"), { status: 409 });
+    const { d } = deps({
+      login: vi.fn(async () => Promise.reject(unauthorized)),
+      register: vi.fn(async () => Promise.reject(taken)),
+    });
+    await expect(enterDemoMode(d)).rejects.toThrow(/already exists with a different password/);
+    expect(d.clearTokens).toHaveBeenCalled();
+  });
+
+  it("reports each step for the button label", async () => {
+    const steps: string[] = [];
+    const { d } = deps({
+      login: vi.fn(async () => Promise.reject(unauthorized)),
+      getProfile: vi.fn(async () => null),
+      interviewStatus: vi.fn(async () => pending),
+      onStep: (s) => steps.push(s),
+    });
+    await enterDemoMode(d);
+    expect(steps).toEqual([
+      "Signing in…",
+      "Creating the demo account…",
+      "Creating the demo profile…",
+      "Completing the values profile…",
+    ]);
+  });
+});
+
+describe("wiring (everything is behind the demo checks)", () => {
+  const read = (rel: string) =>
+    fs
+      .readFileSync(path.join(__dirname, "..", rel), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+  it("the login screen shows 'Enter Demo Mode' only when the build includes the demo", () => {
+    const auth = read("screens/AuthScreen.tsx");
+    expect(auth).toMatch(/\{DEMO_AVAILABLE \? \(/);
+    expect(auth).toMatch(/"Enter Demo Mode"/);
+    expect(auth).toMatch(/enterDemoMode\(\{/);
+  });
+  it("the planner has a Demo Mode switch in the header and skips Gemini only when it is on", () => {
+    const ideas = read("screens/DateIdeasScreen.tsx");
+    expect(ideas).toMatch(/headerRight: demo\.available/);
+    expect(ideas).toMatch(
+      /if \(demo\.fakeAi\) \{[\s\S]*await sleep\(DEMO_THINKING_MS\)[\s\S]*return;/,
+    );
+    expect(ideas.indexOf("if (demo.fakeAi)")).toBeLessThan(ideas.indexOf("recommendApi.ask("));
+    expect(read("components/DemoToggle.tsx")).toMatch(/Demo Mode/);
+  });
+  it("the swipe deck adds Sarah and fakes the match only for the demo account, without a request", () => {
+    const swipe = read("screens/SwipeScreen.tsx");
+    expect(swipe).toMatch(/demoRef\.current\.partnerPending/);
+    expect(swipe).toMatch(/if \(demoRef\.current\.active && isDemoPartner\(card\)\)/);
+    expect(swipe.indexOf("isDemoPartner(card)")).toBeLessThan(
+      swipe.indexOf("await swipeApi.swipe("),
+    );
+    expect(swipe).toMatch(
+      /showMatch\(\{ matchId: null, mode, partner: partnerFromCard\(card\) \}\)/,
+    );
+  });
+  it("the demo provider is mounted in the signed-in tree", () => {
+    expect(read("../App.tsx")).toMatch(/<DemoProvider>/);
+  });
+  it("only the EAS preview build turns the demo on; production does not", () => {
+    const eas = JSON.parse(fs.readFileSync(path.join(__dirname, "../../eas.json"), "utf8"));
+    expect(eas.build.preview.env.EXPO_PUBLIC_DEMO_MODE).toBe("true");
+    expect(eas.build.production.env?.EXPO_PUBLIC_DEMO_MODE).toBeUndefined();
+  });
+});
