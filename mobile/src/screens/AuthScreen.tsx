@@ -14,7 +14,7 @@ import { isApiError } from "../api/client";
 import { authApi, demoApi, interviewApi, profileApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { clearTokens, saveTokens } from "../auth/tokenStorage";
-import { DEMO_AVAILABLE } from "../demo/demoConfig";
+import { DEMO_AVAILABLE, DEMO_BUTTON_VISIBLE } from "../demo/demoConfig";
 import { enterDemoMode } from "../demo/demoLogic";
 import { saveCachedMode } from "../mode/modeCache";
 import { Button, Field } from "../components/ui";
@@ -140,7 +140,7 @@ export function AuthScreen() {
               setFormError(null);
             }}
           />
-          {DEMO_AVAILABLE ? (
+          {DEMO_AVAILABLE && DEMO_BUTTON_VISIBLE ? (
             <View style={styles.demo} testID="enter-demo-mode">
               <Button
                 variant="outline"

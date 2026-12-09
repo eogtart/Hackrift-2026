@@ -12,6 +12,7 @@ import {
   type InterviewStatusResponse,
 } from "@hackrift/shared";
 import {
+  DEMO_BUTTON_VISIBLE,
   DEMO_EMAIL,
   DEMO_PASSWORD,
   DEMO_THINKING_MS,
@@ -351,9 +352,10 @@ describe("wiring (everything is behind the demo checks)", () => {
       .readFileSync(path.join(__dirname, "..", rel), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, "");
-  it("the login screen shows 'Enter Demo Mode' only when the build includes the demo", () => {
+  it("the login screen button is hidden for the recording, but its logic is kept and can be switched back on", () => {
+    expect(DEMO_BUTTON_VISIBLE).toBe(false);
     const auth = read("screens/AuthScreen.tsx");
-    expect(auth).toMatch(/\{DEMO_AVAILABLE \? \(/);
+    expect(auth).toMatch(/\{DEMO_AVAILABLE && DEMO_BUTTON_VISIBLE \? \(/);
     expect(auth).toMatch(/"Enter Demo Mode"/);
     expect(auth).toMatch(/enterDemoMode\(\{/);
   });

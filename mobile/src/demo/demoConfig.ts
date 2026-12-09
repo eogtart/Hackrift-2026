@@ -20,6 +20,13 @@ export const DEMO_VALUES_WAIT_MS = 25_000;
 export const demoAvailable = (env: string | undefined, dev: boolean): boolean =>
   dev || env === "true";
 
+/**
+ * Whether the login screen shows the "Enter Demo Mode" button. Off for the recording (two real accounts, no demo
+ * shortcut for judges to stumble on). The demo logic stays: demo@test.com still gets the fake planner, Sarah and the
+ * reset on logout when logged in by hand. Flip to true for internal testing.
+ */
+export const DEMO_BUTTON_VISIBLE = false;
+
 declare const __DEV__: boolean | undefined;
 export const DEMO_AVAILABLE: boolean = demoAvailable(
   process.env.EXPO_PUBLIC_DEMO_MODE,
